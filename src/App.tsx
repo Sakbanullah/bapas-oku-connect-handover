@@ -3,24 +3,57 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "@/lib/auth-context";
 import Index from "./pages/Index";
+import Login from "./pages/Login";
+import BeritaList from "./pages/BeritaList";
+import BeritaDetail from "./pages/BeritaDetail";
 import NotFound from "./pages/NotFound";
+import DashboardLayout from "./components/dashboard/DashboardLayout";
+import DashboardHome from "./pages/dashboard/DashboardHome";
+import BeritaPage from "./pages/dashboard/BeritaPage";
+import PegawaiPage from "./pages/dashboard/PegawaiPage";
+import KlienPage from "./pages/dashboard/KlienPage";
+import JobsPage from "./pages/dashboard/JobsPage";
+import ActivityLogPage from "./pages/dashboard/ActivityLogPage";
+import SuratKeluarPage from "./pages/dashboard/SuratKeluarPage";
+import SuratMasukPage from "./pages/dashboard/SuratMasukPage";
+import BukuSuratPage from "./pages/dashboard/BukuSuratPage";
+import KodeTipePage from "./pages/dashboard/KodeTipePage";
+import ExportPage from "./pages/dashboard/ExportPage";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
+    <AuthProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/berita" element={<BeritaList />} />
+            <Route path="/berita/:id" element={<BeritaDetail />} />
+            <Route path="/dashboard" element={<DashboardLayout />}>
+              <Route index element={<DashboardHome />} />
+              <Route path="berita" element={<BeritaPage />} />
+              <Route path="pegawai" element={<PegawaiPage />} />
+              <Route path="klien" element={<KlienPage />} />
+              <Route path="jobs" element={<JobsPage />} />
+              <Route path="surat-keluar" element={<SuratKeluarPage />} />
+              <Route path="surat-masuk" element={<SuratMasukPage />} />
+              <Route path="buku-surat" element={<BukuSuratPage />} />
+              <Route path="kode-tipe" element={<KodeTipePage />} />
+              <Route path="export" element={<ExportPage />} />
+              <Route path="activity-log" element={<ActivityLogPage />} />
+            </Route>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </AuthProvider>
   </QueryClientProvider>
 );
 

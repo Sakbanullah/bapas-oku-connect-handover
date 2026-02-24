@@ -1,0 +1,95 @@
+export type Role = "admin" | "operator" | "petugas_surat";
+
+export interface User {
+  id: string;
+  name: string;
+  username: string;
+  password: string;
+  role: Role;
+  photo?: string;
+}
+
+export interface Berita {
+  id: string;
+  judul: string;
+  isi: string;
+  gambar: string;
+  tanggal: string;
+  createdBy: string;
+}
+
+export interface Pegawai {
+  id: string;
+  nama: string;
+  jabatan: string;
+  foto?: string;
+  kategori: "kepala" | "pejabat" | "pk" | "kepegawaian" | "bkd" | "bka";
+}
+
+export interface Klien {
+  id: string;
+  nama: string;
+  type: "BKD" | "BKA";
+  perkara: string;
+  tanggalMasuk: string;
+}
+
+export interface Job {
+  id: string;
+  title: string;
+  description: string;
+  assignedTo: string;
+  assignedBy: string;
+  status: "pending" | "in_progress" | "completed";
+  priority: "low" | "medium" | "high";
+  dueDate: string;
+  completedAt?: string;
+  createdAt: string;
+}
+
+export interface ActivityLog {
+  id: string;
+  user: string;
+  action: string;
+  module: "JOB" | "BERITA" | "PEGAWAI" | "KLIEN" | "SURAT" | "AUTH";
+  description: string;
+  createdAt: string;
+}
+
+export interface BukuSurat {
+  id: string;
+  nama: string;
+  kode: string;
+}
+
+export interface KodeTipe {
+  id: string;
+  bukuId: string;
+  kode: string;
+  nama: string;
+}
+
+export interface SuratKeluar {
+  id: string;
+  tanggal: string;
+  nomorSurat: string;
+  bukuId: string;
+  kodeTipe: string;
+  nomorUrut: string;
+  alamatTujuan: string;
+  perihal: string;
+  pdfFile?: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface SuratMasuk {
+  id: string;
+  tanggal: string;
+  nomorSurat: string;
+  suratDari: string;
+  perihal: string;
+  bukuId: string;
+  pdfFile?: string;
+  createdAt: string;
+}

@@ -1,0 +1,43 @@
+import { MapPin, Phone, Mail, Facebook, Instagram, Youtube } from "lucide-react";
+
+const Footer = () => (
+  <footer id="kontak" className="bg-navy-dark text-primary-foreground py-16">
+    <div className="container mx-auto px-4">
+      <div className="grid md:grid-cols-3 gap-10 mb-10">
+        <div>
+          <h3 className="font-bold text-lg mb-4 text-gold">BAPAS Kelas II OKU Induk</h3>
+          <p className="text-primary-foreground/70 text-sm leading-relaxed">
+            Balai Pemasyarakatan Kelas II OKU Induk merupakan unit pelaksana teknis di bidang pembimbingan kemasyarakatan.
+          </p>
+        </div>
+        <div>
+          <h3 className="font-bold text-lg mb-4 text-gold">Kontak</h3>
+          <div className="space-y-3 text-sm text-primary-foreground/70">
+            <p className="flex items-start gap-2"><MapPin size={16} className="shrink-0 mt-0.5 text-gold" /> Jl. Dr. Moh. Hatta No. 1, Baturaja, OKU, Sumatera Selatan 32112</p>
+            <p className="flex items-center gap-2"><Phone size={16} className="text-gold" /> (0735) 320123</p>
+            <p className="flex items-center gap-2"><Mail size={16} className="text-gold" /> bapas.oku@kemenkumham.go.id</p>
+          </div>
+        </div>
+        <div>
+          <h3 className="font-bold text-lg mb-4 text-gold">Media Sosial</h3>
+          <div className="flex gap-4">
+            {[
+              { icon: <Facebook size={20} />, label: "Facebook" },
+              { icon: <Instagram size={20} />, label: "Instagram" },
+              { icon: <Youtube size={20} />, label: "YouTube" },
+            ].map((s, i) => (
+              <a key={i} href="#" className="w-10 h-10 rounded-full bg-navy-light/50 flex items-center justify-center text-primary-foreground/70 hover:bg-gold hover:text-navy-dark transition-colors" title={s.label}>
+                {s.icon}
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="border-t border-navy-light/30 pt-6 text-center text-xs text-primary-foreground/50">
+        © 2026 Bapas Kelas II OKU Induk. Kementerian Hukum dan HAM RI.
+      </div>
+    </div>
+  </footer>
+);
+
+export default Footer;

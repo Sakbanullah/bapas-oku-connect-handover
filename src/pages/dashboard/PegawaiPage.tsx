@@ -1,31 +1,66 @@
 import { useState } from "react";
 import { dummyPegawai } from "@/lib/dummy-data";
 import { Pegawai } from "@/lib/types";
-import { Plus, Edit, Trash2, User } from "lucide-react";
+import { Plus, Edit, Trash2, User, Archive, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const PegawaiPage = () => {
-  const [data, setData] = useState<Pegawai[]>(dummyPegawai);
-  const [editing, setEditing] = useState<Pegawai | null>(null);
+  const [data, setData] = useState<(Pegawai & { zipFileName?: string; zipFileUrl?: string })[]>(dummyPegawai);
+  const [editing, setEditing] = useState<(Pegawai & { zipFileName?: string; zipFileUrl?: string }) | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ nama: "", jabatan: "", kategori: "kepala" as Pegawai["kategori"] });
+  const [form, setForm] = useState({ nama: "", jabatan: "", kategori: "kepala" as Pegawai["kategori"], zip: null as File | null });
   const { toast } = useToast();
 
+  const resetForm = () => {
+    setForm({ nama: "", jabatan: "", kategori: "kepala", zip: null });
+    setEditing(null);
+    setShowForm(false);
+  };
+
   const handleSave = () => {
-    if (!form.nama || !form.jabatan) { toast({ title: "Error", description: "Semua field wajib diisi", variant: "destructive" }); return; }
+    if (!form.nama || !form.jabatan) {
+      toast({ title: "Error", description: "Semua field wajib diisi", variant: "destructive" });
+      return;
+    }
     if (editing) {
-      setData(d => d.map(p => p.id === editing.id ? { ...p, ...form } : p));
+      setData(d => d.map(p => {
+        if (p.id !== editing.id) return p;
+        let updated: (Pegawai & { zipFileName?: string; zipFileUrl?: string }) = { ...p, nama: form.nama, jabatan: form.jabatan, kategori: form.kategori };
+        if (form.zip) {
+          if (p.zipFileUrl) URL.revokeObjectURL(p.zipFileUrl);
+          const newZipUrl = URL.createObjectURL(form.zip);
+          updated = { ...updated, zipFileName: form.zip.name, zipFileUrl: newZipUrl };
+        }
+        return updated;
+      }));
       toast({ title: "Berhasil", description: "Pegawai diperbarui" });
     } else {
-      setData(d => [...d, { id: String(Date.now()), ...form }]);
+      const zipUrl = form.zip ? URL.createObjectURL(form.zip) : undefined;
+      setData(d => [...d, {
+        id: String(Date.now()),
+        nama: form.nama,
+        jabatan: form.jabatan,
+        kategori: form.kategori,
+        zipFileName: form.zip ? form.zip.name : undefined,
+        zipFileUrl: zipUrl,
+      }]);
       toast({ title: "Berhasil", description: "Pegawai ditambahkan" });
     }
     resetForm();
   };
 
-  const handleDelete = (id: string) => { setData(d => d.filter(p => p.id !== id)); toast({ title: "Dihapus", description: "Pegawai berhasil dihapus" }); };
-  const handleEdit = (p: Pegawai) => { setEditing(p); setForm({ nama: p.nama, jabatan: p.jabatan, kategori: p.kategori }); setShowForm(true); };
-  const resetForm = () => { setForm({ nama: "", jabatan: "", kategori: "kepala" }); setEditing(null); setShowForm(false); };
+  const handleDelete = (id: string) => {
+    const item = data.find(p => p.id === id);
+    if (item?.zipFileUrl) URL.revokeObjectURL(item.zipFileUrl);
+    setData(d => d.filter(p => p.id !== id));
+    toast({ title: "Dihapus", description: "Pegawai berhasil dihapus" });
+  };
+
+  const handleEdit = (p: (Pegawai & { zipFileName?: string; zipFileUrl?: string })) => {
+    setEditing(p);
+    setForm({ nama: p.nama, jabatan: p.jabatan, kategori: p.kategori, zip: null });
+    setShowForm(true);
+  };
 
   return (
     <div className="space-y-6">
@@ -42,6 +77,12 @@ const PegawaiPage = () => {
             <option value="kepala">Kepala</option><option value="pejabat">Pejabat</option><option value="pk">PK</option>
             <option value="kepegawaian">Kepegawaian</option><option value="bkd">BKD</option><option value="bka">BKA</option>
           </select>
+          <div>
+            <label className="text-xs text-muted-foreground">Upload ZIP (SK, Surat Kenaikan Pangkat & Data Pribadi)</label>
+            <input accept=".zip,application/zip" type="file" onChange={e => setForm({ ...form, zip: e.target.files?.[0] || null })} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" />
+            {form.zip && <p className="text-xs mt-1 text-muted-foreground">Pilih: {form.zip.name}</p>}
+            {editing && !form.zip && editing.zipFileName && <p className="text-xs mt-1 text-muted-foreground">ZIP sekarang: {editing.zipFileName}</p>}
+          </div>
           <div className="flex gap-2">
             <button onClick={handleSave} className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light">Simpan</button>
             <button onClick={resetForm} className="bg-muted text-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-muted/80">Batal</button>
@@ -55,6 +96,7 @@ const PegawaiPage = () => {
             <th className="text-left p-4 font-medium text-muted-foreground">Nama</th>
             <th className="text-left p-4 font-medium text-muted-foreground">Jabatan</th>
             <th className="text-left p-4 font-medium text-muted-foreground">Kategori</th>
+            <th className="text-left p-4 font-medium text-muted-foreground">Arsip</th>
             <th className="text-right p-4 font-medium text-muted-foreground">Aksi</th>
           </tr></thead>
           <tbody>{data.map(p => (
@@ -63,6 +105,13 @@ const PegawaiPage = () => {
               <td className="p-4 font-medium text-foreground">{p.nama}</td>
               <td className="p-4 text-muted-foreground">{p.jabatan}</td>
               <td className="p-4"><span className="px-2 py-1 rounded-full bg-navy/10 text-navy text-xs font-medium uppercase">{p.kategori}</span></td>
+              <td className="p-4 text-muted-foreground">
+                {p.zipFileUrl ? (
+                  <a href={p.zipFileUrl} download={p.zipFileName} target="_blank" rel="noreferrer" className="inline-flex items-center text-navy">
+                    <Download size={16} />
+                  </a>
+                ) : <span className="text-xs text-muted-foreground">-</span>}
+              </td>
               <td className="p-4 text-right">
                 <button onClick={() => handleEdit(p)} className="p-1.5 rounded hover:bg-navy/10 text-navy mr-1"><Edit size={16} /></button>
                 <button onClick={() => handleDelete(p.id)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive"><Trash2 size={16} /></button>

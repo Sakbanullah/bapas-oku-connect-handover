@@ -5,10 +5,18 @@ import { Plus, Edit, Trash2, Calendar, Image } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const BeritaPage = () => {
-  const [data, setData] = useState<(Berita & { gambarUrl?: string })[]>(dummyBerita);
-  const [editing, setEditing] = useState<(Berita & { gambarUrl?: string }) | null>(null);
+  const [data, setData] =
+    useState<(Berita & { gambarUrl?: string })[]>(dummyBerita);
+  const [editing, setEditing] = useState<
+    (Berita & { gambarUrl?: string }) | null
+  >(null);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ judul: "", isi: "", tanggal: "", gambar: null as File | null });
+  const [form, setForm] = useState({
+    judul: "",
+    isi: "",
+    tanggal: "",
+    gambar: null as File | null,
+  });
   const { toast } = useToast();
 
   const resetForm = () => {
@@ -19,45 +27,59 @@ const BeritaPage = () => {
 
   const handleSave = () => {
     if (!form.judul || !form.isi || !form.tanggal) {
-      toast({ title: "Error", description: "Semua field wajib diisi", variant: "destructive" });
+      toast({
+        title: "Error",
+        description: "Semua field wajib diisi",
+        variant: "destructive",
+      });
       return;
     }
     if (editing) {
-      setData(d => d.map(b => {
-        if (b.id !== editing.id) return b;
-        let updated: (Berita & { gambarUrl?: string }) = { ...b, judul: form.judul, isi: form.isi, tanggal: form.tanggal };
-        if (form.gambar) {
-          if (b.gambarUrl) URL.revokeObjectURL(b.gambarUrl);
-          const gambarUrl = URL.createObjectURL(form.gambar);
-          updated = { ...updated, gambar: form.gambar.name, gambarUrl };
-        }
-        return updated;
-      }));
+      setData((d) =>
+        d.map((b) => {
+          if (b.id !== editing.id) return b;
+          let updated: Berita & { gambarUrl?: string } = {
+            ...b,
+            judul: form.judul,
+            isi: form.isi,
+            tanggal: form.tanggal,
+          };
+          if (form.gambar) {
+            if (b.gambarUrl) URL.revokeObjectURL(b.gambarUrl);
+            const gambarUrl = URL.createObjectURL(form.gambar);
+            updated = { ...updated, gambar: form.gambar.name, gambarUrl };
+          }
+          return updated;
+        }),
+      );
       toast({ title: "Berhasil", description: "Berita diperbarui" });
     } else {
       const gambarUrl = form.gambar ? URL.createObjectURL(form.gambar) : "";
-      setData(d => [...d, {
-        id: String(Date.now()),
-        judul: form.judul,
-        isi: form.isi,
-        tanggal: form.tanggal,
-        gambar: form.gambar ? form.gambar.name : "",
-        gambarUrl,
-        createdBy: "Admin"
-      }]);
+      setData((d) => [
+        ...d,
+        {
+          id: String(Date.now()),
+          judul: form.judul,
+          isi: form.isi,
+          tanggal: form.tanggal,
+          gambar: form.gambar ? form.gambar.name : "",
+          gambarUrl,
+          createdBy: "Admin",
+        },
+      ]);
       toast({ title: "Berhasil", description: "Berita ditambahkan" });
     }
     resetForm();
   };
 
   const handleDelete = (id: string) => {
-    const item = data.find(b => b.id === id);
+    const item = data.find((b) => b.id === id);
     if (item?.gambarUrl) URL.revokeObjectURL(item.gambarUrl);
-    setData(d => d.filter(b => b.id !== id));
+    setData((d) => d.filter((b) => b.id !== id));
     toast({ title: "Dihapus", description: "Berita berhasil dihapus" });
   };
 
-  const handleEdit = (b: (Berita & { gambarUrl?: string })) => {
+  const handleEdit = (b: Berita & { gambarUrl?: string }) => {
     setEditing(b);
     setForm({ judul: b.judul, isi: b.isi, tanggal: b.tanggal, gambar: null });
     setShowForm(true);
@@ -67,26 +89,77 @@ const BeritaPage = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-foreground">Kelola Berita</h1>
-        <button onClick={() => { resetForm(); setShowForm(true); }} className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 hover:bg-navy-light transition-colors">
+        <button
+          onClick={() => {
+            resetForm();
+            setShowForm(true);
+          }}
+          className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 hover:bg-navy-light transition-colors"
+        >
           <Plus size={16} /> Tambah Berita
         </button>
       </div>
 
       {showForm && (
         <div className="bg-card rounded-xl p-6 shadow-sm border border-border space-y-4">
-          <h3 className="font-bold text-foreground">{editing ? "Edit Berita" : "Tambah Berita"}</h3>
-          <input type="text" placeholder="Judul berita" value={form.judul} onChange={e => setForm({ ...form, judul: e.target.value })} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" />
-          <textarea placeholder="Isi berita" value={form.isi} onChange={e => setForm({ ...form, isi: e.target.value })} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm min-h-[120px]" />
-          <input type="date" value={form.tanggal} onChange={e => setForm({ ...form, tanggal: e.target.value })} className="h-10 rounded-md border border-input bg-background px-3 text-sm" />
+          <h3 className="font-bold text-foreground">
+            {editing ? "Edit Berita" : "Tambah Berita"}
+          </h3>
+          <input
+            type="text"
+            placeholder="Judul berita"
+            value={form.judul}
+            onChange={(e) => setForm({ ...form, judul: e.target.value })}
+            className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+          />
+          <textarea
+            placeholder="Isi berita"
+            value={form.isi}
+            onChange={(e) => setForm({ ...form, isi: e.target.value })}
+            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm min-h-[120px]"
+          />
+          <input
+            type="date"
+            value={form.tanggal}
+            onChange={(e) => setForm({ ...form, tanggal: e.target.value })}
+            className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+          />
           <div>
-            <label className="text-xs text-muted-foreground">Upload Gambar</label>
-            <input accept="image/*" type="file" onChange={e => setForm({ ...form, gambar: e.target.files?.[0] || null })} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" />
-            {form.gambar && <p className="text-xs mt-1 text-muted-foreground">Pilih: {form.gambar.name}</p>}
-            {editing && !form.gambar && editing.gambarUrl && <p className="text-xs mt-1 text-muted-foreground">Gambar sekarang ada</p>}
+            <label className="text-xs text-muted-foreground">
+              Upload Gambar
+            </label>
+            <input
+              accept="image/*"
+              type="file"
+              onChange={(e) =>
+                setForm({ ...form, gambar: e.target.files?.[0] || null })
+              }
+              className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+            />
+            {form.gambar && (
+              <p className="text-xs mt-1 text-muted-foreground">
+                Pilih: {form.gambar.name}
+              </p>
+            )}
+            {editing && !form.gambar && editing.gambarUrl && (
+              <p className="text-xs mt-1 text-muted-foreground">
+                Gambar sekarang ada
+              </p>
+            )}
           </div>
           <div className="flex gap-2">
-            <button onClick={handleSave} className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light">Simpan</button>
-            <button onClick={resetForm} className="bg-muted text-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-muted/80">Batal</button>
+            <button
+              onClick={handleSave}
+              className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
+            >
+              Simpan
+            </button>
+            <button
+              onClick={resetForm}
+              className="bg-muted text-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-muted/80"
+            >
+              Batal
+            </button>
           </div>
         </div>
       )}
@@ -95,31 +168,62 @@ const BeritaPage = () => {
         <table className="w-full text-sm whitespace-nowrap">
           <thead>
             <tr className="border-b border-border bg-muted/50">
-              <th className="text-left p-4 font-medium text-muted-foreground"><Image size={16} /></th>
-              <th className="text-left p-4 font-medium text-muted-foreground">Tanggal</th>
-              <th className="text-left p-4 font-medium text-muted-foreground">Judul</th>
-              <th className="text-left p-4 font-medium text-muted-foreground">Isi</th>
-              <th className="text-right p-4 font-medium text-muted-foreground">Aksi</th>
+              <th className="text-left p-4 font-medium text-muted-foreground">
+                Tanggal
+              </th>
+              <th className="text-left p-4 font-medium text-muted-foreground">
+                Judul
+              </th>
+              <th className="text-left p-4 font-medium text-muted-foreground">
+                Isi
+              </th>
+              <th className="text-left p-4 font-medium text-muted-foreground">
+                <Image size={16} />
+              </th>
+              <th className="text-right p-4 font-medium text-muted-foreground">
+                Aksi
+              </th>
             </tr>
           </thead>
           <tbody>
-            {data.map(b => (
-              <tr key={b.id} className="border-b border-border hover:bg-muted/30">
+            {data.map((b) => (
+              <tr
+                key={b.id}
+                className="border-b border-border hover:bg-muted/30"
+              >
+                <td className="p-4 text-muted-foreground flex items-center gap-1">
+                  <Calendar size={14} /> {b.tanggal}
+                </td>
+                <td className="p-4 font-medium text-foreground">{b.judul}</td>
+                <td className="p-4 text-muted-foreground max-w-md truncate">
+                  {b.isi}
+                </td>
                 <td className="p-4">
                   {b.gambarUrl ? (
-                    <img src={b.gambarUrl} alt={b.judul} className="w-12 h-12 rounded object-cover" />
+                    <img
+                      src={b.gambarUrl}
+                      alt={b.judul}
+                      className="w-12 h-12 rounded object-cover"
+                    />
                   ) : (
                     <div className="w-12 h-12 rounded bg-muted flex items-center justify-center">
                       <Image size={16} className="text-muted-foreground" />
                     </div>
                   )}
                 </td>
-                <td className="p-4 text-muted-foreground flex items-center gap-1"><Calendar size={14} /> {b.tanggal}</td>
-                <td className="p-4 font-medium text-foreground">{b.judul}</td>
-                <td className="p-4 text-muted-foreground max-w-md truncate">{b.isi}</td>
                 <td className="p-4 text-right">
-                  <button onClick={() => handleEdit(b)} className="p-1.5 rounded hover:bg-navy/10 text-navy mr-1"><Edit size={16} /></button>
-                  <button onClick={() => handleDelete(b.id)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive"><Trash2 size={16} /></button>
+                  <button
+                    onClick={() => handleEdit(b)}
+                    className="p-1.5 rounded hover:bg-navy/10 text-navy mr-1"
+                  >
+                    <Edit size={16} />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(b.id)}
+                    className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
+                  >
+                    <Trash2 size={16} />
+                  </button>
                 </td>
               </tr>
             ))}

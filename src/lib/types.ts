@@ -89,7 +89,6 @@ export interface SuratMasuk {
   nomorSurat: string;
   suratDari: string;
   perihal: string;
-  bukuId: string;
   pdfFile?: string;
   createdAt: string;
 }

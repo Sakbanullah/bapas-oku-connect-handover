@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 
 const BukuSuratPage = () => {
   const [data, setData] = useState<BukuSurat[]>(dummyBukuSurat);
+  const [bukuFilter, setBukuFilter] = useState<string>("ALL");
   const [editing, setEditing] = useState<BukuSurat | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ nama: "", kode: "" });
@@ -27,11 +28,21 @@ const BukuSuratPage = () => {
   const handleEdit = (b: BukuSurat) => { setEditing(b); setForm({ nama: b.nama, kode: b.kode }); setShowForm(true); };
   const resetForm = () => { setForm({ nama: "", kode: "" }); setEditing(null); setShowForm(false); };
 
+  // data setelah difilter berdasarkan pilihan (supaya konsisten dengan halaman lain)
+  const displayedData = data.filter(b => bukuFilter === "ALL" ? true : b.id === bukuFilter);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-foreground flex items-center gap-2"><BookOpen size={24} /> Master Buku Surat</h1>
         <button onClick={() => { resetForm(); setShowForm(true); }} className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 hover:bg-navy-light"><Plus size={16} /> Tambah</button>
+      </div>
+      <div className="w-56">
+        <label className="text-xs text-muted-foreground">Filter Buku</label>
+        <select value={bukuFilter} onChange={e => setBukuFilter(e.target.value)} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm">
+          <option value="ALL">Semua Buku</option>
+          {dummyBukuSurat.map(b => <option key={b.id} value={b.id}>{b.kode} - {b.nama}</option>)}
+        </select>
       </div>
       {showForm && (
         <div className="bg-card rounded-xl p-6 shadow-sm border border-border space-y-4">
@@ -51,7 +62,7 @@ const BukuSuratPage = () => {
             <th className="text-left p-4 font-medium text-muted-foreground">Nama</th>
             <th className="text-right p-4 font-medium text-muted-foreground">Aksi</th>
           </tr></thead>
-          <tbody>{data.map(b => (
+          <tbody>{displayedData.map(b => (
             <tr key={b.id} className="border-b border-border hover:bg-muted/30">
               <td className="p-4 font-mono font-bold text-foreground">{b.kode}</td>
               <td className="p-4 text-muted-foreground">{b.nama}</td>

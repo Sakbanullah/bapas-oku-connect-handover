@@ -8,6 +8,7 @@ const SuratKeluarPage = () => {
   const [data, setData] = useState<SuratKeluar[]>(dummySuratKeluar);
   const [bukuList] = useState(dummyBukuSurat);
   const [kodeTipeList] = useState(dummyKodeTipe);
+  const [bukuFilter, setBukuFilter] = useState<string>("ALL");
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ tanggal: "", bukuId: "", kodeTipe: "", nomorUrut: "", alamatTujuan: "", perihal: "" });
   const { toast } = useToast();
@@ -41,11 +42,21 @@ const SuratKeluarPage = () => {
     setForm({ tanggal: "", bukuId: "", kodeTipe: "", nomorUrut: "", alamatTujuan: "", perihal: "" });
   };
 
+  // data setelah difilter berdasarkan pilihan buku (master buku)
+  const displayedData = data.filter(s => bukuFilter === "ALL" ? true : s.bukuId === bukuFilter);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-foreground flex items-center gap-2"><FileText size={24} /> Surat Keluar</h1>
         <button onClick={() => { setShowForm(true); setForm(f => ({ ...f, nomorUrut: autoSuggestNomor() })); }} className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 hover:bg-navy-light"><Plus size={16} /> Tambah</button>
+      </div>
+      <div className="w-56">
+        <label className="text-xs text-muted-foreground">Filter Buku</label>
+        <select value={bukuFilter} onChange={e => setBukuFilter(e.target.value)} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm">
+          <option value="ALL">Semua Buku</option>
+          {bukuList.map(b => <option key={b.id} value={b.id}>{b.kode} - {b.nama}</option>)}
+        </select>
       </div>
       {showForm && (
         <div className="bg-card rounded-xl p-6 shadow-sm border border-border space-y-4">
@@ -82,7 +93,7 @@ const SuratKeluarPage = () => {
             <th className="text-left p-4 font-medium text-muted-foreground">Perihal</th>
             <th className="text-right p-4 font-medium text-muted-foreground">Aksi</th>
           </tr></thead>
-          <tbody>{data.map(s => (
+          <tbody>{displayedData.map(s => (
             <tr key={s.id} className="border-b border-border hover:bg-muted/30">
               <td className="p-4 font-mono text-xs font-medium text-foreground">{s.nomorSurat}</td>
               <td className="p-4 text-muted-foreground">{s.tanggal}</td>

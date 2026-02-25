@@ -9,18 +9,20 @@ const db = require("./db");
 const suratMasukRoute = require("./route/suratMasukRoute");
 const bukuSuratRoute = require("./route/bukuSuratRoute");
 const kodeTipeRoute = require("./route/kodeTipeRoute");
+const suratKeluarRoute = require("./route/suratKeluarRoute");
 
 dotenv.config();
 const app = express();
 
 app.use(cors());
 app.use(express.json());
-app.use("/uploads", express.static("uploads")); // agar file bisa diakses
+app.use("/uploads", express.static("uploads"));
 
 // API routes
 app.use("/api/surat-masuk", suratMasukRoute);
-app.use("/api/bukusurat", bukuSuratRoute); // <-- route buku surat
+app.use("/api/bukusurat", bukuSuratRoute);
 app.use("/api/tipe-surat", kodeTipeRoute);
+app.use("/api/surat-keluar", suratKeluarRoute);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

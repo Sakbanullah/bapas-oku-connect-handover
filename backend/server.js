@@ -1,16 +1,24 @@
 const express = require("express");
 const dotenv = require("dotenv");
-const db = require("./db");
-const suratMasukRoute = require("./route/suratMasukRoute");
 const cors = require("cors");
-const app = express();
+
+// koneksi database
+const db = require("./db");
+
+// import route
+const suratMasukRoute = require("./route/suratMasukRoute");
+const bukuSuratRoute = require("./route/bukuSuratRoute");
 
 dotenv.config();
+const app = express();
+
 app.use(cors());
 app.use(express.json());
 app.use("/uploads", express.static("uploads")); // agar file bisa diakses
 
+// API routes
 app.use("/api/surat-masuk", suratMasukRoute);
+app.use("/api/bukusurat", bukuSuratRoute); // <-- route buku surat
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

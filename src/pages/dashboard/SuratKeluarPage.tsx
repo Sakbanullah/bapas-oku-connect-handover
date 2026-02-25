@@ -131,8 +131,9 @@ const SuratKeluarPage = () => {
 
     const nomor = generateNomorSurat();
     const formData = new FormData();
-    // Ensure date is sent as YYYY-MM-DD only without timezone
-    formData.append("tanggal", form.tanggal ? form.tanggal.split('T')[0] : "");
+    // Ensure date is sent as YYYY-MM-DD only without timezone conversion
+    const dateStr = form.tanggal ? form.tanggal.split('T')[0] : "";
+    formData.append("tanggal", dateStr);
     formData.append("bukuId", form.bukuId);
     formData.append("kodeTipe", form.kodeTipe);
     formData.append("nomorUrut", form.nomorUrut);
@@ -173,7 +174,7 @@ const SuratKeluarPage = () => {
   const handleEdit = (s: SuratKeluar) => {
     setEditing(s);
     setForm({
-      tanggal: s.tanggal,
+      tanggal: s.tanggal ? s.tanggal.split('T')[0] : "",
       bukuId: String(s.bukuId),
       kodeTipe: s.kodeTipe,
       nomorUrut: s.nomorUrut,

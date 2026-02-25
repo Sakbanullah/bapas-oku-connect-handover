@@ -76,8 +76,9 @@ const SuratMasukPage = () => {
     try {
       if (editing) {
         // UPDATE
+        const dateStr = form.tanggal ? form.tanggal.split('T')[0] : "";
         const formData = new FormData();
-        formData.append("tanggal", form.tanggal);
+        formData.append("tanggal", dateStr);
         formData.append("nomorSurat", form.nomorSurat);
         formData.append("suratDari", form.suratDari);
         formData.append("perihal", form.perihal);
@@ -98,8 +99,9 @@ const SuratMasukPage = () => {
           return;
         }
 
+        const dateStr = form.tanggal ? form.tanggal.split('T')[0] : "";
         const formData = new FormData();
-        formData.append("tanggal", form.tanggal);
+        formData.append("tanggal", dateStr);
         formData.append("nomorSurat", form.nomorSurat);
         formData.append("suratDari", form.suratDari);
         formData.append("perihal", form.perihal);
@@ -128,7 +130,7 @@ const SuratMasukPage = () => {
   ) => {
     setEditing(s);
     setForm({
-      tanggal: s.tanggal,
+      tanggal: s.tanggal ? s.tanggal.split('T')[0] : "",
       nomorSurat: s.nomorSurat,
       suratDari: s.suratDari,
       perihal: s.perihal,

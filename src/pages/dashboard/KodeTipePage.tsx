@@ -210,7 +210,7 @@ const KodeTipePage = () => {
           >
             <option value="">Pilih Buku Surat</option>
             {bukuData.map((b) => (
-              <option key={b.id} value={b.id}>
+              <option key={b.id} value={b.kode}>
                 {b.kode} - {b.nama}
               </option>
             ))}

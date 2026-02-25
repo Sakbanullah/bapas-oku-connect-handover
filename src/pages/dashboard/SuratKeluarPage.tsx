@@ -419,7 +419,7 @@ const SuratKeluarPage = () => {
                 <td className="p-4 text-muted-foreground">
                   {s.fileUrl ? (
                     <a
-                      href={s.fileUrl}
+                      href={`${API_SURAT}/download/${s.id}`}
                       download={s.fileName}
                       target="_blank"
                       rel="noreferrer"

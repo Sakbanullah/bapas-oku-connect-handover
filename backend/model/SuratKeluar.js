@@ -28,6 +28,34 @@ class SuratKeluar {
     }
   }
 
+  static async getById(id) {
+    try {
+      const [rows] = await db
+        .promise()
+        .query("SELECT * FROM surat_keluar WHERE id = ? LIMIT 1", [id]);
+      if (!rows.length) return null;
+      const r = rows[0];
+      return {
+        id: r.id,
+        tanggal: r.tanggal,
+        nomorSurat: r.nomor_surat ?? r.nomorSurat,
+        bukuId: r.buku_id ?? r.bukuId,
+        kodeTipe: r.kode_tipe ?? r.kodeTipe,
+        nomorUrut: r.nomor_urut ?? r.nomorUrut,
+        alamatTujuan: r.alamat_tujuan ?? r.alamatTujuan,
+        perihal: r.perihal,
+        fileName: r.file_name ?? r.fileName,
+        filePath: r.file_path ?? r.filePath,
+        fileUrl: r.file_url ?? r.fileUrl,
+        createdAt: r.created_at ?? r.createdAt,
+        createdBy: r.created_by ?? r.createdBy,
+      };
+    } catch (error) {
+      console.error("GET surat_keluar by ID error:", error);
+      throw error;
+    }
+  }
+
   static async create(data) {
     const {
       tanggal,
@@ -38,6 +66,7 @@ class SuratKeluar {
       alamatTujuan,
       perihal,
       fileName,
+      filePath,
       fileUrl,
       createdBy,
     } = data;
@@ -49,6 +78,7 @@ class SuratKeluar {
     const nomorUrutVal = nomorUrut ?? data.nomor_urut;
     const alamatTujuanVal = alamatTujuan ?? data.alamat_tujuan;
     const fileNameVal = fileName ?? data.file_name;
+    const filePathVal = filePath ?? data.file_path;
     const fileUrlVal = fileUrl ?? data.file_url;
     let createdByVal = createdBy ?? data.created_by;
     if (createdByVal == null) createdByVal = 'system';
@@ -76,8 +106,8 @@ class SuratKeluar {
       try {
         const [result] = await db.promise().query(
           `INSERT INTO surat_keluar 
-            (tanggal, nomor_surat, buku_id, kode_tipe, nomor_urut, alamat_tujuan, perihal, file_name, file_url, created_at, created_by)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)`,
+            (tanggal, nomor_surat, buku_id, kode_tipe, nomor_urut, alamat_tujuan, perihal, file_name, file_path, file_url, created_by, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
           [
             tanggal,
             nomorSuratVal,
@@ -87,32 +117,55 @@ class SuratKeluar {
             alamatTujuanVal,
             perihal,
             fileNameVal,
+            filePathVal,
             fileUrlVal,
             createdByVal,
           ],
         );
         return result;
       } catch (err) {
-        // if DB uses camelCase columns, retry with camelCase column names
+        // Try without file_path if it doesn't exist in the table
         if (err && err.code === "ER_BAD_FIELD_ERROR") {
-          const [result2] = await db.promise().query(
-            `INSERT INTO surat_keluar 
-              (tanggal, nomorSurat, bukuId, kodeTipe, nomorUrut, alamatTujuan, perihal, fileName, fileUrl, createdAt, createdBy)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)`,
-            [
-              tanggal,
-              nomorSuratVal,
-              bukuIdVal,
-              kodeTipeVal,
-              nomorUrutVal,
-              alamatTujuanVal,
-              perihal,
-              fileNameVal,
-              fileUrlVal,
-              createdByVal,
-            ],
-          );
-          return result2;
+          try {
+            const [result2] = await db.promise().query(
+              `INSERT INTO surat_keluar 
+                (tanggal, nomor_surat, buku_id, kode_tipe, nomor_urut, alamat_tujuan, perihal, file_name, file_url, created_by, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+              [
+                tanggal,
+                nomorSuratVal,
+                bukuIdVal,
+                kodeTipeVal,
+                nomorUrutVal,
+                alamatTujuanVal,
+                perihal,
+                fileNameVal,
+                fileUrlVal,
+                createdByVal,
+              ],
+            );
+            return result2;
+          } catch (err2) {
+            // Try camelCase version
+            const [result3] = await db.promise().query(
+              `INSERT INTO surat_keluar 
+                (tanggal, nomorSurat, bukuId, kodeTipe, nomorUrut, alamatTujuan, perihal, fileName, fileUrl, createdBy, createdAt)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+              [
+                tanggal,
+                nomorSuratVal,
+                bukuIdVal,
+                kodeTipeVal,
+                nomorUrutVal,
+                alamatTujuanVal,
+                perihal,
+                fileNameVal,
+                fileUrlVal,
+                createdByVal,
+              ],
+            );
+            return result3;
+          }
         }
         throw err;
       }
@@ -132,6 +185,7 @@ class SuratKeluar {
       alamatTujuan,
       perihal,
       fileName,
+      filePath,
       fileUrl,
     } = data;
 
@@ -139,7 +193,7 @@ class SuratKeluar {
       try {
         const [result] = await db.promise().query(
           `UPDATE surat_keluar SET
-            tanggal=?, nomor_surat=?, buku_id=?, kode_tipe=?, nomor_urut=?, alamat_tujuan=?, perihal=?, file_name=?, file_url=?
+            tanggal=?, nomor_surat=?, buku_id=?, kode_tipe=?, nomor_urut=?, alamat_tujuan=?, perihal=?, file_name=?, file_path=?, file_url=?
             WHERE id=?`,
           [
             tanggal,
@@ -150,31 +204,55 @@ class SuratKeluar {
             alamatTujuan,
             perihal,
             fileName,
+            filePath,
             fileUrl,
             id,
           ],
         );
         return result;
       } catch (err) {
+        // Try without file_path if it doesn't exist
         if (err && err.code === "ER_BAD_FIELD_ERROR") {
-          const [result2] = await db.promise().query(
-            `UPDATE surat_keluar SET
-              tanggal=?, nomorSurat=?, bukuId=?, kodeTipe=?, nomorUrut=?, alamatTujuan=?, perihal=?, fileName=?, fileUrl=?
-              WHERE id=?`,
-            [
-              tanggal,
-              nomorSurat,
-              bukuId,
-              kodeTipe,
-              nomorUrut,
-              alamatTujuan,
-              perihal,
-              fileName,
-              fileUrl,
-              id,
-            ],
-          );
-          return result2;
+          try {
+            const [result2] = await db.promise().query(
+              `UPDATE surat_keluar SET
+                tanggal=?, nomor_surat=?, buku_id=?, kode_tipe=?, nomor_urut=?, alamat_tujuan=?, perihal=?, file_name=?, file_url=?
+                WHERE id=?`,
+              [
+                tanggal,
+                nomorSurat,
+                bukuId,
+                kodeTipe,
+                nomorUrut,
+                alamatTujuan,
+                perihal,
+                fileName,
+                fileUrl,
+                id,
+              ],
+            );
+            return result2;
+          } catch (err2) {
+            // Try camelCase version
+            const [result3] = await db.promise().query(
+              `UPDATE surat_keluar SET
+                tanggal=?, nomorSurat=?, bukuId=?, kodeTipe=?, nomorUrut=?, alamatTujuan=?, perihal=?, fileName=?, fileUrl=?
+                WHERE id=?`,
+              [
+                tanggal,
+                nomorSurat,
+                bukuId,
+                kodeTipe,
+                nomorUrut,
+                alamatTujuan,
+                perihal,
+                fileName,
+                fileUrl,
+                id,
+              ],
+            );
+            return result3;
+          }
         }
         throw err;
       }

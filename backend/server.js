@@ -10,6 +10,7 @@ const suratMasukRoute = require("./route/suratMasukRoute");
 const bukuSuratRoute = require("./route/bukuSuratRoute");
 const kodeTipeRoute = require("./route/kodeTipeRoute");
 const suratKeluarRoute = require("./route/suratKeluarRoute");
+const pegawaiRoute = require("./route/pegawaiRoute");
 
 dotenv.config();
 const app = express();
@@ -23,6 +24,7 @@ app.use("/api/surat-masuk", suratMasukRoute);
 app.use("/api/bukusurat", bukuSuratRoute);
 app.use("/api/tipe-surat", kodeTipeRoute);
 app.use("/api/surat-keluar", suratKeluarRoute);
+app.use("/api/pegawai", pegawaiRoute);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

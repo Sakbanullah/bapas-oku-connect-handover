@@ -24,9 +24,6 @@ export interface Pegawai {
   jabatan: string;
   foto?: string;
   kategori: "kepala" | "pejabat" | "pk" | "kepegawaian" | "bkd" | "bka";
-  // these fields are added by frontend when working with uploaded ZIP
-  zipFileName?: string;
-  zipFileUrl?: string;
 }
 
 export interface Klien {

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { dummyJobs, dummyPegawai } from "@/lib/dummy-data";
+import { useState, useEffect } from "react";
+import { jobAPI, pegawaiAPI } from "@/lib/api-service";
 import { Job } from "@/lib/types";
 import { Plus, AlertTriangle, Clock, CheckCircle, Circle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -9,25 +9,64 @@ const statusLabel = { pending: "Pending", in_progress: "In Progress", completed:
 const priorityColor = { low: "bg-muted text-muted-foreground", medium: "bg-gold/20 text-gold", high: "bg-destructive/10 text-destructive" };
 
 const JobsPage = () => {
-  const [data, setData] = useState<Job[]>(dummyJobs);
+  const [data, setData] = useState<Job[]>([]);
+  const [pegawaiList, setPegawaiList] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | Job["status"]>("all");
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ title: "", description: "", assignedTo: "", priority: "medium" as Job["priority"], dueDate: "" });
   const { toast } = useToast();
 
-  const filtered = filter === "all" ? data : data.filter(j => j.status === filter);
+  useEffect(() => {
+    fetchData();
+  }, []);
 
-  const handleAdd = () => {
-    if (!form.title || !form.assignedTo || !form.dueDate) { toast({ title: "Error", description: "Field wajib diisi", variant: "destructive" }); return; }
-    setData(d => [...d, { id: String(Date.now()), ...form, assignedBy: "1", status: "pending", createdAt: new Date().toISOString().slice(0, 10) }]);
-    toast({ title: "Berhasil", description: "Job ditambahkan" });
-    setShowForm(false);
-    setForm({ title: "", description: "", assignedTo: "", priority: "medium", dueDate: "" });
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      const [jobsResult, pegawaiResult] = await Promise.all([
+        jobAPI.getAll(),
+        pegawaiAPI.getAll(),
+      ]);
+      setData(jobsResult);
+      setPegawaiList(pegawaiResult);
+    } catch (error) {
+      toast({ title: "Error", description: "Gagal memuat data", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const updateStatus = (id: string, status: Job["status"]) => {
-    setData(d => d.map(j => j.id === id ? { ...j, status, completedAt: status === "completed" ? new Date().toISOString().slice(0, 10) : undefined } : j));
-    toast({ title: "Status diperbarui" });
+  const filtered = filter === "all" ? data : data.filter(j => j.status === filter);
+
+  const handleAdd = async () => {
+    if (!form.title || !form.assignedTo || !form.dueDate) { toast({ title: "Error", description: "Field wajib diisi", variant: "destructive" }); return; }
+    try {
+      await jobAPI.create({
+        ...form,
+        assignedBy: "1",
+        status: "pending",
+      });
+      toast({ title: "Berhasil", description: "Job ditambahkan" });
+      await fetchData();
+      setShowForm(false);
+      setForm({ title: "", description: "", assignedTo: "", priority: "medium", dueDate: "" });
+    } catch (error) {
+      toast({ title: "Error", description: "Gagal menambah job", variant: "destructive" });
+    }
+  };
+
+  const updateStatus = async (id: string, status: Job["status"]) => {
+    try {
+      await jobAPI.update(id, {
+        status,
+        completedAt: status === "completed" ? new Date().toISOString().slice(0, 10) : undefined,
+      });
+      toast({ title: "Status diperbarui" });
+      await fetchData();
+    } catch (error) {
+      toast({ title: "Error", description: "Gagal memperbarui status", variant: "destructive" });
+    }
   };
 
   const isOverdue = (j: Job) => j.status !== "completed" && new Date(j.dueDate) < new Date();
@@ -50,7 +89,7 @@ const JobsPage = () => {
           <textarea placeholder="Deskripsi" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm min-h-[80px]" />
           <select value={form.assignedTo} onChange={e => setForm({ ...form, assignedTo: e.target.value })} className="h-10 rounded-md border border-input bg-background px-3 text-sm w-full">
             <option value="">Pilih Pegawai</option>
-            {dummyPegawai.map(p => <option key={p.id} value={p.id}>{p.nama}</option>)}
+            {pegawaiList.map(p => <option key={p.id} value={p.id}>{p.nama}</option>)}
           </select>
           <div className="flex gap-4">
             <select value={form.priority} onChange={e => setForm({ ...form, priority: e.target.value as Job["priority"] })} className="h-10 rounded-md border border-input bg-background px-3 text-sm">
@@ -64,9 +103,17 @@ const JobsPage = () => {
           </div>
         </div>
       )}
-      <div className="space-y-3">
-        {filtered.map(j => {
-          const pegawai = dummyPegawai.find(p => p.id === j.assignedTo);
+      {loading ? (
+        <div className="bg-card rounded-xl p-8 flex items-center justify-center border border-border">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-navy mx-auto mb-3"></div>
+            <p className="text-muted-foreground">Memuat data...</p>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map(j => {
+            const pegawai = pegawaiList.find(p => p.id === j.assignedTo);
           return (
             <div key={j.id} className={`bg-card rounded-xl p-5 shadow-sm border ${isOverdue(j) ? "border-destructive/50" : "border-border"}`}>
               <div className="flex items-start justify-between gap-4">
@@ -88,9 +135,10 @@ const JobsPage = () => {
                 </select>
               </div>
             </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };

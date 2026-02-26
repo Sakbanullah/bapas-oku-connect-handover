@@ -1,32 +1,62 @@
-import { useState } from "react";
-import { dummyKlien } from "@/lib/dummy-data";
+import { useState, useEffect } from "react";
+import { klienAPI } from "@/lib/api-service";
 import { Klien } from "@/lib/types";
 import { Plus, Edit, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const KlienPage = () => {
-  const [data, setData] = useState<Klien[]>(dummyKlien);
+  const [data, setData] = useState<Klien[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"ALL" | "BKD" | "BKA">("ALL");
   const [editing, setEditing] = useState<Klien | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ nama: "", type: "BKD" as Klien["type"], perkara: "", tanggalMasuk: "" });
   const { toast } = useToast();
 
+  useEffect(() => {
+    fetchKlien();
+  }, []);
+
+  const fetchKlien = async () => {
+    try {
+      setLoading(true);
+      const result = await klienAPI.getAll();
+      setData(result);
+    } catch (error) {
+      toast({ title: "Error", description: "Gagal memuat data klien", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const filtered = filter === "ALL" ? data : data.filter(k => k.type === filter);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!form.nama || !form.perkara || !form.tanggalMasuk) { toast({ title: "Error", description: "Semua field wajib diisi", variant: "destructive" }); return; }
-    if (editing) {
-      setData(d => d.map(k => k.id === editing.id ? { ...k, ...form } : k));
-      toast({ title: "Berhasil", description: "Klien diperbarui" });
-    } else {
-      setData(d => [...d, { id: String(Date.now()), ...form }]);
-      toast({ title: "Berhasil", description: "Klien ditambahkan" });
+    try {
+      if (editing) {
+        await klienAPI.update(editing.id, form);
+        toast({ title: "Berhasil", description: "Klien diperbarui" });
+      } else {
+        await klienAPI.create(form);
+        toast({ title: "Berhasil", description: "Klien ditambahkan" });
+      }
+      await fetchKlien();
+    } catch (error) {
+      toast({ title: "Error", description: "Gagal menyimpan data", variant: "destructive" });
     }
     resetForm();
   };
 
-  const handleDelete = (id: string) => { setData(d => d.filter(k => k.id !== id)); toast({ title: "Dihapus" }); };
+  const handleDelete = async (id: string) => {
+    try {
+      await klienAPI.delete(id);
+      toast({ title: "Berhasil", description: "Klien dihapus" });
+      await fetchKlien();
+    } catch (error) {
+      toast({ title: "Error", description: "Gagal menghapus data", variant: "destructive" });
+    }
+  };
   const handleEdit = (k: Klien) => { setEditing(k); setForm({ nama: k.nama, type: k.type, perkara: k.perkara, tanggalMasuk: k.tanggalMasuk }); setShowForm(true); };
   const resetForm = () => { setForm({ nama: "", type: "BKD", perkara: "", tanggalMasuk: "" }); setEditing(null); setShowForm(false); };
 
@@ -56,29 +86,38 @@ const KlienPage = () => {
           </div>
         </div>
       )}
-      <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
-        <table className="w-full text-sm">
-          <thead><tr className="border-b border-border bg-muted/50">
-            <th className="text-left p-4 font-medium text-muted-foreground">Nama</th>
-            <th className="text-left p-4 font-medium text-muted-foreground">Tipe</th>
-            <th className="text-left p-4 font-medium text-muted-foreground">Perkara</th>
-            <th className="text-left p-4 font-medium text-muted-foreground">Tgl Masuk</th>
-            <th className="text-right p-4 font-medium text-muted-foreground">Aksi</th>
-          </tr></thead>
-          <tbody>{filtered.map(k => (
-            <tr key={k.id} className="border-b border-border hover:bg-muted/30">
-              <td className="p-4 font-medium text-foreground">{k.nama}</td>
-              <td className="p-4"><span className={`px-2 py-1 rounded-full text-xs font-medium ${k.type === "BKD" ? "bg-navy/10 text-navy" : "bg-gold/20 text-gold"}`}>{k.type}</span></td>
-              <td className="p-4 text-muted-foreground">{k.perkara}</td>
-              <td className="p-4 text-muted-foreground">{k.tanggalMasuk}</td>
-              <td className="p-4 text-right">
-                <button onClick={() => handleEdit(k)} className="p-1.5 rounded hover:bg-navy/10 text-navy mr-1"><Edit size={16} /></button>
-                <button onClick={() => handleDelete(k.id)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive"><Trash2 size={16} /></button>
-              </td>
-            </tr>
-          ))}</tbody>
-        </table>
-      </div>
+      {loading ? (
+        <div className="bg-card rounded-xl shadow-sm border border-border p-8 flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-navy mx-auto mb-3"></div>
+            <p className="text-muted-foreground">Memuat data...</p>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
+          <table className="w-full text-sm">
+            <thead><tr className="border-b border-border bg-muted/50">
+              <th className="text-left p-4 font-medium text-muted-foreground">Nama</th>
+              <th className="text-left p-4 font-medium text-muted-foreground">Tipe</th>
+              <th className="text-left p-4 font-medium text-muted-foreground">Perkara</th>
+              <th className="text-left p-4 font-medium text-muted-foreground">Tgl Masuk</th>
+              <th className="text-right p-4 font-medium text-muted-foreground">Aksi</th>
+            </tr></thead>
+            <tbody>{filtered.map(k => (
+              <tr key={k.id} className="border-b border-border hover:bg-muted/30">
+                <td className="p-4 font-medium text-foreground">{k.nama}</td>
+                <td className="p-4"><span className={`px-2 py-1 rounded-full text-xs font-medium ${k.type === "BKD" ? "bg-navy/10 text-navy" : "bg-gold/20 text-gold"}`}>{k.type}</span></td>
+                <td className="p-4 text-muted-foreground">{k.perkara}</td>
+                <td className="p-4 text-muted-foreground">{k.tanggalMasuk}</td>
+                <td className="p-4 text-right">
+                  <button onClick={() => handleEdit(k)} className="p-1.5 rounded hover:bg-navy/10 text-navy mr-1"><Edit size={16} /></button>
+                  <button onClick={() => handleDelete(k.id)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive"><Trash2 size={16} /></button>
+                </td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 };

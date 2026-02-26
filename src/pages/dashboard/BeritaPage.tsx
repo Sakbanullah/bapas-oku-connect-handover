@@ -1,12 +1,33 @@
-import { useState } from "react";
-import { dummyBerita } from "@/lib/dummy-data";
+import { useState, useEffect } from "react";
 import { Berita } from "@/lib/types";
 import { Plus, Edit, Trash2, Calendar, Image } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { beritaAPI } from "@/lib/api-service";
 
 const BeritaPage = () => {
   const [data, setData] =
-    useState<(Berita & { gambarUrl?: string })[]>(dummyBerita);
+    useState<(Berita & { gambarUrl?: string })[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchBerita();
+  }, []);
+
+  const fetchBerita = async () => {
+    try {
+      setLoading(true);
+      const result = await beritaAPI.getAll();
+      setData(result);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Gagal mengambil data berita",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
   const [editing, setEditing] = useState<
     (Berita & { gambarUrl?: string }) | null
   >(null);
@@ -25,7 +46,7 @@ const BeritaPage = () => {
     setShowForm(false);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!form.judul || !form.isi || !form.tanggal) {
       toast({
         title: "Error",
@@ -34,49 +55,48 @@ const BeritaPage = () => {
       });
       return;
     }
-    if (editing) {
-      setData((d) =>
-        d.map((b) => {
-          if (b.id !== editing.id) return b;
-          let updated: Berita & { gambarUrl?: string } = {
-            ...b,
-            judul: form.judul,
-            isi: form.isi,
-            tanggal: form.tanggal,
-          };
-          if (form.gambar) {
-            if (b.gambarUrl) URL.revokeObjectURL(b.gambarUrl);
-            const gambarUrl = URL.createObjectURL(form.gambar);
-            updated = { ...updated, gambar: form.gambar.name, gambarUrl };
-          }
-          return updated;
-        }),
-      );
-      toast({ title: "Berhasil", description: "Berita diperbarui" });
-    } else {
-      const gambarUrl = form.gambar ? URL.createObjectURL(form.gambar) : "";
-      setData((d) => [
-        ...d,
-        {
-          id: String(Date.now()),
+    try {
+      if (editing) {
+        await beritaAPI.update(editing.id!, {
+          judul: form.judul,
+          isi: form.isi,
+          tanggal: form.tanggal,
+          gambar: form.gambar ? form.gambar.name : editing.gambar,
+        });
+        toast({ title: "Berhasil", description: "Berita diperbarui" });
+      } else {
+        await beritaAPI.create({
           judul: form.judul,
           isi: form.isi,
           tanggal: form.tanggal,
           gambar: form.gambar ? form.gambar.name : "",
-          gambarUrl,
           createdBy: "Admin",
-        },
-      ]);
-      toast({ title: "Berhasil", description: "Berita ditambahkan" });
+        });
+        toast({ title: "Berhasil", description: "Berita ditambahkan" });
+      }
+      resetForm();
+      fetchBerita();
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Gagal menyimpan berita",
+        variant: "destructive",
+      });
     }
-    resetForm();
   };
 
-  const handleDelete = (id: string) => {
-    const item = data.find((b) => b.id === id);
-    if (item?.gambarUrl) URL.revokeObjectURL(item.gambarUrl);
-    setData((d) => d.filter((b) => b.id !== id));
-    toast({ title: "Dihapus", description: "Berita berhasil dihapus" });
+  const handleDelete = async (id: string) => {
+    try {
+      await beritaAPI.delete(id);
+      toast({ title: "Dihapus", description: "Berita berhasil dihapus" });
+      fetchBerita();
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Gagal menghapus berita",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleEdit = (b: Berita & { gambarUrl?: string }) => {
@@ -100,8 +120,14 @@ const BeritaPage = () => {
         </button>
       </div>
 
-      {showForm && (
-        <div className="bg-card rounded-xl p-6 shadow-sm border border-border space-y-4">
+      {loading ? (
+        <div className="text-center py-8">
+          <p className="text-muted-foreground">Memuat data...</p>
+        </div>
+      ) : (
+        <>
+          {showForm && (
+            <div className="bg-card rounded-xl p-6 shadow-sm border border-border space-y-4">
           <h3 className="font-bold text-foreground">
             {editing ? "Edit Berita" : "Tambah Berita"}
           </h3>
@@ -230,6 +256,8 @@ const BeritaPage = () => {
           </tbody>
         </table>
       </div>
+        </>
+      )}
     </div>
   );
 };

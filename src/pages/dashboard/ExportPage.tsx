@@ -1,96 +1,43 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import {
+  dummySuratKeluar,
+  dummySuratMasuk,
+  dummyBukuSurat,
+} from "@/lib/dummy-data";
 import { Download, FileSpreadsheet } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import * as XLSX from "xlsx";
 
-interface SuratMasuk {
-  id: string | number;
+export interface SuratMasuk {
+  id: string;
   tanggal: string;
-  nomor_surat: string;
-  surat_dari: string;
+  nomorSurat: string;
+  suratDari: string;
   perihal: string;
-}
-
-interface SuratKeluar {
-  id: string | number;
-  tanggal: string;
-  nomor_surat: string;
-  buku_id: number;
-  alamat_tujuan: string;
-  perihal: string;
-}
-
-interface BukuSurat {
-  id: number;
-  kode: string;
-  nama: string;
+  pdfFile?: string;
+  createdAt: string;
 }
 
 const ExportPage = () => {
   const [jenis, setJenis] = useState<"keluar" | "masuk">("keluar");
   const [tahun, setTahun] = useState("2026");
-  const [suratMasuk, setSuratMasuk] = useState<SuratMasuk[]>([]);
-  const [suratKeluar, setSuratKeluar] = useState<SuratKeluar[]>([]);
-  const [bukuSurat, setBukuSurat] = useState<BukuSurat[]>([]);
-  const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  const API_MASUK = "http://localhost:5000/api/surat-masuk";
-  const API_KELUAR = "http://localhost:5000/api/surat-keluar";
-  const API_BUKU = "http://localhost:5000/api/bukusurat";
-
-  // Fetch data from database
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      const [resMasuk, resKeluar, resBuku] = await Promise.all([
-        fetch(API_MASUK),
-        fetch(API_KELUAR),
-        fetch(API_BUKU),
-      ]);
-
-      const dataMasuk = await resMasuk.json();
-      const dataKeluar = await resKeluar.json();
-      const dataBuku = await resBuku.json();
-
-      setSuratMasuk(dataMasuk);
-      setSuratKeluar(dataKeluar);
-      setBukuSurat(dataBuku);
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Gagal mengambil data dari database",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  // Get unique years from all data
   const years = Array.from(
     new Set([
-      ...suratKeluar
-        .map((s) => s.tanggal?.slice(0, 4))
-        .filter((y) => y),
-      ...suratMasuk
-        .map((s) => s.tanggal?.slice(0, 4))
-        .filter((y) => y),
+      ...dummySuratKeluar.map((s) => s.tanggal.slice(0, 4)),
+      ...dummySuratMasuk.map((s) => s.tanggal.slice(0, 4)),
     ]),
   )
     .sort()
-    .reverse() as string[];
+    .reverse();
 
   const handleExport = () => {
     const wb = XLSX.utils.book_new();
 
     if (jenis === "keluar") {
-      const filtered = suratKeluar.filter((s) =>
-        s.tanggal?.startsWith(tahun),
+      const filtered = dummySuratKeluar.filter((s) =>
+        s.tanggal.startsWith(tahun),
       );
 
       if (filtered.length === 0) {
@@ -102,67 +49,31 @@ const ExportPage = () => {
         return;
       }
 
-      // Group by bukuId - properly match buku_id with buku id
-      const bukuGroups = bukuSurat
-        .map((b) => {
-          const data = filtered.filter((s) => {
-            // Handle both numeric and string comparisons
-            const bukuId = s.buku_id !== undefined ? s.buku_id : (s as any).bukuId;
-            return String(bukuId) === String(b.id);
-          });
-          return {
-            buku: b,
-            data: data,
-          };
-        })
+      // Group by bukuId
+      const bukuGroups = dummyBukuSurat
+        .map((b) => ({
+          buku: b,
+          data: filtered.filter((s) => s.bukuId === b.id),
+        }))
         .filter((g) => g.data.length > 0);
 
-      // Always create sheets for each buku group
-      if (bukuGroups.length > 0) {
-        bukuGroups.forEach((group) => {
-          const rows = group.data.map((s) => {
-            // Handle both snake_case and camelCase field names
-            const nomorSurat = s.nomor_surat || (s as any).nomorSurat || "";
-            const alamatTujuan = s.alamat_tujuan || (s as any).alamatTujuan || "";
-            return {
-              Tanggal: s.tanggal?.slice(0, 10) || "",
-              "Nomor Surat": nomorSurat,
-              "Alamat Tujuan": alamatTujuan,
-              Perihal: s.perihal,
-            };
-          });
-
-          const ws = XLSX.utils.json_to_sheet(rows, {
-            header: ["Tanggal", "Nomor Surat", "Alamat Tujuan", "Perihal"],
-          });
-          XLSX.utils.book_append_sheet(
-            wb,
-            ws,
-            `${group.buku.kode}`.slice(0, 31), // Use buku code as sheet name, max 31 chars
-          );
-        });
-      } else {
-        // Fallback: if no groups matched, create single sheet with all data
-        const rows = filtered.map((s) => {
-          const nomorSurat = s.nomor_surat || (s as any).nomorSurat || "";
-          const alamatTujuan = s.alamat_tujuan || (s as any).alamatTujuan || "";
-          return {
-            Tanggal: s.tanggal?.slice(0, 10) || "",
-            "Nomor Surat": nomorSurat,
-            "Alamat Tujuan": alamatTujuan,
-            Perihal: s.perihal,
-          };
-        });
+      bukuGroups.forEach((group) => {
+        const rows = group.data.map((s) => ({
+          Tanggal: s.tanggal,
+          "Nomor Surat": s.nomorSurat,
+          "Alamat Tujuan": s.alamatTujuan,
+          Perihal: s.perihal,
+        }));
 
         const ws = XLSX.utils.json_to_sheet(rows, {
           header: ["Tanggal", "Nomor Surat", "Alamat Tujuan", "Perihal"],
         });
-        XLSX.utils.book_append_sheet(wb, ws, "Surat Keluar");
-      }
+        XLSX.utils.book_append_sheet(wb, ws, `Buku ${group.buku.kode}`);
+      });
     } else {
       // Surat Masuk tetap satu sheet
-      const filtered = suratMasuk.filter((s) =>
-        s.tanggal?.startsWith(tahun),
+      const filtered = dummySuratMasuk.filter((s) =>
+        s.tanggal.startsWith(tahun),
       );
 
       if (filtered.length === 0) {
@@ -174,16 +85,12 @@ const ExportPage = () => {
         return;
       }
 
-      const rows = filtered.map((s) => {
-        // Handle both snake_case and camelCase field names
-        const suratDari = s.surat_dari || (s as any).suratDari || "";
-        return {
-          Tanggal: s.tanggal?.slice(0, 10) || "",
-          "Nomor Surat": s.nomor_surat || (s as any).nomorSurat || "",
-          "Surat Dari": suratDari,
-          Perihal: s.perihal,
-        };
-      });
+      const rows = filtered.map((s) => ({
+        Tanggal: s.tanggal,
+        "Nomor Surat": s.nomorSurat,
+        "Surat Dari": s.suratDari,
+        Perihal: s.perihal,
+      }));
 
       const ws = XLSX.utils.json_to_sheet(rows, {
         header: ["Tanggal", "Nomor Surat", "Surat Dari", "Perihal"],
@@ -191,19 +98,11 @@ const ExportPage = () => {
       XLSX.utils.book_append_sheet(wb, ws, "Surat Masuk");
     }
 
-    try {
-      XLSX.writeFile(wb, `surat_${jenis}_${tahun}.xlsx`);
-      toast({
-        title: "Berhasil",
-        description: `File surat_${jenis}_${tahun}.xlsx berhasil di-download`,
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: `Gagal membuat file: ${error instanceof Error ? error.message : "Unknown error"}`,
-        variant: "destructive",
-      });
-    }
+    XLSX.writeFile(wb, `surat_${jenis}_${tahun}.xlsx`);
+    toast({
+      title: "Berhasil",
+      description: `File surat_${jenis}_${tahun}.xlsx berhasil di-download`,
+    });
   };
 
   return (
@@ -248,24 +147,19 @@ const ExportPage = () => {
             onChange={(e) => setTahun(e.target.value)}
             className="h-10 rounded-md border border-input bg-background px-3 text-sm w-full"
           >
-            {years.length > 0 ? (
-              years.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))
-            ) : (
-              <option value="2026">2026</option>
-            )}
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
           </select>
         </div>
         <div>
           <button
             onClick={handleExport}
-            disabled={loading}
-            className="w-full bg-navy text-primary-foreground h-11 rounded-lg font-semibold flex items-center justify-center gap-2 hover:bg-navy-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full bg-navy text-primary-foreground h-11 rounded-lg font-semibold flex items-center justify-center gap-2 hover:bg-navy-light transition-colors"
           >
-            <Download size={18} /> {loading ? "Memuat data..." : "Export ke Excel"}
+            <Download size={18} /> Export ke Excel
           </button>
         </div>
       </div>

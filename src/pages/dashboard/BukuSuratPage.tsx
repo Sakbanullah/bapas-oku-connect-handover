@@ -102,7 +102,7 @@ const BukuSuratPage = () => {
 
   // filter data
   const displayedData = data.filter((b) =>
-    bukuFilter === "ALL" ? true : String(b.id) === bukuFilter,
+    bukuFilter === "ALL" ? true : b.id === bukuFilter,
   );
 
   return (

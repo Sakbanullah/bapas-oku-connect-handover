@@ -15,9 +15,7 @@ const activityLogRoute = require("./route/activityLogRoute");
 const kodeTipeRoute = require("./route/kodeTipeRoute");
 const suratMasukRoute = require("./route/suratMasukRoute");
 const bukuSuratRoute = require("./route/bukuSuratRoute");
-const kodeTipeRoute = require("./route/kodeTipeRoute");
 const suratKeluarRoute = require("./route/suratKeluarRoute");
-const pegawaiRoute = require("./route/pegawaiRoute");
 
 dotenv.config();
 const app = express();
@@ -36,11 +34,9 @@ app.use("/api/activity-logs", activityLogRoute);
 app.use("/api/kode-tipe", kodeTipeRoute);
 app.use("/api/surat-masuk", suratMasukRoute);
 app.use("/api/bukusurat", bukuSuratRoute);
-app.use("/api/tipe-surat", kodeTipeRoute);
 app.use("/api/surat-keluar", suratKeluarRoute);
-app.use("/api/pegawai", pegawaiRoute);
 
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });

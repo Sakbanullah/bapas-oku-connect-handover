@@ -3,7 +3,7 @@ import { KodeTipe } from "@/lib/types";
 import { Plus, Edit, Trash2, Tag } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-const API_URL = "http://localhost:5000/api/tipe-surat";
+const API_URL = "http://localhost:5000/api/kode-tipe"; // matches backend /api/kode-tipe
 const API_BUKU_URL = "http://localhost:5000/api/bukusurat";
 
 interface BukuSurat {

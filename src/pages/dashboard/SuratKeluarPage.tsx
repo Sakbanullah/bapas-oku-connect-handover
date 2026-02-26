@@ -29,7 +29,7 @@ interface SuratKeluar {
 }
 
 const API_BUKU = "http://localhost:5000/api/bukusurat";
-const API_KODE = "http://localhost:5000/api/tipe-surat";
+const API_KODE = "http://localhost:5000/api/kode-tipe"; // matches backend /api/kode-tipe
 const API_SURAT = "http://localhost:5000/api/surat-keluar";
 
 const SuratKeluarPage = () => {

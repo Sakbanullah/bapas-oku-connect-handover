@@ -13,9 +13,11 @@ export interface Berita {
   id: string;
   judul: string;
   isi: string;
-  gambar: string;
+  gambar?: string;
   tanggal: string;
-  createdBy: string;
+  createdBy?: string;
+  likeCount?: number;
+  shareCount?: number;
 }
 
 export interface Pegawai {

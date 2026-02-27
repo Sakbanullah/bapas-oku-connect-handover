@@ -22,11 +22,18 @@ const Footer = () => (
           <h3 className="font-bold text-lg mb-4 text-gold">Media Sosial</h3>
           <div className="flex gap-4">
             {[
-              { icon: <Facebook size={20} />, label: "Facebook" },
-              { icon: <Instagram size={20} />, label: "Instagram" },
-              { icon: <Youtube size={20} />, label: "YouTube" },
+              { icon: <Facebook size={20} />, label: "Facebook", href: "https://www.facebook.com/Bapasoku/" },
+              { icon: <Instagram size={20} />, label: "Instagram", href: "https://www.instagram.com/bapas_oku/?hl=id" },
+              { icon: <Youtube size={20} />, label: "YouTube", href: "https://www.youtube.com/@bapasokuinduk3223" },
             ].map((s, i) => (
-              <a key={i} href="#" className="w-10 h-10 rounded-full bg-navy-light/50 flex items-center justify-center text-primary-foreground/70 hover:bg-gold hover:text-navy-dark transition-colors" title={s.label}>
+              <a
+                key={i}
+                href={s.href}
+                target="_blank"
+                rel="noreferrer"
+                className="w-10 h-10 rounded-full bg-navy-light/50 flex items-center justify-center text-primary-foreground/70 hover:bg-gold hover:text-navy-dark transition-colors"
+                title={s.label}
+              >
                 {s.icon}
               </a>
             ))}

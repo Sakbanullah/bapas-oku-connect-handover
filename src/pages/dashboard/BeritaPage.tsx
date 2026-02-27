@@ -230,6 +230,12 @@ const BeritaPage = () => {
               <th className="text-left p-4 font-medium text-muted-foreground">
                 <Image size={16} />
               </th>
+              <th className="text-left p-4 font-medium text-muted-foreground">
+                Like
+              </th>
+              <th className="text-left p-4 font-medium text-muted-foreground">
+                Share
+              </th>
               <th className="text-right p-4 font-medium text-muted-foreground">
                 Aksi
               </th>
@@ -261,6 +267,8 @@ const BeritaPage = () => {
                     </div>
                   )}
                 </td>
+                <td className="p-4 text-muted-foreground">{b.likeCount || 0}</td>
+                <td className="p-4 text-muted-foreground">{b.shareCount || 0}</td>
                 <td className="p-4 text-right">
                   <button
                     onClick={() => handleEdit(b)}

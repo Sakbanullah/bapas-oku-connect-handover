@@ -4,14 +4,34 @@ const dbPromise = db.promise();
 const Berita = {
   getAll: async () => {
     const [rows] = await dbPromise.query(
-      "SELECT * FROM berita ORDER BY id DESC",
+      `SELECT
+        id,
+        judul,
+        isi,
+        tanggal,
+        gambar,
+        COALESCE(like_count, 0) AS likeCount,
+        COALESCE(share_count, 0) AS shareCount,
+        created_at
+      FROM berita
+      ORDER BY tanggal DESC, id DESC`,
     );
     return rows;
   },
 
   getById: async (id) => {
     const [rows] = await dbPromise.query(
-      "SELECT * FROM berita WHERE id = ? LIMIT 1",
+      `SELECT
+        id,
+        judul,
+        isi,
+        tanggal,
+        gambar,
+        COALESCE(like_count, 0) AS likeCount,
+        COALESCE(share_count, 0) AS shareCount,
+        created_at
+      FROM berita
+      WHERE id = ? LIMIT 1`,
       [id],
     );
     return rows[0];
@@ -56,6 +76,27 @@ const Berita = {
 
   delete: async (id) => {
     await dbPromise.query("DELETE FROM berita WHERE id = ?", [id]);
+  },
+
+  incrementLike: async (id) => {
+    await dbPromise.query(
+      "UPDATE berita SET like_count = COALESCE(like_count, 0) + 1 WHERE id = ?",
+      [id],
+    );
+  },
+
+  decrementLike: async (id) => {
+    await dbPromise.query(
+      "UPDATE berita SET like_count = GREATEST(COALESCE(like_count, 0) - 1, 0) WHERE id = ?",
+      [id],
+    );
+  },
+
+  incrementShare: async (id) => {
+    await dbPromise.query(
+      "UPDATE berita SET share_count = COALESCE(share_count, 0) + 1 WHERE id = ?",
+      [id],
+    );
   },
 };
 

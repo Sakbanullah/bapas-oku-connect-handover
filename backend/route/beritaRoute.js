@@ -1,69 +1,61 @@
 const express = require("express");
 const router = express.Router();
 const Berita = require("../model/beritaModel");
-const multer = require("multer");
-const fs = require("fs");
-
-const upload = multer({ dest: "uploads/" });
 
 // GET all berita
-router.get("/", async (req, res) => {
-  try {
-    const data = await Berita.getAll();
-    res.json(data);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+router.get("/", (req, res) => {
+  Berita.getAll((err, results) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json(results);
+  });
 });
 
-// GET by ID
-router.get("/:id", async (req, res) => {
-  try {
-    const data = await Berita.getById(req.params.id);
-    if (!data)
-      return res.status(404).json({ message: "Berita tidak ditemukan" });
-    res.json(data);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+// GET berita by id
+router.get("/:id", (req, res) => {
+  const { id } = req.params;
+  Berita.getById(id, (err, results) => {
+    if (err) return res.status(500).json({ error: err.message });
+    if (!results.length)
+      return res.status(404).json({ error: "Berita tidak ditemukan" });
+    res.json(results[0]);
+  });
 });
 
-// POST create
-router.post("/", upload.single("gambar"), async (req, res) => {
-  try {
-    const body = { ...req.body };
-    if (req.file) body.gambar = req.file.path; // simpan path gambar
-    const insertId = await Berita.create(body);
-    res
-      .status(201)
-      .json({ message: "Berita berhasil ditambahkan", id: insertId });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+// CREATE berita
+router.post("/", (req, res) => {
+  const { judul, isi, tanggal, gambar, createdBy } = req.body;
+  if (!judul || !isi || !tanggal)
+    return res.status(400).json({ error: "Judul, isi, dan tanggal wajib diisi" });
+
+  Berita.create({ judul, isi, tanggal, gambar, createdBy }, (err, result) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json({
+      message: "Berita berhasil ditambahkan",
+      id: result.insertId,
+    });
+  });
 });
 
-// PUT update
-router.put("/:id", upload.single("gambar"), async (req, res) => {
-  try {
-    const body = { ...req.body };
-    if (req.file) body.gambar = req.file.path;
-    await Berita.update(req.params.id, body);
-    res.json({ message: "Berita berhasil diperbarui" });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+// UPDATE berita
+router.put("/:id", (req, res) => {
+  const { id } = req.params;
+  const { judul, isi, tanggal, gambar } = req.body;
+  if (!judul || !isi || !tanggal)
+    return res.status(400).json({ error: "Judul, isi, dan tanggal wajib diisi" });
+
+  Berita.update(id, { judul, isi, tanggal, gambar }, (err) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json({ message: "Berita berhasil diupdate" });
+  });
 });
 
-// DELETE
-router.delete("/:id", async (req, res) => {
-  try {
-    const data = await Berita.getById(req.params.id);
-    if (data?.gambar && fs.existsSync(data.gambar)) fs.unlinkSync(data.gambar);
-    await Berita.delete(req.params.id);
+// DELETE berita
+router.delete("/:id", (req, res) => {
+  const { id } = req.params;
+  Berita.delete(id, (err) => {
+    if (err) return res.status(500).json({ error: err.message });
     res.json({ message: "Berita berhasil dihapus" });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+  });
 });
 
 module.exports = router;

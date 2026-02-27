@@ -2,44 +2,34 @@ import { useState, useEffect } from "react";
 import { Pegawai } from "@/lib/types";
 import { Plus, Edit, Trash2, User, Archive, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import axios from "axios";
+import { pegawaiAPI } from "@/lib/api-service";
 
 const PegawaiPage = () => {
   const [data, setData] = useState<(Pegawai & { zipFileName?: string; zipFileUrl?: string })[]>([]);
-  const [editing, setEditing] = useState<(Pegawai & { zipFileName?: string; zipFileUrl?: string }) | null>(null);
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({
-    nama: "",
-    jabatan: "",
-    kategori: "kepala" as Pegawai["kategori"],
-    foto: null as File | null,
-    zip: null as File | null,
-  });
+  const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  const API_URL = "http://localhost:5000/api/pegawai";
-
-  const fetchData = async () => {
-    try {
-      const res = await axios.get(API_URL);
-      const list = res.data.map((item: any) => ({
-        ...item,
-        zipFileName: item.zip_file_name,
-        zipFileUrl: item.zip_file_path ? `${API_URL}/download/${item.id}` : null,
-        foto: item.foto ? `http://localhost:5000/${item.foto}` : undefined,
-      }));
-      setData(list);
-    } catch (err: any) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
-    }
-  };
-
   useEffect(() => {
-    fetchData();
+    fetchPegawai();
   }, []);
 
+  const fetchPegawai = async () => {
+    try {
+      setLoading(true);
+      const result = await pegawaiAPI.getAll();
+      setData(result);
+    } catch (error) {
+      toast({ title: "Error", description: "Gagal mengambil data pegawai", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+  const [editing, setEditing] = useState<(Pegawai & { zipFileName?: string; zipFileUrl?: string }) | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ nama: "", jabatan: "", kategori: "kepala" as Pegawai["kategori"], zip: null as File | null });
+
   const resetForm = () => {
-    setForm({ nama: "", jabatan: "", kategori: "kepala", foto: null, zip: null });
+    setForm({ nama: "", jabatan: "", kategori: "kepala", zip: null });
     setEditing(null);
     setShowForm(false);
   };
@@ -49,52 +39,31 @@ const PegawaiPage = () => {
       toast({ title: "Error", description: "Semua field wajib diisi", variant: "destructive" });
       return;
     }
-
     try {
-      const formData = new FormData();
-      formData.append("nama", form.nama);
-      formData.append("jabatan", form.jabatan);
-      formData.append("kategori", form.kategori);
-      if (form.foto) {
-        formData.append("foto", form.foto);
-      }
-      if (form.zip) {
-        formData.append("zip", form.zip);
-      }
-
       if (editing) {
-        await axios.put(`${API_URL}/${editing.id}`, formData, {
-          headers: { "Content-Type": "multipart/form-data" },
-        });
+        await pegawaiAPI.update(editing.id!, { nama: form.nama, jabatan: form.jabatan, kategori: form.kategori });
         toast({ title: "Berhasil", description: "Pegawai diperbarui" });
       } else {
-        await axios.post(API_URL, formData, {
-          headers: { "Content-Type": "multipart/form-data" },
-        });
+        await pegawaiAPI.create({ nama: form.nama, jabatan: form.jabatan, kategori: form.kategori });
         toast({ title: "Berhasil", description: "Pegawai ditambahkan" });
       }
-
       resetForm();
-      fetchData();
-    } catch (err: any) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      fetchPegawai();
+    } catch (error) {
+      toast({ title: "Error", description: "Gagal menyimpan pegawai", variant: "destructive" });
     }
   };
 
-  const handleDelete = async (id: string | number) => {
-    if (!confirm("Hapus pegawai ini?")) return;
-    try {
-      await axios.delete(`${API_URL}/${id}`);
-      toast({ title: "Dihapus", description: "Pegawai berhasil dihapus" });
-      fetchData();
-    } catch (err: any) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
-    }
+  const handleDelete = (id: string) => {
+    const item = data.find(p => p.id === id);
+    if (item?.zipFileUrl) URL.revokeObjectURL(item.zipFileUrl);
+    setData(d => d.filter(p => p.id !== id));
+    toast({ title: "Dihapus", description: "Pegawai berhasil dihapus" });
   };
 
   const handleEdit = (p: (Pegawai & { zipFileName?: string; zipFileUrl?: string })) => {
     setEditing(p);
-    setForm({ nama: p.nama, jabatan: p.jabatan, kategori: p.kategori, foto: null, zip: null });
+    setForm({ nama: p.nama, jabatan: p.jabatan, kategori: p.kategori, zip: null });
     setShowForm(true);
   };
 
@@ -114,21 +83,10 @@ const PegawaiPage = () => {
             <option value="kepegawaian">Kepegawaian</option><option value="bkd">BKD</option><option value="bka">BKA</option>
           </select>
           <div>
-            <label className="text-xs text-muted-foreground">Upload Foto (opsional)</label>
-          <input accept="image/*" type="file" onChange={e => setForm({ ...form, foto: e.target.files?.[0] || null })} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" />
-          {form.foto && <p className="text-xs mt-1 text-muted-foreground">Pilih foto: {form.foto.name}</p>}
-          {editing && !form.foto && editing.foto && (
-            <div className="mt-2">
-              <p className="text-xs text-muted-foreground">Foto sekarang:</p>
-              <img src={editing.foto} alt="current" className="w-16 h-16 rounded-full object-cover" />
-            </div>
-          )}
-          <div className="mt-2">
             <label className="text-xs text-muted-foreground">Upload ZIP (SK, Surat Kenaikan Pangkat & Data Pribadi)</label>
             <input accept=".zip,application/zip" type="file" onChange={e => setForm({ ...form, zip: e.target.files?.[0] || null })} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" />
             {form.zip && <p className="text-xs mt-1 text-muted-foreground">Pilih: {form.zip.name}</p>}
             {editing && !form.zip && editing.zipFileName && <p className="text-xs mt-1 text-muted-foreground">ZIP sekarang: {editing.zipFileName}</p>}
-          </div>
           </div>
           <div className="flex gap-2">
             <button onClick={handleSave} className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light">Simpan</button>

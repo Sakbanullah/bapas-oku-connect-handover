@@ -10,10 +10,11 @@ const SuratMasuk = {
   },
 
   create: (data, callback) => {
-    const { tanggal, nomorSurat, suratDari, perihal, bukuId, fileName, filePath } = data;
+    const { tanggal, nomorSurat, suratDari, perihal, fileName, filePath } =
+      data;
     db.query(
-      "INSERT INTO surat_masuk (tanggal, nomorSurat, suratDari, perihal, bukuId, fileName, filePath) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      [tanggal, nomorSurat, suratDari, perihal, bukuId || null, fileName || null, filePath || null],
+      "INSERT INTO surat_masuk (tanggal, nomor_surat, surat_dari, perihal, file_name, file_path) VALUES (?, ?, ?, ?, ?, ?)",
+      [tanggal, nomorSurat, suratDari, perihal, fileName, filePath],
       callback,
     );
   },
@@ -22,7 +23,7 @@ const SuratMasuk = {
     const { tanggal, nomorSurat, suratDari, perihal, fileName, filePath } =
       data;
     db.query(
-      "UPDATE surat_masuk SET tanggal=?, nomorSurat=?, suratDari=?, perihal=?, fileName=?, filePath=? WHERE id=?",
+      "UPDATE surat_masuk SET tanggal=?, nomor_surat=?, surat_dari=?, perihal=?, file_name=?, file_path=? WHERE id=?",
       [tanggal, nomorSurat, suratDari, perihal, fileName, filePath, id],
       callback,
     );

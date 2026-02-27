@@ -88,7 +88,7 @@ class SuratKeluar {
       if (!nomorSuratVal && bukuIdVal && nomorUrutVal && kodeTipeVal) {
         try {
           const [rows] = await db.promise().query(
-            "SELECT kode FROM buku_surat WHERE id = ? LIMIT 1",
+            "SELECT kode FROM bukusurat WHERE id = ? LIMIT 1",
             [bukuIdVal],
           );
           const bukuKode = rows && rows[0] ? rows[0].kode : null;

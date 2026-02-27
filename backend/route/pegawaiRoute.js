@@ -14,7 +14,7 @@ const cpUpload = upload.fields([
 // GET all pegawai
 router.get("/", async (req, res) => {
   try {
-    const data = await Pegawai.getAll();
+    const data = await Pegawai.getAll(req.query.kategori);
     res.json(data);
   } catch (error) {
     res.status(500).json({ error: error.message });

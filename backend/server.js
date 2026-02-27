@@ -15,6 +15,7 @@ const klienRoute = require("./route/klienRoute");
 const beritaRoute = require("./route/beritaRoute");
 const authRoute = require("./route/authRoute");
 const activityLogRoute = require("./route/activityLogRoute");
+const jobMonitoringRoute = require("./route/jobMonitoringRoute");
 
 dotenv.config();
 const app = express();
@@ -33,6 +34,7 @@ app.use("/api/klien", klienRoute);
 app.use("/api/berita", beritaRoute);
 app.use("/api/auth", authRoute);
 app.use("/api/activity-logs", activityLogRoute);
+app.use("/api/job-monitoring", jobMonitoringRoute);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

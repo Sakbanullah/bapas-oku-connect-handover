@@ -1,5 +1,5 @@
-import { activityLogAPI } from "@/lib/api-service";
-import { useState, useEffect } from "react";
+import { ActivityLog } from "@/lib/types";
+import { useEffect, useState } from "react";
 import { Activity } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -13,29 +13,35 @@ const moduleColors: Record<string, string> = {
 };
 
 const ActivityLogPage = () => {
-  const [data, setData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [filter, setFilter] = useState("ALL");
   const { toast } = useToast();
   const modules = ["ALL", "JOB", "BERITA", "PEGAWAI", "KLIEN", "SURAT", "AUTH"];
+  const filtered = filter === "ALL" ? logs : logs.filter((l) => l.module === filter);
+  const formatWib = (value: string) =>
+    new Date(value).toLocaleString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      hour12: false,
+    }) + " WIB";
 
-  useEffect(() => {
-    fetchActivityLogs();
-  }, []);
-
-  const fetchActivityLogs = async () => {
+  const fetchLogs = async () => {
     try {
-      setLoading(true);
-      const result = await activityLogAPI.getAll();
-      setData(result);
-    } catch (error) {
-      toast({ title: "Error", description: "Gagal memuat activity log", variant: "destructive" });
-    } finally {
-      setLoading(false);
+      const res = await fetch("/api/activity-logs");
+      if (!res.ok) throw new Error("Gagal mengambil activity log");
+      const result = await res.json();
+      setLogs(Array.isArray(result) ? result : []);
+    } catch (err: any) {
+      toast({
+        title: "Error",
+        description: err.message || "Gagal mengambil activity log",
+        variant: "destructive",
+      });
     }
   };
 
-  const filtered = filter === "ALL" ? data : data.filter(l => l.module === filter);
+  useEffect(() => {
+    fetchLogs();
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -45,35 +51,28 @@ const ActivityLogPage = () => {
           <button key={m} onClick={() => setFilter(m)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${filter === m ? "bg-navy text-primary-foreground" : "bg-muted text-foreground"}`}>{m}</button>
         ))}
       </div>
-      {loading ? (
-        <div className="bg-card rounded-xl shadow-sm border border-border p-8 flex items-center justify-center">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-navy mx-auto mb-3"></div>
-            <p className="text-muted-foreground">Memuat data...</p>
-          </div>
-        </div>
-      ) : (
-        <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
-          <table className="w-full text-sm">
-            <thead><tr className="border-b border-border bg-muted/50">
-              <th className="text-left p-4 font-medium text-muted-foreground">Waktu</th>
-              <th className="text-left p-4 font-medium text-muted-foreground">User</th>
-              <th className="text-left p-4 font-medium text-muted-foreground">Module</th>
-              <th className="text-left p-4 font-medium text-muted-foreground">Action</th>
-              <th className="text-left p-4 font-medium text-muted-foreground">Deskripsi</th>
-            </tr></thead>
-            <tbody>{filtered.map(l => (
+      <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-border bg-muted/50">
+            <th className="text-left p-4 font-medium text-muted-foreground">Waktu</th>
+            <th className="text-left p-4 font-medium text-muted-foreground">User</th>
+            <th className="text-left p-4 font-medium text-muted-foreground">Module</th>
+            <th className="text-left p-4 font-medium text-muted-foreground">Action</th>
+            <th className="text-left p-4 font-medium text-muted-foreground">Deskripsi</th>
+          </tr></thead>
+          <tbody>
+            {filtered.map((l) => (
               <tr key={l.id} className="border-b border-border hover:bg-muted/30">
-                <td className="p-4 text-muted-foreground text-xs">{new Date(l.createdAt).toLocaleString("id-ID")}</td>
+                <td className="p-4 text-muted-foreground text-xs">{formatWib(l.createdAt)}</td>
                 <td className="p-4 font-medium text-foreground">{l.user}</td>
                 <td className="p-4"><span className={`px-2 py-1 rounded-full text-xs font-medium ${moduleColors[l.module] || ""}`}>{l.module}</span></td>
                 <td className="p-4 text-muted-foreground">{l.action}</td>
                 <td className="p-4 text-muted-foreground">{l.description}</td>
               </tr>
-            ))}</tbody>
-          </table>
-        </div>
-      )}
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 };

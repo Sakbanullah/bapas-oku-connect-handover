@@ -16,7 +16,7 @@ const JobMonitoring = {
         DATE_FORMAT(completed_at, '%Y-%m-%d') AS completedAt,
         DATE_FORMAT(created_at, '%Y-%m-%d') AS createdAt
       FROM job_monitoring
-      ORDER BY id DESC`,
+      ORDER BY due_date DESC, id DESC`,
     );
     return rows;
   },

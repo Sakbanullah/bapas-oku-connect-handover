@@ -57,14 +57,17 @@ const SuratKeluarPage = () => {
         fetch(API_KODE),
         fetch(API_SURAT),
       ]);
+      if (!resBuku.ok || !resKode.ok || !resSurat.ok) {
+        throw new Error("Gagal mengambil data dari server");
+      }
       const bukus = await resBuku.json();
       const kodes = await resKode.json();
       const surats = await resSurat.json();
 
-      setBukuList(bukus);
-      setKodeTipeList(kodes);
-      setData(surats);
-      setOriginalData(surats);
+      setBukuList(Array.isArray(bukus) ? bukus : []);
+      setKodeTipeList(Array.isArray(kodes) ? kodes : []);
+      setData(Array.isArray(surats) ? surats : []);
+      setOriginalData(Array.isArray(surats) ? surats : []);
     } catch (error) {
       toast({
         title: "Error",

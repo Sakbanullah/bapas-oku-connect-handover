@@ -2,7 +2,7 @@ const db = require("../db");
 
 const SuratMasuk = {
   getAll: (callback) => {
-    db.query("SELECT * FROM surat_masuk ORDER BY tanggal DESC", callback);
+    db.query("SELECT * FROM surat_masuk ORDER BY tanggal DESC, id DESC", callback);
   },
 
   getById: (id, callback) => {

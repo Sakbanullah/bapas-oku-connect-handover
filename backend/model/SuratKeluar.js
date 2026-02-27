@@ -6,9 +6,24 @@ class SuratKeluar {
     try {
       const [rows] = await db
         .promise()
-        .query("SELECT * FROM surat_keluar ORDER BY tanggal DESC");
+        .query("SELECT * FROM surat_keluar");
+
+      const sortedRows = [...rows].sort((a, b) => {
+        const aNomor =
+          a.nomor_urut ??
+          a.nomorUrut ??
+          String(a.nomor_surat ?? a.nomorSurat ?? "").split("-").pop() ??
+          "0";
+        const bNomor =
+          b.nomor_urut ??
+          b.nomorUrut ??
+          String(b.nomor_surat ?? b.nomorSurat ?? "").split("-").pop() ??
+          "0";
+
+        return (parseInt(String(aNomor), 10) || 0) - (parseInt(String(bNomor), 10) || 0);
+      });
       // map DB columns to frontend fields, supporting snake_case and camelCase
-      return rows.map((r) => ({
+      return sortedRows.map((r) => ({
         id: r.id,
         tanggal: r.tanggal,
         nomorSurat: r.nomor_surat ?? r.nomorSurat,

@@ -1,12 +1,10 @@
-import { useState } from "react";
-import { dummyBerita } from "@/lib/dummy-data";
+import { useState, useEffect } from "react";
 import { Berita } from "@/lib/types";
 import { Plus, Edit, Trash2, Calendar, Image } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const BeritaPage = () => {
-  const [data, setData] =
-    useState<(Berita & { gambarUrl?: string })[]>(dummyBerita);
+  const [data, setData] = useState<(Berita & { gambarUrl?: string })[]>([]);
   const [editing, setEditing] = useState<
     (Berita & { gambarUrl?: string }) | null
   >(null);
@@ -19,13 +17,39 @@ const BeritaPage = () => {
   });
   const { toast } = useToast();
 
+  // ================= Fetch Data dari API =================
+  const fetchData = async () => {
+    try {
+      const res = await fetch("/api/berita");
+      const result = await res.json();
+      const mapped = result.map((b: any) => ({
+        ...b,
+        gambarUrl: b.gambar ? "/" + b.gambar.replace(/\\/g, "/") : "",
+      }));
+      setData(mapped);
+    } catch (err) {
+      console.error(err);
+      toast({
+        title: "Error",
+        description: "Gagal mengambil berita",
+        variant: "destructive",
+      });
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  // ================= Reset Form =================
   const resetForm = () => {
     setForm({ judul: "", isi: "", tanggal: "", gambar: null });
     setEditing(null);
     setShowForm(false);
   };
 
-  const handleSave = () => {
+  // ================= Simpan / Update =================
+  const handleSave = async () => {
     if (!form.judul || !form.isi || !form.tanggal) {
       toast({
         title: "Error",
@@ -34,57 +58,70 @@ const BeritaPage = () => {
       });
       return;
     }
-    if (editing) {
-      setData((d) =>
-        d.map((b) => {
-          if (b.id !== editing.id) return b;
-          let updated: Berita & { gambarUrl?: string } = {
-            ...b,
-            judul: form.judul,
-            isi: form.isi,
-            tanggal: form.tanggal,
-          };
-          if (form.gambar) {
-            if (b.gambarUrl) URL.revokeObjectURL(b.gambarUrl);
-            const gambarUrl = URL.createObjectURL(form.gambar);
-            updated = { ...updated, gambar: form.gambar.name, gambarUrl };
-          }
-          return updated;
-        }),
-      );
-      toast({ title: "Berhasil", description: "Berita diperbarui" });
-    } else {
-      const gambarUrl = form.gambar ? URL.createObjectURL(form.gambar) : "";
-      setData((d) => [
-        ...d,
-        {
-          id: String(Date.now()),
-          judul: form.judul,
-          isi: form.isi,
-          tanggal: form.tanggal,
-          gambar: form.gambar ? form.gambar.name : "",
-          gambarUrl,
-          createdBy: "Admin",
-        },
-      ]);
-      toast({ title: "Berhasil", description: "Berita ditambahkan" });
+
+    try {
+      const formData = new FormData();
+      formData.append("judul", form.judul);
+      formData.append("isi", form.isi);
+      formData.append("tanggal", form.tanggal);
+      if (form.gambar) formData.append("gambar", form.gambar);
+
+      if (editing) {
+        // Update
+        const res = await fetch(`/api/berita/${editing.id}`, {
+          method: "PUT",
+          body: formData,
+        });
+        if (!res.ok) throw new Error("Gagal update berita");
+        toast({ title: "Berhasil", description: "Berita diperbarui" });
+      } else {
+        // Create
+        const res = await fetch("/api/berita", {
+          method: "POST",
+          body: formData,
+        });
+        if (!res.ok) throw new Error("Gagal menambahkan berita");
+        toast({ title: "Berhasil", description: "Berita ditambahkan" });
+      }
+
+      resetForm();
+      fetchData();
+    } catch (err: any) {
+      console.error(err);
+      toast({
+        title: "Error",
+        description: err.message,
+        variant: "destructive",
+      });
     }
-    resetForm();
   };
 
-  const handleDelete = (id: string) => {
-    const item = data.find((b) => b.id === id);
-    if (item?.gambarUrl) URL.revokeObjectURL(item.gambarUrl);
-    setData((d) => d.filter((b) => b.id !== id));
-    toast({ title: "Dihapus", description: "Berita berhasil dihapus" });
+  // ================= Hapus =================
+  const handleDelete = async (id: string) => {
+    if (!confirm("Yakin ingin menghapus berita ini?")) return;
+    try {
+      const res = await fetch(`/api/berita/${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Gagal menghapus berita");
+      toast({ title: "Berhasil", description: "Berita berhasil dihapus" });
+      fetchData();
+    } catch (err: any) {
+      console.error(err);
+      toast({
+        title: "Error",
+        description: err.message,
+        variant: "destructive",
+      });
+    }
   };
 
+  // ================= Edit =================
   const handleEdit = (b: Berita & { gambarUrl?: string }) => {
     setEditing(b);
     setForm({ judul: b.judul, isi: b.isi, tanggal: b.tanggal, gambar: null });
     setShowForm(true);
   };
 
+  // ================= UI =================
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">

@@ -4,141 +4,70 @@
 
 **URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
 
-# Instansi Connect
+## How can I edit this code?
 
-Instansi Connect is a small full‑stack landing + admin dashboard project built with Vite + React (TypeScript) and a simple Express + MySQL backend. The frontend contains a public landing page and an admin dashboard for managing berita, pegawai, klien, jobs, and surat records.
+There are several ways of editing your application.
 
-## Features
+**Use Lovable**
 
-- Landing page with hero, services, team, and news sections
-- Admin dashboard: Berita, Pegawai, Klien, Job monitoring, Surat Masuk/Keluar
-- File upload for surat and media (served from `/uploads`)
-- Simple authentication seed users for local development
+Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
 
-## Prerequisites
+Changes made via Lovable will be committed automatically to this repo.
 
-- Node.js (16+ recommended)
-- npm or bun
-- MySQL (can use Laragon/PhpMyAdmin locally)
+**Use your preferred IDE**
 
-## Quick start (local)
+If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
 
-1. Install dependencies (root + backend):
+The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
 
-```bash
-# root
-npm install
+Follow these steps:
 
-# backend
-cd backend
-npm install
-```
+```sh
+# Step 1: Clone the repository using the project's Git URL.
+git clone <YOUR_GIT_URL>
 
-2. Prepare database
+# Step 2: Navigate to the project directory.
+cd <YOUR_PROJECT_NAME>
 
-You can create the database using phpMyAdmin (Laragon) or MySQL CLI. Create a database named `bapasoku`.
+# Step 3: Install the necessary dependencies.
+npm i
 
-phpMyAdmin:
-
-1. Open http://localhost/phpmyadmin
-2. Create database `bapasoku` (collation `utf8mb4_unicode_ci`)
-
-3. Seed database
-
-From the `backend` folder run:
-
-```bash
-node seed.js
-```
-
-This script will create tables and insert initial dummy data.
-
-4. Start backend
-
-```bash
-cd backend
-npm start
-```
-
-Backend runs on `http://localhost:5000` (API base: `/api`).
-
-5. Start frontend
-
-From project root:
-
-```bash
+# Step 4: Start the development server with auto-reloading and an instant preview.
 npm run dev
 ```
 
-Frontend runs on `http://localhost:5173` by default.
+**Edit a file directly in GitHub**
 
-## Environment
+- Navigate to the desired file(s).
+- Click the "Edit" button (pencil icon) at the top right of the file view.
+- Make your changes and commit the changes.
 
-The backend reads configuration from `backend/.env`:
+**Use GitHub Codespaces**
 
-```
-DB_HOST=localhost
-DB_USER=root
-DB_PASSWORD=
-DB_NAME=bapasoku
-DB_PORT=3306
-PORT=5000
-```
+- Navigate to the main page of your repository.
+- Click on the "Code" button (green button) near the top right.
+- Select the "Codespaces" tab.
+- Click on "New codespace" to launch a new Codespace environment.
+- Edit files directly within the Codespace and commit and push your changes once you're done.
 
-Adjust as needed for your local MySQL setup.
+## What technologies are used for this project?
 
-## API Endpoints (summary)
+This project is built with:
 
-Base URL: `http://localhost:5000/api`
+- Vite
+- TypeScript
+- React
+- shadcn-ui
+- Tailwind CSS
 
-- `GET /users` - list users
-- `POST /users/login` - login
-- `GET /berita` - list berita
-- `POST /berita` - create berita
-- `GET /pegawai` - list pegawai
-- `POST /pegawai` - create pegawai
-- `GET /klien` - list klien
-- `POST /klien` - create klien
-- `GET /jobs` - list jobs
-- `POST /jobs` - create job
-- `GET /activity-logs` - list logs
-- `GET /kode-tipe` - list kode tipe
-- `GET /surat-masuk` - list surat masuk
-- `POST /surat-masuk` - upload surat masuk (multipart/form-data)
+## How can I deploy this project?
 
-Refer to `backend/route` for full route implementations.
+Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
 
-## Troubleshooting
+## Can I connect a custom domain to my Lovable project?
 
-- If `seed.js` fails with a MySQL connection error, ensure MySQL is running and `.env` credentials are correct.
-- If port `5000` is already in use, stop the conflicting process or change `PORT` in `backend/.env`.
-- If creating jobs from the frontend shows a success toast but no row appears, restart the backend and confirm the `jobs` endpoint receives a payload without `createdAt` (the DB will auto‑set timestamps).
+Yes, you can!
 
-## Default dev credentials (seeded)
+To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
 
-- `admin` / `admin123` (role: admin)
-- `operator` / `operator123` (role: operator)
-- `surat` / `surat123` (role: petugas_surat)
-
-## Project structure (important parts)
-
-- `backend/` - Express server, models, routes, `seed.js`
-- `src/` - React frontend (components, pages, lib)
-- `src/lib/api-service.ts` - client API helper used by frontend pages
-
-## Notes for contributors
-
-- Keep backend models (in `backend/model`) simple and use parameterized queries (already implemented).
-- Frontend pages in `src/pages/dashboard` were updated to call the API instead of using in‑memory dummy data.
-
-## Contact / Next steps
-
-If you want, I can:
-
-- add Docker + docker-compose for local DB + server
-- add migrations (e.g., using `knex` or `sequelize-cli`)
-- secure authentication (JWT/session) and password hashing
-
----
-
-Made on Feb 26, 2026 — updated to include local setup and API references.
+Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)

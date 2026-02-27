@@ -2,32 +2,9 @@ import { useState, useEffect } from "react";
 import { Berita } from "@/lib/types";
 import { Plus, Edit, Trash2, Calendar, Image } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { beritaAPI } from "@/lib/api-service";
 
 const BeritaPage = () => {
-  const [data, setData] =
-    useState<(Berita & { gambarUrl?: string })[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchBerita();
-  }, []);
-
-  const fetchBerita = async () => {
-    try {
-      setLoading(true);
-      const result = await beritaAPI.getAll();
-      setData(result);
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Gagal mengambil data berita",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [data, setData] = useState<(Berita & { gambarUrl?: string })[]>([]);
   const [editing, setEditing] = useState<
     (Berita & { gambarUrl?: string }) | null
   >(null);
@@ -40,12 +17,46 @@ const BeritaPage = () => {
   });
   const { toast } = useToast();
 
+  const toDateOnly = (value: string) => {
+    if (!value) return "";
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return value.slice(0, 10);
+    return parsed.toISOString().split("T")[0];
+  };
+
+  // ================= Fetch Data dari API =================
+  const fetchData = async () => {
+    try {
+      const res = await fetch("/api/berita");
+      const result = await res.json();
+      const mapped = result.map((b: any) => ({
+        ...b,
+        tanggal: toDateOnly(b.tanggal),
+        gambarUrl: b.gambar ? "/" + b.gambar.replace(/\\/g, "/") : "",
+      }));
+      setData(mapped);
+    } catch (err) {
+      console.error(err);
+      toast({
+        title: "Error",
+        description: "Gagal mengambil berita",
+        variant: "destructive",
+      });
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  // ================= Reset Form =================
   const resetForm = () => {
     setForm({ judul: "", isi: "", tanggal: "", gambar: null });
     setEditing(null);
     setShowForm(false);
   };
 
+  // ================= Simpan / Update =================
   const handleSave = async () => {
     if (!form.judul || !form.isi || !form.tanggal) {
       toast({
@@ -55,56 +66,75 @@ const BeritaPage = () => {
       });
       return;
     }
+
     try {
+      const formData = new FormData();
+      formData.append("judul", form.judul);
+      formData.append("isi", form.isi);
+      formData.append("tanggal", form.tanggal);
+      if (form.gambar) formData.append("gambar", form.gambar);
+
       if (editing) {
-        await beritaAPI.update(editing.id!, {
-          judul: form.judul,
-          isi: form.isi,
-          tanggal: form.tanggal,
-          gambar: form.gambar ? form.gambar.name : editing.gambar,
+        // Update
+        const res = await fetch(`/api/berita/${editing.id}`, {
+          method: "PUT",
+          body: formData,
         });
+        if (!res.ok) throw new Error("Gagal update berita");
         toast({ title: "Berhasil", description: "Berita diperbarui" });
       } else {
-        await beritaAPI.create({
-          judul: form.judul,
-          isi: form.isi,
-          tanggal: form.tanggal,
-          gambar: form.gambar ? form.gambar.name : "",
-          createdBy: "Admin",
+        // Create
+        const res = await fetch("/api/berita", {
+          method: "POST",
+          body: formData,
         });
+        if (!res.ok) throw new Error("Gagal menambahkan berita");
         toast({ title: "Berhasil", description: "Berita ditambahkan" });
       }
+
       resetForm();
-      fetchBerita();
-    } catch (error) {
+      fetchData();
+    } catch (err: any) {
+      console.error(err);
       toast({
         title: "Error",
-        description: "Gagal menyimpan berita",
+        description: err.message,
         variant: "destructive",
       });
     }
   };
 
+  // ================= Hapus =================
   const handleDelete = async (id: string) => {
+    if (!confirm("Yakin ingin menghapus berita ini?")) return;
     try {
-      await beritaAPI.delete(id);
-      toast({ title: "Dihapus", description: "Berita berhasil dihapus" });
-      fetchBerita();
-    } catch (error) {
+      const res = await fetch(`/api/berita/${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Gagal menghapus berita");
+      toast({ title: "Berhasil", description: "Berita berhasil dihapus" });
+      fetchData();
+    } catch (err: any) {
+      console.error(err);
       toast({
         title: "Error",
-        description: "Gagal menghapus berita",
+        description: err.message,
         variant: "destructive",
       });
     }
   };
 
+  // ================= Edit =================
   const handleEdit = (b: Berita & { gambarUrl?: string }) => {
     setEditing(b);
-    setForm({ judul: b.judul, isi: b.isi, tanggal: b.tanggal, gambar: null });
+    setForm({
+      judul: b.judul,
+      isi: b.isi,
+      tanggal: toDateOnly(b.tanggal),
+      gambar: null,
+    });
     setShowForm(true);
   };
 
+  // ================= UI =================
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -120,14 +150,8 @@ const BeritaPage = () => {
         </button>
       </div>
 
-      {loading ? (
-        <div className="text-center py-8">
-          <p className="text-muted-foreground">Memuat data...</p>
-        </div>
-      ) : (
-        <>
-          {showForm && (
-            <div className="bg-card rounded-xl p-6 shadow-sm border border-border space-y-4">
+      {showForm && (
+        <div className="bg-card rounded-xl p-6 shadow-sm border border-border space-y-4">
           <h3 className="font-bold text-foreground">
             {editing ? "Edit Berita" : "Tambah Berita"}
           </h3>
@@ -256,8 +280,6 @@ const BeritaPage = () => {
           </tbody>
         </table>
       </div>
-        </>
-      )}
     </div>
   );
 };

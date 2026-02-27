@@ -10,14 +10,27 @@ const Login = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (login(username, password)) {
-      toast({ title: "Login Berhasil", description: "Selamat datang di dashboard." });
-      navigate("/dashboard");
-    } else {
-      toast({ title: "Login Gagal", description: "Username atau password salah.", variant: "destructive" });
+    setIsLoading(true);
+    try {
+      if (await login(username, password)) {
+        toast({
+          title: "Login Berhasil",
+          description: "Selamat datang di dashboard.",
+        });
+        navigate("/dashboard");
+      } else {
+        toast({
+          title: "Login Gagal",
+          description: "Username atau password salah.",
+          variant: "destructive",
+        });
+      }
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -34,23 +47,15 @@ const Login = () => {
         <form onSubmit={handleSubmit} className="bg-card rounded-xl p-8 shadow-2xl space-y-5">
           <div>
             <label className="block text-sm font-medium text-foreground mb-1">Username</label>
-            <input type="text" value={username} onChange={e => setUsername(e.target.value)} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder="Masukkan username" required />
+            <input type="text" value={username} onChange={e => setUsername(e.target.value)} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder="Masukkan username" required disabled={isLoading} />
           </div>
           <div>
             <label className="block text-sm font-medium text-foreground mb-1">Password</label>
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder="Masukkan password" required />
+            <input type="password" value={password} onChange={e => setPassword(e.target.value)} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder="Masukkan password" required disabled={isLoading} />
           </div>
-          <button type="submit" className="w-full h-10 bg-navy text-primary-foreground rounded-md font-semibold text-sm hover:bg-navy-light transition-colors flex items-center justify-center gap-2">
-            <LogIn size={16} /> Masuk
+          <button type="submit" disabled={isLoading} className="w-full h-10 bg-navy text-primary-foreground rounded-md font-semibold text-sm hover:bg-navy-light transition-colors flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed">
+            <LogIn size={16} /> {isLoading ? "Memproses..." : "Masuk"}
           </button>
-          <div className="border-t border-border pt-4">
-            <p className="text-xs text-muted-foreground mb-2">Akun Demo:</p>
-            <div className="space-y-1 text-xs text-muted-foreground">
-              <p><strong>Admin:</strong> admin / admin123</p>
-              <p><strong>Operator:</strong> operator / operator123</p>
-              <p><strong>Petugas Surat:</strong> surat / surat123</p>
-            </div>
-          </div>
         </form>
       </div>
     </div>

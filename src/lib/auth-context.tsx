@@ -1,10 +1,9 @@
 import React, { createContext, useContext, useState, ReactNode } from "react";
 import { User } from "./types";
-import { dummyUsers } from "./dummy-data";
 
 interface AuthContextType {
   user: User | null;
-  login: (username: string, password: string) => boolean;
+  login: (username: string, password: string) => Promise<boolean>;
   logout: () => void;
   isAuthenticated: boolean;
 }
@@ -17,14 +16,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return saved ? JSON.parse(saved) : null;
   });
 
-  const login = (username: string, password: string): boolean => {
-    const found = dummyUsers.find(u => u.username === username && u.password === password);
-    if (found) {
-      setUser(found);
-      localStorage.setItem("bapas_user", JSON.stringify(found));
+  const login = async (username: string, password: string): Promise<boolean> => {
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+
+      if (!res.ok) return false;
+
+      const data = await res.json();
+      if (!data?.user) return false;
+
+      setUser(data.user);
+      localStorage.setItem("bapas_user", JSON.stringify(data.user));
       return true;
+    } catch (err) {
+      console.error("Login error:", err);
+      return false;
     }
-    return false;
   };
 
   const logout = () => {

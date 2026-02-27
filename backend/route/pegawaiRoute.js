@@ -21,6 +21,24 @@ router.get("/", async (req, res) => {
   }
 });
 
+// DOWNLOAD ZIP file (must be before /:id to match /download/:id first)
+router.get("/download/:id", async (req, res) => {
+  try {
+    const data = await Pegawai.getById(req.params.id);
+    if (!data) {
+      return res.status(404).json({ error: "Data tidak ditemukan" });
+    }
+    const filePath = data.zip_file_path || data.zipFilePath;
+    const fileName = data.zip_file_name || data.zipFileName || "archive.zip";
+    if (!filePath || !fs.existsSync(filePath)) {
+      return res.status(404).json({ error: "File tidak ada di server" });
+    }
+    res.download(filePath, fileName);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // GET by id
 router.get("/:id", async (req, res) => {
   try {
@@ -79,24 +97,6 @@ router.delete("/:id", async (req, res) => {
   try {
     await Pegawai.delete(req.params.id);
     res.json({ message: "Pegawai berhasil dihapus" });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// DOWNLOAD ZIP file
-router.get("/download/:id", async (req, res) => {
-  try {
-    const data = await Pegawai.getById(req.params.id);
-    if (!data) {
-      return res.status(404).json({ error: "Data tidak ditemukan" });
-    }
-    const filePath = data.zip_file_path || data.zipFilePath;
-    const fileName = data.zip_file_name || data.zipFileName || "archive.zip";
-    if (!filePath || !fs.existsSync(filePath)) {
-      return res.status(404).json({ error: "File tidak ada di server" });
-    }
-    res.download(filePath, fileName);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

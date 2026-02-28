@@ -12,7 +12,7 @@ type BeritaApiResponse = {
   isi: string;
   gambar?: string;
   tanggal: string;
-  likeCount?: numberr;
+  likeCount?: number;
   shareCount?: number;
 };
 

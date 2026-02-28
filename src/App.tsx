@@ -21,6 +21,7 @@ import SuratMasukPage from "./pages/dashboard/SuratMasukPage";
 import BukuSuratPage from "./pages/dashboard/BukuSuratPage";
 import KodeTipePage from "./pages/dashboard/KodeTipePage";
 import ExportPage from "./pages/dashboard/ExportPage";
+import ProfilePage from "./pages/dashboard/ProfilePage";
 
 const queryClient = new QueryClient();
 
@@ -46,6 +47,7 @@ const App = () => (
               <Route path="surat-masuk" element={<SuratMasukPage />} />
               <Route path="buku-surat" element={<BukuSuratPage />} />
               <Route path="kode-tipe" element={<KodeTipePage />} />
+              <Route path="profile" element={<ProfilePage />} />
               <Route path="export" element={<ExportPage />} />
               <Route path="activity-log" element={<ActivityLogPage />} />
             </Route>

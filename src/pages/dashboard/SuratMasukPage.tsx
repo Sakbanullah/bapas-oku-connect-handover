@@ -21,7 +21,7 @@ const SuratMasukPage = () => {
   });
 
   const { toast } = useToast();
-  const API_URL = "http://localhost:5000/api/surat-masuk";
+  const API_URL = "/api/surat-masuk";
 
   // ==================== LOAD DATA ====================
   const fetchData = async () => {
@@ -74,16 +74,16 @@ const SuratMasukPage = () => {
     }
 
     try {
+      const dateStr = form.tanggal ? form.tanggal.split("T")[0] : "";
+      const formData = new FormData();
+      formData.append("tanggal", dateStr);
+      formData.append("nomorSurat", form.nomorSurat);
+      formData.append("suratDari", form.suratDari);
+      formData.append("perihal", form.perihal);
+      if (form.file) formData.append("file", form.file);
+
       if (editing) {
         // UPDATE
-        const dateStr = form.tanggal ? form.tanggal.split("T")[0] : "";
-        const formData = new FormData();
-        formData.append("tanggal", dateStr);
-        formData.append("nomorSurat", form.nomorSurat);
-        formData.append("suratDari", form.suratDari);
-        formData.append("perihal", form.perihal);
-        if (form.file) formData.append("file", form.file);
-
         await axios.put(`${API_URL}/${editing.id}`, formData, {
           headers: { "Content-Type": "multipart/form-data" },
         });
@@ -98,14 +98,6 @@ const SuratMasukPage = () => {
           });
           return;
         }
-
-        const dateStr = form.tanggal ? form.tanggal.split("T")[0] : "";
-        const formData = new FormData();
-        formData.append("tanggal", dateStr);
-        formData.append("nomorSurat", form.nomorSurat);
-        formData.append("suratDari", form.suratDari);
-        formData.append("perihal", form.perihal);
-        formData.append("file", form.file);
 
         await axios.post(API_URL, formData, {
           headers: { "Content-Type": "multipart/form-data" },
@@ -151,6 +143,27 @@ const SuratMasukPage = () => {
       toast({
         title: "Error",
         description: err.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const downloadPDF = async (id: string | number, fileName: string) => {
+    try {
+      const response = await axios.get(`${API_URL}/download/${id}`, {
+        responseType: "blob",
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", fileName || "surat.pdf");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: "Gagal mendownload file: " + error.message,
         variant: "destructive",
       });
     }
@@ -299,16 +312,14 @@ const SuratMasukPage = () => {
                 <td className="p-4 text-muted-foreground">{s.perihal}</td>
                 <td className="p-4 text-muted-foreground">
                   {s.fileUrl ? (
-                    <a
-                      href={s.fileUrl}
-                      download={s.fileName}
-                      target="_blank"
-                      rel="noreferrer"
-                      title={s.fileName}
-                      className="inline-flex items-center text-navy"
+                    <button
+                      onClick={() =>
+                        downloadPDF(s.id, s.fileName || "surat.pdf")
+                      }
+                      className="inline-flex items-center text-navy hover:opacity-70 transition-opacity"
                     >
                       <Download size={16} />
-                    </a>
+                    </button>
                   ) : (
                     <span className="text-xs text-muted-foreground">-</span>
                   )}

@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { Plus, Trash2, FileText, Edit, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
+import { apiClient as axios } from "@/lib/api";
+
 interface BukuSurat {
   id: number;
   kode: string;
@@ -28,9 +30,9 @@ interface SuratKeluar {
   fileUrl?: string;
 }
 
-const API_BUKU = "http://localhost:5000/api/bukusurat";
-const API_KODE = "http://localhost:5000/api/tipe-surat";
-const API_SURAT = "http://localhost:5000/api/surat-keluar";
+const API_BUKU = "/api/bukusurat";
+const API_KODE = "/api/tipe-surat";
+const API_SURAT = "/api/surat-keluar";
 
 const SuratKeluarPage = () => {
   const [data, setData] = useState<SuratKeluar[]>([]);
@@ -53,21 +55,15 @@ const SuratKeluarPage = () => {
   const fetchData = async () => {
     try {
       const [resBuku, resKode, resSurat] = await Promise.all([
-        fetch(API_BUKU),
-        fetch(API_KODE),
-        fetch(API_SURAT),
+        axios.get(API_BUKU),
+        axios.get(API_KODE),
+        axios.get(API_SURAT),
       ]);
-      if (!resBuku.ok || !resKode.ok || !resSurat.ok) {
-        throw new Error("Gagal mengambil data dari server");
-      }
-      const bukus = await resBuku.json();
-      const kodes = await resKode.json();
-      const surats = await resSurat.json();
 
-      setBukuList(Array.isArray(bukus) ? bukus : []);
-      setKodeTipeList(Array.isArray(kodes) ? kodes : []);
-      setData(Array.isArray(surats) ? surats : []);
-      setOriginalData(Array.isArray(surats) ? surats : []);
+      setBukuList(Array.isArray(resBuku.data) ? resBuku.data : []);
+      setKodeTipeList(Array.isArray(resKode.data) ? resKode.data : []);
+      setData(Array.isArray(resSurat.data) ? resSurat.data : []);
+      setOriginalData(Array.isArray(resSurat.data) ? resSurat.data : []);
     } catch (error) {
       toast({
         title: "Error",
@@ -132,10 +128,18 @@ const SuratKeluarPage = () => {
       return;
     }
 
+    if (!editing && !form.file) {
+      toast({
+        title: "Error",
+        description: "File PDF wajib diunggah",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const nomor = generateNomorSurat();
     const formData = new FormData();
-    // Ensure date is sent as YYYY-MM-DD only without timezone conversion
-    const dateStr = form.tanggal ? form.tanggal.split('T')[0] : "";
+    const dateStr = form.tanggal ? form.tanggal.split("T")[0] : "";
     formData.append("tanggal", dateStr);
     formData.append("bukuId", form.bukuId);
     formData.append("kodeTipe", form.kodeTipe);
@@ -147,20 +151,14 @@ const SuratKeluarPage = () => {
 
     try {
       if (!editing) {
-        const res = await fetch(API_SURAT, {
-          method: "POST",
-          body: formData,
+        await axios.post(API_SURAT, formData, {
+          headers: { "Content-Type": "multipart/form-data" },
         });
-        const result = await res.json();
-        if (!res.ok) throw new Error(result.error || "Failed to create");
         toast({ title: "Berhasil", description: "Surat keluar ditambahkan" });
       } else {
-        const res = await fetch(`${API_SURAT}/${editing.id}`, {
-          method: "PUT",
-          body: formData,
+        await axios.put(`${API_SURAT}/${editing.id}`, formData, {
+          headers: { "Content-Type": "multipart/form-data" },
         });
-        const result = await res.json();
-        if (!res.ok) throw new Error(result.error || "Failed to update");
         toast({ title: "Berhasil", description: "Surat keluar diperbarui" });
       }
       resetForm();
@@ -177,7 +175,7 @@ const SuratKeluarPage = () => {
   const handleEdit = (s: SuratKeluar) => {
     setEditing(s);
     setForm({
-      tanggal: s.tanggal ? s.tanggal.split('T')[0] : "",
+      tanggal: s.tanggal ? s.tanggal.split("T")[0] : "",
       bukuId: String(s.bukuId),
       kodeTipe: s.kodeTipe,
       nomorUrut: s.nomorUrut,
@@ -190,13 +188,34 @@ const SuratKeluarPage = () => {
 
   const handleDelete = async (id: string) => {
     try {
-      await fetch(`${API_SURAT}/${id}`, { method: "DELETE" });
+      await axios.delete(`${API_SURAT}/${id}`);
       toast({ title: "Dihapus" });
       fetchData();
     } catch (error) {
       toast({
         title: "Error",
         description: "Gagal menghapus",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const downloadPDF = async (id: string, fileName: string) => {
+    try {
+      const response = await axios.get(`${API_SURAT}/download/${id}`, {
+        responseType: "blob",
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", fileName || "surat.pdf");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Gagal mendownload file",
         variant: "destructive",
       });
     }
@@ -213,7 +232,12 @@ const SuratKeluarPage = () => {
         // support cases where surat.bukuId stored as id number or as buku.kode
         if (s.bukuId == null) return false;
         if (String(s.bukuId) === String(bukuId)) return true;
-        if (selected && (String(s.bukuId) === selected.kode || String(s.bukuId) === String(selected.kode))) return true;
+        if (
+          selected &&
+          (String(s.bukuId) === selected.kode ||
+            String(s.bukuId) === String(selected.kode))
+        )
+          return true;
         return false;
       }),
     );
@@ -324,7 +348,7 @@ const SuratKeluarPage = () => {
             </div>
             <div>
               <label className="text-xs text-muted-foreground">
-                Upload PDF
+                Upload PDF (Wajib)
               </label>
               <input
                 accept="application/pdf"
@@ -415,22 +439,32 @@ const SuratKeluarPage = () => {
                   {s.nomorSurat}
                 </td>
                 <td className="p-4 text-muted-foreground">
-                  {s.tanggal ? s.tanggal.split('T')[0] : '-'}
+                  {s.tanggal ? s.tanggal.split("T")[0] : "-"}
                 </td>
                 <td className="p-4 text-muted-foreground">{s.alamatTujuan}</td>
                 <td className="p-4 text-muted-foreground">{s.perihal}</td>
-                <td className="p-4 text-muted-foreground">
-                  {s.fileUrl ? (
-                    <a
-                      href={`${API_SURAT}/download/${s.id}`}
-                      download={s.fileName}
-                      target="_blank"
-                      rel="noreferrer"
+                <td className="p-4 text-muted-foreground text-center">
+                  {s.fileName ||
+                  (s as any).file_name ||
+                  (s as any).file_path ? (
+                    <button
+                      onClick={() =>
+                        downloadPDF(
+                          s.id,
+                          s.fileName || (s as any).file_name || "surat.pdf",
+                        )
+                      }
+                      className="text-navy hover:text-navy-light transition-colors inline-flex items-center justify-center p-2 rounded-full hover:bg-navy/5"
+                      title={
+                        s.fileName || (s as any).file_name || "Download PDF"
+                      }
                     >
-                      <Download size={16} />
-                    </a>
+                      <Download size={18} />
+                    </button>
                   ) : (
-                    <span className="text-xs text-muted-foreground">-</span>
+                    <span className="text-xs text-muted-foreground/40 italic">
+                      Tidak ada file
+                    </span>
                   )}
                 </td>
                 <td className="p-4 text-right">

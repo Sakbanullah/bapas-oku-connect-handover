@@ -24,6 +24,21 @@ const User = {
     );
     return rows[0] || null;
   },
+
+  findById: async (id) => {
+    const [rows] = await dbPromise.query(
+      `SELECT id, nama AS name, username, password, role FROM users WHERE id = ? LIMIT 1`,
+      [id],
+    );
+    return rows[0] || null;
+  },
+
+  updatePassword: async (userId, hashedPassword) => {
+    await dbPromise.query(`UPDATE users SET password = ? WHERE id = ?`, [
+      hashedPassword,
+      userId,
+    ]);
+  },
 };
 
 module.exports = User;

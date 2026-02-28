@@ -10,6 +10,8 @@ const ACCESS_SECRET =
 const REFRESH_SECRET =
   process.env.REFRESH_TOKEN_SECRET || "bapas-refresh-secret-12345";
 
+const authenticateToken = require("../middleware/authMiddleware");
+
 router.post("/login", async (req, res) => {
   try {
     const { username, password } = req.body;
@@ -100,6 +102,47 @@ router.post("/refresh", async (req, res) => {
     const accessToken = jwt.sign(payload, ACCESS_SECRET, { expiresIn: "15m" });
     res.json({ accessToken });
   });
+});
+
+router.post("/change-password", authenticateToken, async (req, res) => {
+  try {
+    const { oldPassword, newPassword } = req.body;
+    const userId = req.user.id;
+
+    if (!oldPassword || !newPassword) {
+      return res
+        .status(400)
+        .json({ message: "Password lama dan baru wajib diisi" });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: "User tidak ditemukan" });
+    }
+
+    const isMatch = await bcrypt.compare(oldPassword, user.password);
+    if (!isMatch) {
+      return res.status(400).json({ message: "Password lama salah" });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+    await User.updatePassword(userId, hashedPassword);
+
+    try {
+      await ActivityLog.create({
+        user: user.name,
+        action: "UPDATE",
+        module: "AUTH",
+        description: `${user.name} mengganti password`,
+      });
+    } catch (logErr) {}
+
+    res.json({ message: "Password berhasil diperbarui" });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
 });
 
 router.post("/logout", async (req, res) => {

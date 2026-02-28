@@ -135,18 +135,28 @@ const DashboardSidebar = ({ isCollapsed }: SidebarProps) => {
         )}
       >
         <div className="flex items-center gap-3 overflow-hidden">
-          <img
-            src="/img/logonavbar.png"
-            alt="Logo"
-            className={cn(
-              "object-contain transition-all duration-300",
-              isCollapsed ? "h-6 w-6" : "h-14 w-auto",
-            )}
-          />
+          {isCollapsed ? (
+            <img
+              src="/img/logo kementrian.png"
+              alt="Logo Mini"
+              className="h-11 w-11 object-contain transition-all duration-300"
+            />
+          ) : (
+            <img
+              src="/img/logonavbar.png"
+              alt="Logo"
+              className="h-14 w-auto object-contain transition-all duration-300"
+            />
+          )}
         </div>
       </div>
 
-      <nav className="flex-1 p-3 space-y-6 overflow-x-hidden overflow-y-auto hide-scrollbar">
+      <nav
+        className={cn(
+          "flex-1 overflow-x-hidden overflow-y-auto hide-scrollbar",
+          isCollapsed ? "p-2 space-y-1" : "p-3 space-y-6",
+        )}
+      >
         {menuSections.map((section, sectionIdx) => {
           const filteredItems = section.items.filter((item) =>
             item.roles.includes(user?.role || ""),
@@ -155,24 +165,26 @@ const DashboardSidebar = ({ isCollapsed }: SidebarProps) => {
           if (filteredItems.length === 0) return null;
 
           return (
-            <div key={section.label} className="space-y-1">
+            <div
+              key={section.label}
+              className={cn(isCollapsed ? "space-y-0.5" : "space-y-1")}
+            >
               {!isCollapsed && (
                 <h3 className="px-3 text-[10px] font-bold text-sidebar-foreground/30 mb-2 tracking-widest uppercase truncate animate-in fade-in duration-500">
                   {section.label}
                 </h3>
               )}
-              <div className={cn("space-y-1", isCollapsed && "px-1")}>
+              <div className={cn(isCollapsed ? "space-y-0.5" : "space-y-1")}>
                 {filteredItems.map((item) => (
                   <Link
                     key={item.to}
                     to={item.to}
-                    title={isCollapsed ? item.label : ""}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 group relative",
                       pathname === item.to
                         ? "bg-sidebar-primary/10 text-sidebar-primary shadow-sm"
                         : "text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground",
-                      isCollapsed && "justify-center px-0 h-10 w-full",
+                      isCollapsed && "justify-center px-0 py-2 h-9 w-full",
                     )}
                   >
                     <item.icon
@@ -190,19 +202,24 @@ const DashboardSidebar = ({ isCollapsed }: SidebarProps) => {
                       </span>
                     )}
                     {isCollapsed && pathname === item.to && (
-                      <div className="absolute left-0 w-1 h-6 bg-sidebar-primary rounded-r-full" />
+                      <div className="absolute left-0 w-1 h-5 bg-sidebar-primary rounded-r-full" />
+                    )}
+                    {/* Custom tooltip for collapsed mode */}
+                    {isCollapsed && (
+                      <div className="pointer-events-none absolute left-full ml-2 z-[200] opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+                        <div className="bg-foreground text-background text-xs font-medium px-2 py-1 rounded-md whitespace-nowrap shadow-lg">
+                          {item.label}
+                        </div>
+                      </div>
                     )}
                   </Link>
                 ))}
               </div>
               {sectionIdx < menuSections.length - 1 && (
-                <div className={cn("px-3", isCollapsed ? "py-2 px-4" : "pt-4")}>
-                  <div
-                    className={cn(
-                      "bg-sidebar-border/50",
-                      isCollapsed ? "h-[1px] opacity-20" : "h-[1px]",
-                    )}
-                  />
+                <div
+                  className={cn(isCollapsed ? "pt-1.5 pb-1" : "pt-4", "px-2")}
+                >
+                  <div className="h-[1px] bg-sidebar-border/40" />
                 </div>
               )}
             </div>

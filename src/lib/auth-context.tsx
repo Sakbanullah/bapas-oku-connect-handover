@@ -1,5 +1,12 @@
-import React, { createContext, useContext, useState, ReactNode } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  ReactNode,
+  useEffect,
+} from "react";
 import { User } from "./types";
+import { apiClient, setAccessToken } from "./api";
 
 interface AuthContextType {
   user: User | null;
@@ -10,27 +17,40 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 
+// Minimal state representation
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(() => {
     const saved = localStorage.getItem("bapas_user");
     return saved ? JSON.parse(saved) : null;
   });
 
-  const login = async (username: string, password: string): Promise<boolean> => {
+  // Listener to force logout if refresh token expired globally in apiClient
+  useEffect(() => {
+    const handleExpired = () => {
+      logout();
+    };
+    window.addEventListener("auth-expired", handleExpired);
+    return () => window.removeEventListener("auth-expired", handleExpired);
+  }, []);
+
+  const login = async (
+    username: string,
+    password: string,
+  ): Promise<boolean> => {
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+      const res = await apiClient.post("/api/auth/login", {
+        username,
+        password,
       });
 
-      if (!res.ok) return false;
+      const { user: loggedInUser, accessToken } = res.data;
+      if (!loggedInUser) return false;
 
-      const data = await res.json();
-      if (!data?.user) return false;
+      // Set global token bearer for subsequent API calls
+      setAccessToken(accessToken);
 
-      setUser(data.user);
-      localStorage.setItem("bapas_user", JSON.stringify(data.user));
+      setUser(loggedInUser);
+      localStorage.setItem("bapas_user", JSON.stringify(loggedInUser));
       return true;
     } catch (err) {
       console.error("Login error:", err);
@@ -38,13 +58,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const logout = () => {
+  const logout = async () => {
+    try {
+      await apiClient.post("/api/auth/logout");
+      setAccessToken("");
+    } catch (e) {}
+
     setUser(null);
     localStorage.removeItem("bapas_user");
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, isAuthenticated: !!user }}>
+    <AuthContext.Provider
+      value={{ user, login, logout, isAuthenticated: !!user }}
+    >
       {children}
     </AuthContext.Provider>
   );

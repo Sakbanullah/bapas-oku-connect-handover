@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { SuratMasuk } from "@/lib/types";
 import { Plus, Edit, Trash2, MailOpen, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import axios from "axios";
+import { apiClient as axios } from "@/lib/api";
 
 const SuratMasukPage = () => {
   const [data, setData] = useState<
@@ -76,7 +76,7 @@ const SuratMasukPage = () => {
     try {
       if (editing) {
         // UPDATE
-        const dateStr = form.tanggal ? form.tanggal.split('T')[0] : "";
+        const dateStr = form.tanggal ? form.tanggal.split("T")[0] : "";
         const formData = new FormData();
         formData.append("tanggal", dateStr);
         formData.append("nomorSurat", form.nomorSurat);
@@ -99,7 +99,7 @@ const SuratMasukPage = () => {
           return;
         }
 
-        const dateStr = form.tanggal ? form.tanggal.split('T')[0] : "";
+        const dateStr = form.tanggal ? form.tanggal.split("T")[0] : "";
         const formData = new FormData();
         formData.append("tanggal", dateStr);
         formData.append("nomorSurat", form.nomorSurat);
@@ -130,7 +130,7 @@ const SuratMasukPage = () => {
   ) => {
     setEditing(s);
     setForm({
-      tanggal: s.tanggal ? s.tanggal.split('T')[0] : "",
+      tanggal: s.tanggal ? s.tanggal.split("T")[0] : "",
       nomorSurat: s.nomorSurat,
       suratDari: s.suratDari,
       perihal: s.perihal,

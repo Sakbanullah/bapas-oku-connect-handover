@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Klien } from "@/lib/types";
 import { Plus, Edit, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import axios from "axios";
+import { apiClient as axios } from "@/lib/api";
 
 const KlienPage = () => {
   const [data, setData] = useState<Klien[]>([]);

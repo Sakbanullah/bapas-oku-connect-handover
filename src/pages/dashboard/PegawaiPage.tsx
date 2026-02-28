@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Pegawai } from "@/lib/types";
 import { Plus, Edit, Trash2, User, Archive, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import axios from "axios";
+import { apiClient as axios } from "@/lib/api";
 
 const PegawaiPage = () => {
   const [data, setData] = useState<

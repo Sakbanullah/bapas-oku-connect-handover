@@ -5,7 +5,7 @@ import DashboardHeader from "./DashboardHeader";
 
 const DashboardLayout = () => {
   const { isAuthenticated } = useAuth();
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) return <Navigate to="/portal-auth-bapas" replace />;
 
   return (
     <div className="flex min-h-screen bg-background">

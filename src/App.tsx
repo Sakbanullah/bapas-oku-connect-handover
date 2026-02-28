@@ -33,7 +33,7 @@ const App = () => (
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index />} />
-            <Route path="/login" element={<Login />} />
+            <Route path="/portal-auth-bapas" element={<Login />} />
             <Route path="/berita" element={<BeritaList />} />
             <Route path="/berita/:id" element={<BeritaDetail />} />
             <Route path="/dashboard" element={<DashboardLayout />}>

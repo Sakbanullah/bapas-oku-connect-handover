@@ -1,8 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import { apiClient as axios } from "@/lib/api";
 import { Job, Pegawai } from "@/lib/types";
-import { Briefcase, Clock, CheckCircle, AlertTriangle, TrendingUp } from "lucide-react";
-import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import {
+  Briefcase,
+  Clock,
+  CheckCircle,
+  AlertTriangle,
+  TrendingUp,
+} from "lucide-react";
+import {
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
 import { useToast } from "@/hooks/use-toast";
 
 type JobApiResponse = {
@@ -52,7 +68,9 @@ const DashboardHome = () => {
           pegawaiRes.data.map((item) => ({
             ...item,
             id: String(item.id),
-            kategori: String(item.kategori).toLowerCase() as Pegawai["kategori"],
+            kategori: String(
+              item.kategori,
+            ).toLowerCase() as Pegawai["kategori"],
           })),
         );
       } catch {
@@ -71,7 +89,9 @@ const DashboardHome = () => {
   const pending = jobs.filter((j) => j.status === "pending").length;
   const inProgress = jobs.filter((j) => j.status === "in_progress").length;
   const completed = jobs.filter((j) => j.status === "completed").length;
-  const overdue = jobs.filter((j) => j.status !== "completed" && new Date(j.dueDate) < new Date()).length;
+  const overdue = jobs.filter(
+    (j) => j.status !== "completed" && new Date(j.dueDate) < new Date(),
+  ).length;
 
   const pieData = [
     { name: "Pending", value: pending, color: "hsl(45, 93%, 47%)" },
@@ -84,7 +104,9 @@ const DashboardHome = () => {
       pegawai
         .map((p) => ({
           nama: p.nama.split(",")[0].split(".").pop()?.trim() || p.nama,
-          selesai: jobs.filter((j) => j.assignedTo === p.id && j.status === "completed").length,
+          selesai: jobs.filter(
+            (j) => j.assignedTo === p.id && j.status === "completed",
+          ).length,
           total: jobs.filter((j) => j.assignedTo === p.id).length,
         }))
         .filter((u) => u.total > 0),
@@ -94,8 +116,18 @@ const DashboardHome = () => {
   const stats = [
     { icon: Briefcase, label: "Total Job", value: total, color: "text-navy" },
     { icon: Clock, label: "Pending", value: pending, color: "text-gold" },
-    { icon: TrendingUp, label: "In Progress", value: inProgress, color: "text-navy-light" },
-    { icon: CheckCircle, label: "Completed", value: completed, color: "text-green-600" },
+    {
+      icon: TrendingUp,
+      label: "In Progress",
+      value: inProgress,
+      color: "text-navy-light",
+    },
+    {
+      icon: CheckCircle,
+      label: "Completed",
+      value: completed,
+      color: "text-green-600",
+    },
   ];
 
   return (
@@ -104,7 +136,10 @@ const DashboardHome = () => {
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {stats.map((s, i) => (
-          <div key={i} className="rounded-xl border border-border bg-card p-5 shadow-sm">
+          <div
+            key={i}
+            className="rounded-xl border border-border bg-card p-5 shadow-sm"
+          >
             <s.icon size={24} className={s.color + " mb-2"} />
             <p className="text-2xl font-bold text-foreground">{s.value}</p>
             <p className="text-sm text-muted-foreground">{s.label}</p>
@@ -115,7 +150,9 @@ const DashboardHome = () => {
       {overdue > 0 && (
         <div className="flex items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4">
           <AlertTriangle className="text-destructive" />
-          <p className="text-sm font-medium text-destructive">{overdue} job melewati deadline (overdue)</p>
+          <p className="text-sm font-medium text-destructive">
+            {overdue} job melewati deadline (overdue)
+          </p>
         </div>
       )}
 
@@ -124,7 +161,14 @@ const DashboardHome = () => {
           <h3 className="mb-4 font-bold text-foreground">Status Job</h3>
           <ResponsiveContainer width="100%" height={250}>
             <PieChart>
-              <Pie data={pieData} cx="50%" cy="50%" outerRadius={80} dataKey="value" label={({ name, value }) => `${name}: ${value}`}>
+              <Pie
+                data={pieData}
+                cx="50%"
+                cy="50%"
+                outerRadius={80}
+                dataKey="value"
+                label={({ name, value }) => `${name}: ${value}`}
+              >
                 {pieData.map((d, i) => (
                   <Cell key={i} fill={d.color} />
                 ))}
@@ -141,8 +185,18 @@ const DashboardHome = () => {
               <XAxis dataKey="nama" tick={{ fontSize: 11 }} />
               <YAxis allowDecimals={false} />
               <Tooltip />
-              <Bar dataKey="selesai" fill="hsl(142, 71%, 45%)" name="Selesai" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="total" fill="hsl(220, 70%, 50%)" name="Total" radius={[4, 4, 0, 0]} />
+              <Bar
+                dataKey="selesai"
+                fill="hsl(142, 71%, 45%)"
+                name="Selesai"
+                radius={[4, 4, 0, 0]}
+              />
+              <Bar
+                dataKey="total"
+                fill="hsl(220, 70%, 50%)"
+                name="Total"
+                radius={[4, 4, 0, 0]}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>

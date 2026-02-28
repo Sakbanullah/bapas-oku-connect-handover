@@ -25,7 +25,10 @@ export interface Pegawai {
   nama: string;
   jabatan: string;
   foto?: string;
-  kategori: "kepala" | "pejabat" | "pk" | "kepegawaian" | "bkd" | "bka";
+  kategori:
+    | "Pejabat Struktural"
+    | "Fungsional Umum"
+    | "Pembimbing Kemasyarakatan";
   // these fields are added by frontend when working with uploaded ZIP
   zipFileName?: string;
   zipFileUrl?: string;

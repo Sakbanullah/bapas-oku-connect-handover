@@ -72,6 +72,10 @@ const JobsPage = () => {
     dueDate: "",
   });
   const { toast } = useToast();
+
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   const API_URL = "/api/job-monitoring";
   const API_PEGAWAI_URL = "/api/pegawai";
 
@@ -135,6 +139,27 @@ const JobsPage = () => {
       dueDate: "",
     });
   };
+
+  // Pagination Logic
+  const totalItems = filtered.length;
+  const isShowAll = itemsPerPage === -1;
+  const totalPages = isShowAll ? 1 : Math.ceil(totalItems / itemsPerPage);
+
+  const startIndex = isShowAll ? 0 : (currentPage - 1) * itemsPerPage;
+  const paginatedData = isShowAll
+    ? filtered
+    : filtered.slice(startIndex, startIndex + itemsPerPage);
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
+  };
+
+  // Reset pagination on filter change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filter]);
 
   const handleAddOrUpdate = async () => {
     if (!form.title || !form.assignedTo || !form.dueDate) {
@@ -307,7 +332,7 @@ const JobsPage = () => {
         </div>
       )}
       <div className="space-y-3">
-        {filtered.map((j) => {
+        {paginatedData.map((j) => {
           const pegawai = pegawaiPk.find((p) => p.id === j.assignedTo);
           return (
             <div
@@ -376,6 +401,64 @@ const JobsPage = () => {
             </div>
           );
         })}
+      </div>
+
+      {/* Pagination Controls */}
+      <div className="p-4 bg-card rounded-xl border border-border flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="text-xs text-muted-foreground">
+          Menampilkan{" "}
+          <span className="font-medium">{isShowAll ? 1 : startIndex + 1}</span>{" "}
+          sampai{" "}
+          <span className="font-medium">
+            {isShowAll
+              ? totalItems
+              : Math.min(startIndex + itemsPerPage, totalItems)}
+          </span>{" "}
+          dari <span className="font-medium">{totalItems}</span> data
+        </div>
+
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-muted-foreground font-medium whitespace-nowrap">
+              Tampilkan:
+            </label>
+            <select
+              value={itemsPerPage}
+              onChange={(e) => {
+                setItemsPerPage(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+              className="h-8 rounded-md border border-input bg-background px-2 text-[11px] font-medium"
+            >
+              <option value={10}>10 Baris</option>
+              <option value={25}>25 Baris</option>
+              <option value={50}>50 Baris</option>
+              <option value={-1}>Semua</option>
+            </select>
+          </div>
+
+          {!isShowAll && totalPages > 1 && (
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={currentPage === 1}
+                className="px-2 py-1 text-xs font-medium rounded border border-border bg-background hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                Prev
+              </button>
+              <div className="px-3 text-xs font-bold text-navy">
+                {currentPage} / {totalPages}
+              </div>
+              <button
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                className="px-2 py-1 text-xs font-medium rounded border border-border bg-background hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

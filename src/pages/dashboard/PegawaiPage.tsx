@@ -21,7 +21,11 @@ const PegawaiPage = () => {
   });
   const { toast } = useToast();
 
-  const API_URL = "http://localhost:5000/api/pegawai";
+  const API_URL = "/api/pegawai";
+
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const fetchData = async () => {
     try {
@@ -32,7 +36,7 @@ const PegawaiPage = () => {
         zipFileUrl: item.zip_file_path
           ? `${API_URL}/download/${item.id}`
           : null,
-        foto: item.foto ? `http://localhost:5000/${item.foto}` : undefined,
+        foto: item.foto ? `/${item.foto}` : undefined,
       }));
       setData(list);
     } catch (err: any) {
@@ -132,6 +136,43 @@ const PegawaiPage = () => {
       zip: null,
     });
     setShowForm(true);
+  };
+
+  const downloadZip = async (id: string | number, fileName: string) => {
+    try {
+      const response = await axios.get(`${API_URL}/download/${id}`, {
+        responseType: "blob",
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", fileName || "arsip.zip");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: "Gagal mendownload arsip: " + error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Pagination Logic
+  const totalItems = data.length;
+  const isShowAll = itemsPerPage === -1;
+  const totalPages = isShowAll ? 1 : Math.ceil(totalItems / itemsPerPage);
+
+  const startIndex = isShowAll ? 0 : (currentPage - 1) * itemsPerPage;
+  const paginatedData = isShowAll
+    ? data
+    : data.slice(startIndex, startIndex + itemsPerPage);
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
   };
 
   return (
@@ -273,18 +314,18 @@ const PegawaiPage = () => {
             </tr>
           </thead>
           <tbody>
-            {data.map((p) => (
+            {paginatedData.map((p) => (
               <tr
                 key={p.id}
                 className="border-b border-border hover:bg-muted/30"
               >
                 <td className="p-4">
-                  <div className="w-10 h-10 rounded-full bg-navy/10 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-full bg-navy/10 flex items-center justify-center overflow-hidden">
                     {p.foto ? (
                       <img
                         src={p.foto}
                         alt=""
-                        className="w-full h-full rounded-full object-cover"
+                        className="w-full h-full object-cover"
                       />
                     ) : (
                       <User size={18} className="text-navy/50" />
@@ -294,23 +335,30 @@ const PegawaiPage = () => {
                 <td className="p-4 font-medium text-foreground">{p.nama}</td>
                 <td className="p-4 text-muted-foreground">{p.jabatan}</td>
                 <td className="p-4">
-                  <span className="px-2 py-1 rounded-full bg-navy/10 text-navy text-xs font-medium uppercase">
+                  <span className="px-2 py-1 rounded-full bg-navy/10 text-navy text-[10px] font-bold uppercase tracking-wider">
                     {p.kategori}
                   </span>
                 </td>
-                <td className="p-4 text-muted-foreground">
-                  {p.zipFileUrl ? (
-                    <a
-                      href={p.zipFileUrl}
-                      download={p.zipFileName}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center text-navy"
+                <td className="p-4 text-muted-foreground text-center">
+                  {p.zipFileUrl || (p as any).zip_file_path ? (
+                    <button
+                      onClick={() =>
+                        downloadZip(
+                          p.id,
+                          p.zipFileName ||
+                            (p as any).zip_file_name ||
+                            "arsip.zip",
+                        )
+                      }
+                      className="inline-flex items-center justify-center p-2 rounded-full hover:bg-navy/10 text-navy transition-colors"
+                      title="Download Arsip (ZIP)"
                     >
-                      <Download size={16} />
-                    </a>
+                      <Download size={18} />
+                    </button>
                   ) : (
-                    <span className="text-xs text-muted-foreground">-</span>
+                    <span className="text-xs text-muted-foreground/40 italic">
+                      -
+                    </span>
                   )}
                 </td>
                 <td className="p-4 text-right">
@@ -331,6 +379,66 @@ const PegawaiPage = () => {
             ))}
           </tbody>
         </table>
+
+        {/* Pagination Controls */}
+        <div className="p-4 border-t border-border bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="text-xs text-muted-foreground">
+            Menampilkan{" "}
+            <span className="font-medium">
+              {isShowAll ? 1 : startIndex + 1}
+            </span>{" "}
+            sampai{" "}
+            <span className="font-medium">
+              {isShowAll
+                ? totalItems
+                : Math.min(startIndex + itemsPerPage, totalItems)}
+            </span>{" "}
+            dari <span className="font-medium">{totalItems}</span> data
+          </div>
+
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-muted-foreground font-medium whitespace-nowrap">
+                Tampilkan:
+              </label>
+              <select
+                value={itemsPerPage}
+                onChange={(e) => {
+                  setItemsPerPage(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                className="h-8 rounded-md border border-input bg-background px-2 text-[11px] font-medium"
+              >
+                <option value={10}>10 Baris</option>
+                <option value={25}>25 Baris</option>
+                <option value={50}>50 Baris</option>
+                <option value={-1}>Semua</option>
+              </select>
+            </div>
+
+            {!isShowAll && totalPages > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="px-2 py-1 text-xs font-medium rounded border border-border bg-background hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Prev
+                </button>
+                <div className="px-3 text-xs font-bold text-navy">
+                  {currentPage} / {totalPages}
+                </div>
+                <button
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="px-2 py-1 text-xs font-medium rounded border border-border bg-background hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

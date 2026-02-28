@@ -35,9 +35,9 @@ const ExportPage = () => {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  const API_MASUK = "http://localhost:5000/api/surat-masuk";
-  const API_KELUAR = "http://localhost:5000/api/surat-keluar";
-  const API_BUKU = "http://localhost:5000/api/bukusurat";
+  const API_MASUK = "/api/surat-masuk";
+  const API_KELUAR = "/api/surat-keluar";
+  const API_BUKU = "/api/bukusurat";
 
   // Fetch data from database
   const fetchData = async () => {
@@ -74,12 +74,8 @@ const ExportPage = () => {
   // Get unique years from all data
   const years = Array.from(
     new Set([
-      ...suratKeluar
-        .map((s) => s.tanggal?.slice(0, 4))
-        .filter((y) => y),
-      ...suratMasuk
-        .map((s) => s.tanggal?.slice(0, 4))
-        .filter((y) => y),
+      ...suratKeluar.map((s) => s.tanggal?.slice(0, 4)).filter((y) => y),
+      ...suratMasuk.map((s) => s.tanggal?.slice(0, 4)).filter((y) => y),
     ]),
   )
     .sort()
@@ -89,9 +85,7 @@ const ExportPage = () => {
     const wb = XLSX.utils.book_new();
 
     if (jenis === "keluar") {
-      const filtered = suratKeluar.filter((s) =>
-        s.tanggal?.startsWith(tahun),
-      );
+      const filtered = suratKeluar.filter((s) => s.tanggal?.startsWith(tahun));
 
       if (filtered.length === 0) {
         toast({
@@ -107,7 +101,8 @@ const ExportPage = () => {
         .map((b) => {
           const data = filtered.filter((s) => {
             // Handle both numeric and string comparisons
-            const bukuId = s.buku_id !== undefined ? s.buku_id : (s as any).bukuId;
+            const bukuId =
+              s.buku_id !== undefined ? s.buku_id : (s as any).bukuId;
             return String(bukuId) === String(b.id);
           });
           return {
@@ -123,7 +118,8 @@ const ExportPage = () => {
           const rows = group.data.map((s) => {
             // Handle both snake_case and camelCase field names
             const nomorSurat = s.nomor_surat || (s as any).nomorSurat || "";
-            const alamatTujuan = s.alamat_tujuan || (s as any).alamatTujuan || "";
+            const alamatTujuan =
+              s.alamat_tujuan || (s as any).alamatTujuan || "";
             return {
               Tanggal: s.tanggal?.slice(0, 10) || "",
               "Nomor Surat": nomorSurat,
@@ -161,9 +157,7 @@ const ExportPage = () => {
       }
     } else {
       // Surat Masuk tetap satu sheet
-      const filtered = suratMasuk.filter((s) =>
-        s.tanggal?.startsWith(tahun),
-      );
+      const filtered = suratMasuk.filter((s) => s.tanggal?.startsWith(tahun));
 
       if (filtered.length === 0) {
         toast({
@@ -265,7 +259,8 @@ const ExportPage = () => {
             disabled={loading}
             className="w-full bg-navy text-primary-foreground h-11 rounded-lg font-semibold flex items-center justify-center gap-2 hover:bg-navy-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Download size={18} /> {loading ? "Memuat data..." : "Export ke Excel"}
+            <Download size={18} />{" "}
+            {loading ? "Memuat data..." : "Export ke Excel"}
           </button>
         </div>
       </div>

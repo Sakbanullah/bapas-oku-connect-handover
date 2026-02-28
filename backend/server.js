@@ -35,9 +35,20 @@ app.use(cookieParser());
 app.use("/uploads", express.static("uploads"));
 
 // Middleware for selective protection: Only POST/PUT/DELETE require auth
+// Note: BERITA like/share are POST but should be public
 const protectModification = (req, res, next) => {
-  if (["POST", "PUT", "DELETE"].includes(req.method)) {
+  if (["PUT", "DELETE"].includes(req.method)) {
     return authMiddleware(req, res, next);
+  }
+
+  if (req.method === "POST") {
+    const isPublicAction =
+      req.path.includes("/like") ||
+      req.path.includes("/unlike") ||
+      req.path.includes("/share");
+    if (!isPublicAction) {
+      return authMiddleware(req, res, next);
+    }
   }
   next();
 };

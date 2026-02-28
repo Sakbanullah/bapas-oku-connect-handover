@@ -1,17 +1,22 @@
+import { useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "@/lib/auth-context";
 import DashboardSidebar from "./DashboardSidebar";
 import DashboardHeader from "./DashboardHeader";
 
 const DashboardLayout = () => {
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const { isAuthenticated } = useAuth();
   if (!isAuthenticated) return <Navigate to="/portal-auth-bapas" replace />;
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <DashboardSidebar />
-      <div className="flex-1 flex flex-col min-h-screen">
-        <DashboardHeader />
+    <div className="flex h-screen bg-background overflow-hidden">
+      <DashboardSidebar isCollapsed={isCollapsed} />
+      <div className="flex-1 flex flex-col h-screen overflow-hidden">
+        <DashboardHeader
+          isCollapsed={isCollapsed}
+          setIsCollapsed={setIsCollapsed}
+        />
         <main className="flex-1 p-6 overflow-auto">
           <Outlet />
         </main>

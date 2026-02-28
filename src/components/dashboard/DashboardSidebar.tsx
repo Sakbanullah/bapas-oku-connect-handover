@@ -14,10 +14,16 @@ import {
   Download,
   Activity,
   Shield,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const DashboardSidebar = () => {
+interface SidebarProps {
+  isCollapsed: boolean;
+}
+
+const DashboardSidebar = ({ isCollapsed }: SidebarProps) => {
   const { user } = useAuth();
   const { pathname } = useLocation();
 
@@ -116,24 +122,31 @@ const DashboardSidebar = () => {
   ];
 
   return (
-    <aside className="w-64 bg-sidebar text-sidebar-foreground flex flex-col shrink-0">
-      <div className="p-4 border-b border-sidebar-border">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-sidebar-primary flex items-center justify-center shadow-lg shadow-sidebar-primary/20">
-            <Shield size={20} className="text-sidebar-primary-foreground" />
-          </div>
-          <div>
-            <p className="font-bold text-sm tracking-tight text-sidebar-primary">
-              BAPAS OKU
-            </p>
-            <p className="text-[10px] font-medium text-sidebar-foreground/40 uppercase tracking-widest">
-              Connect
-            </p>
-          </div>
+    <aside
+      className={cn(
+        "bg-sidebar text-sidebar-foreground flex flex-col shrink-0 transition-all duration-300 relative",
+        isCollapsed ? "w-16" : "w-64",
+      )}
+    >
+      <div
+        className={cn(
+          "p-4 border-b border-sidebar-border h-16 flex items-center transition-all duration-300",
+          isCollapsed ? "justify-center" : "justify-start px-5",
+        )}
+      >
+        <div className="flex items-center gap-3 overflow-hidden">
+          <img
+            src="/img/logonavbar.png"
+            alt="Logo"
+            className={cn(
+              "object-contain transition-all duration-300",
+              isCollapsed ? "h-6 w-6" : "h-14 w-auto",
+            )}
+          />
         </div>
       </div>
 
-      <nav className="flex-1 p-3 space-y-6 overflow-auto custom-scrollbar">
+      <nav className="flex-1 p-3 space-y-6 overflow-x-hidden overflow-y-auto hide-scrollbar">
         {menuSections.map((section, sectionIdx) => {
           const filteredItems = section.items.filter((item) =>
             item.roles.includes(user?.role || ""),
@@ -143,37 +156,53 @@ const DashboardSidebar = () => {
 
           return (
             <div key={section.label} className="space-y-1">
-              <h3 className="px-3 text-[10px] font-bold text-sidebar-foreground/30 mb-2 tracking-widest uppercase">
-                {section.label}
-              </h3>
-              <div className="space-y-1">
+              {!isCollapsed && (
+                <h3 className="px-3 text-[10px] font-bold text-sidebar-foreground/30 mb-2 tracking-widest uppercase truncate animate-in fade-in duration-500">
+                  {section.label}
+                </h3>
+              )}
+              <div className={cn("space-y-1", isCollapsed && "px-1")}>
                 {filteredItems.map((item) => (
                   <Link
                     key={item.to}
                     to={item.to}
+                    title={isCollapsed ? item.label : ""}
                     className={cn(
-                      "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 group",
+                      "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 group relative",
                       pathname === item.to
                         ? "bg-sidebar-primary/10 text-sidebar-primary shadow-sm"
                         : "text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground",
+                      isCollapsed && "justify-center px-0 h-10 w-full",
                     )}
                   >
                     <item.icon
                       size={18}
                       className={cn(
-                        "transition-transform duration-200 group-hover:scale-110",
+                        "transition-transform duration-200 group-hover:scale-110 shrink-0",
                         pathname === item.to
                           ? "text-sidebar-primary"
                           : "text-sidebar-foreground/40 group-hover:text-sidebar-foreground",
                       )}
                     />
-                    <span>{item.label}</span>
+                    {!isCollapsed && (
+                      <span className="truncate animate-in slide-in-from-left-2 duration-300">
+                        {item.label}
+                      </span>
+                    )}
+                    {isCollapsed && pathname === item.to && (
+                      <div className="absolute left-0 w-1 h-6 bg-sidebar-primary rounded-r-full" />
+                    )}
                   </Link>
                 ))}
               </div>
               {sectionIdx < menuSections.length - 1 && (
-                <div className="pt-4 px-3">
-                  <div className="h-[1px] bg-sidebar-border/50" />
+                <div className={cn("px-3", isCollapsed ? "py-2 px-4" : "pt-4")}>
+                  <div
+                    className={cn(
+                      "bg-sidebar-border/50",
+                      isCollapsed ? "h-[1px] opacity-20" : "h-[1px]",
+                    )}
+                  />
                 </div>
               )}
             </div>

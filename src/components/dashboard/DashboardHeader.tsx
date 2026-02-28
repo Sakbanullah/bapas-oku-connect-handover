@@ -1,6 +1,6 @@
 import { useAuth } from "@/lib/auth-context";
 import { useNavigate, Link } from "react-router-dom";
-import { LogOut, User } from "lucide-react";
+import { LogOut, User, Menu, ChevronLeft, ChevronRight } from "lucide-react";
 
 const roleName = {
   admin: "Administrator",
@@ -8,7 +8,12 @@ const roleName = {
   petugas_surat: "Petugas Surat",
 };
 
-const DashboardHeader = () => {
+interface HeaderProps {
+  isCollapsed: boolean;
+  setIsCollapsed: (val: boolean) => void;
+}
+
+const DashboardHeader = ({ isCollapsed, setIsCollapsed }: HeaderProps) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -19,7 +24,16 @@ const DashboardHeader = () => {
 
   return (
     <header className="h-16 bg-card border-b border-border flex items-center justify-between px-6 shrink-0">
-      <h2 className="font-bold text-foreground">Sistem Informasi Bapas</h2>
+      <div className="flex items-center gap-4">
+        <button
+          onClick={() => setIsCollapsed(!isCollapsed)}
+          className="p-2 rounded-lg hover:bg-muted text-muted-foreground transition-colors"
+          title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+        >
+          {isCollapsed ? <Menu size={20} /> : <ChevronLeft size={20} />}
+        </button>
+        <h2 className="font-bold text-foreground">Sistem Informasi Bapas</h2>
+      </div>
       <div className="flex items-center gap-4">
         <Link
           to="/dashboard/profile"

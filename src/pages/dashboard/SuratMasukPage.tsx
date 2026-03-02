@@ -94,15 +94,6 @@ const SuratMasukPage = () => {
         toast({ title: "Berhasil", description: "Surat masuk diperbarui" });
       } else {
         // CREATE
-        if (!form.file) {
-          toast({
-            title: "Error",
-            description: "File PDF wajib diunggah",
-            variant: "destructive",
-          });
-          return;
-        }
-
         await axios.post(API_URL, formData, {
           headers: { "Content-Type": "multipart/form-data" },
         });
@@ -249,7 +240,7 @@ const SuratMasukPage = () => {
             </div>
             <div>
               <label className="text-xs text-muted-foreground">
-                Upload PDF
+                Upload PDF (Opsional)
               </label>
               <input
                 accept="application/pdf"

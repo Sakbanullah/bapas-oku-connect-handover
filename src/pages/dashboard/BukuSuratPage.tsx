@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { BukuSurat } from "@/lib/types";
 import { Plus, Edit, Trash2, BookOpen } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -69,10 +69,10 @@ const BukuSuratPage = () => {
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: string | number) => {
     try {
       await axios.delete(`${API_URL}/${id}`);
-      setData((d) => d.filter((b) => b.id !== id));
+      setData((d) => d.filter((b) => String(b.id) !== String(id)));
       toast({ title: "Dihapus", description: "Buku surat dihapus" });
     } catch (err: any) {
       toast({
@@ -96,8 +96,12 @@ const BukuSuratPage = () => {
   };
 
   // filter data
-  const displayedData = data.filter((b) =>
-    bukuFilter === "ALL" ? true : String(b.id) === bukuFilter,
+  const displayedData = useMemo(
+    () =>
+      data.filter((b) =>
+        bukuFilter === "ALL" ? true : String(b.id) === String(bukuFilter),
+      ),
+    [bukuFilter, data],
   );
 
   // Pagination Logic

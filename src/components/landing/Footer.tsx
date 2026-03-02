@@ -13,9 +13,9 @@ const Footer = () => (
         <div>
           <h3 className="font-bold text-lg mb-4 text-gold">Kontak</h3>
           <div className="space-y-3 text-sm text-primary-foreground/70">
-            <p className="flex items-start gap-2"><MapPin size={16} className="shrink-0 mt-0.5 text-gold" /> Jl. Dr. Moh. Hatta No. 1, Baturaja, OKU, Sumatera Selatan 32112</p>
-            <p className="flex items-center gap-2"><Phone size={16} className="text-gold" /> (0735) 320123</p>
-            <p className="flex items-center gap-2"><Mail size={16} className="text-gold" /> bapas.oku@kemenkumham.go.id</p>
+            <p className="flex items-start gap-2"><MapPin size={16} className="shrink-0 mt-0.5 text-gold" /> Jl. Hijrah, Kemelak Bindung Langit, Kec. Baturaja Timur, Kabupaten Ogan Komering Ulu, Sumatera Selatan 32111</p>
+            <p className="flex items-center gap-2"><Phone size={16} className="text-gold" /> +62 812-3456-7890</p>
+            <p className="flex items-center gap-2"><Mail size={16} className="text-gold" /> Bapasoku@gmail.com</p>
           </div>
         </div>
         <div>
@@ -41,10 +41,11 @@ const Footer = () => (
         </div>
       </div>
       <div className="border-t border-navy-light/30 pt-6 text-center text-xs text-primary-foreground/50">
-        © 2026 Bapas Kelas II OKU Induk. Kementerian Hukum dan HAM RI.
+        (c) 2026 Bapas Kelas II OKU Induk. kementerian imigrasi dan pemasyarakatan
       </div>
     </div>
   </footer>
 );
 
 export default Footer;
+

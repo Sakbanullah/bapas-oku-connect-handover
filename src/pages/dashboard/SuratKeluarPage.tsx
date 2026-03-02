@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Plus, Trash2, FileText, Edit, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -36,11 +36,12 @@ const API_SURAT = "/api/surat-keluar";
 
 const SuratKeluarPage = () => {
   const [data, setData] = useState<SuratKeluar[]>([]);
-  const [originalData, setOriginalData] = useState<SuratKeluar[]>([]);
   const [bukuList, setBukuList] = useState<BukuSurat[]>([]);
   const [kodeTipeList, setKodeTipeList] = useState<KodeTipe[]>([]);
+  const [bukuFilter, setBukuFilter] = useState<string>("all");
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<SuratKeluar | null>(null);
+  const [loadingNextNomor, setLoadingNextNomor] = useState(false);
   const [form, setForm] = useState({
     tanggal: "",
     bukuId: "",
@@ -67,7 +68,6 @@ const SuratKeluarPage = () => {
       setBukuList(Array.isArray(resBuku.data) ? resBuku.data : []);
       setKodeTipeList(Array.isArray(resKode.data) ? resKode.data : []);
       setData(Array.isArray(resSurat.data) ? resSurat.data : []);
-      setOriginalData(Array.isArray(resSurat.data) ? resSurat.data : []);
     } catch (error) {
       toast({
         title: "Error",
@@ -81,19 +81,37 @@ const SuratKeluarPage = () => {
     fetchData();
   }, []);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [bukuFilter]);
+
   const selectedBuku = bukuList.find((b) => b.id === Number(form.bukuId));
   const filteredKodeTipe = kodeTipeList.filter(
     (k) => k.buku_kode === selectedBuku?.kode,
   );
 
-  const autoSuggestNomor = () => {
-    if (!selectedBuku) return "";
-    const existing = data.filter((s) => s.bukuId === Number(form.bukuId));
-    const max = existing.reduce(
-      (m, s) => Math.max(m, parseInt(s.nomorUrut) || 0),
-      0,
-    );
-    return String(max + 1).padStart(4, "0");
+  const fetchNextNomorUrut = async (bukuIdParam?: string) => {
+    const selectedBukuId = bukuIdParam || form.bukuId;
+    if (!selectedBukuId) return;
+    try {
+      setLoadingNextNomor(true);
+      const res = await axios.get(`${API_SURAT}/next-number`, {
+        params: { bukuId: selectedBukuId },
+      });
+      const nextNomor = String(res.data?.nomorUrut || "").padStart(4, "0");
+      setForm((prev) => ({
+        ...prev,
+        nomorUrut: nextNomor || prev.nomorUrut,
+      }));
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Gagal generate nomor otomatis",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingNextNomor(false);
+    }
   };
 
   const generateNomorSurat = () => {
@@ -127,15 +145,6 @@ const SuratKeluarPage = () => {
       toast({
         title: "Error",
         description: "Semua field wajib diisi",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (!editing && !form.file) {
-      toast({
-        title: "Error",
-        description: "File PDF wajib diunggah",
         variant: "destructive",
       });
       return;
@@ -225,38 +234,28 @@ const SuratKeluarPage = () => {
     }
   };
 
-  const handleFilterBuku = (bukuId: string) => {
-    if (bukuId === "all") {
-      setData(originalData);
-      return;
-    }
-    const selected = bukuList.find((b) => String(b.id) === String(bukuId));
-    setData(
-      originalData.filter((s) => {
-        // support cases where surat.bukuId stored as id number or as buku.kode
-        if (s.bukuId == null) return false;
-        if (String(s.bukuId) === String(bukuId)) return true;
-        if (
-          selected &&
-          (String(s.bukuId) === selected.kode ||
-            String(s.bukuId) === String(selected.kode))
-        )
-          return true;
-        return false;
-      }),
-    );
-    setCurrentPage(1); // Reset to page 1 on filter
-  };
+  const filteredData = useMemo(() => {
+    if (bukuFilter === "all") return data;
+    const selected = bukuList.find((b) => String(b.id) === String(bukuFilter));
+    if (!selected) return data;
+    return data.filter((s) => {
+      if (s.bukuId == null) return false;
+      const suratBuku = String(s.bukuId).trim().toUpperCase();
+      const selectedId = String(selected.id).trim().toUpperCase();
+      const selectedKode = String(selected.kode).trim().toUpperCase();
+      return suratBuku === selectedId || suratBuku === selectedKode;
+    });
+  }, [bukuFilter, data, bukuList]);
 
   // Pagination Logic
-  const totalItems = data.length;
+  const totalItems = filteredData.length;
   const isShowAll = itemsPerPage === -1;
   const totalPages = isShowAll ? 1 : Math.ceil(totalItems / itemsPerPage);
 
   const startIndex = isShowAll ? 0 : (currentPage - 1) * itemsPerPage;
   const paginatedData = isShowAll
-    ? data
-    : data.slice(startIndex, startIndex + itemsPerPage);
+    ? filteredData
+    : filteredData.slice(startIndex, startIndex + itemsPerPage);
 
   const handlePageChange = (newPage: number) => {
     if (newPage >= 1 && newPage <= totalPages) {
@@ -273,7 +272,6 @@ const SuratKeluarPage = () => {
         <button
           onClick={() => {
             resetForm();
-            setForm((f) => ({ ...f, nomorUrut: autoSuggestNomor() }));
             setShowForm(true);
           }}
           className="bg-navy text-white px-4 py-2 rounded-lg flex items-center gap-2"
@@ -286,8 +284,8 @@ const SuratKeluarPage = () => {
       <div className="w-56 mb-4">
         <label className="text-xs text-muted-foreground">Filter Buku</label>
         <select
-          defaultValue="all"
-          onChange={(e) => handleFilterBuku(e.target.value)}
+          value={bukuFilter}
+          onChange={(e) => setBukuFilter(e.target.value)}
           className="w-full h-10 rounded-md border px-3 text-sm"
         >
           <option value="all">Semua Buku</option>
@@ -320,14 +318,15 @@ const SuratKeluarPage = () => {
               </label>
               <select
                 value={form.bukuId}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const selectedId = e.target.value;
                   setForm({
                     ...form,
-                    bukuId: e.target.value,
+                    bukuId: selectedId,
                     kodeTipe: "",
                     nomorUrut: "",
-                  })
-                }
+                  });
+                }}
                 className="w-full h-10 rounded-md border px-3 text-sm"
               >
                 <option value="">Pilih Buku</option>
@@ -358,18 +357,28 @@ const SuratKeluarPage = () => {
               <label className="text-xs text-muted-foreground">
                 Nomor Urut
               </label>
-              <input
-                value={form.nomorUrut}
-                onChange={(e) =>
-                  setForm({ ...form, nomorUrut: e.target.value })
-                }
-                className="w-full h-10 rounded-md border px-3 text-sm"
-                placeholder="Auto: klik buku dulu"
-              />
+              <div className="relative">
+                <input
+                  value={form.nomorUrut}
+                  onChange={(e) =>
+                    setForm({ ...form, nomorUrut: e.target.value })
+                  }
+                  className="w-full h-10 rounded-md border px-3 pr-16 text-sm"
+                  placeholder="Klik Auto atau isi manual"
+                />
+                <button
+                  type="button"
+                  onClick={() => fetchNextNomorUrut()}
+                  disabled={!form.bukuId || loadingNextNomor}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 h-8 px-3 rounded-md bg-navy text-white text-xs disabled:opacity-50"
+                >
+                  {loadingNextNomor ? "..." : "Auto"}
+                </button>
+              </div>
             </div>
             <div>
               <label className="text-xs text-muted-foreground">
-                Upload PDF (Wajib)
+                Upload PDF (Opsional)
               </label>
               <input
                 accept="application/pdf"

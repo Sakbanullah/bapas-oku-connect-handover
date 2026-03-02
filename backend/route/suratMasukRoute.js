@@ -80,28 +80,37 @@ router.post("/", upload.single("file"), (req, res) => {
 router.put("/:id", upload.single("file"), (req, res) => {
   const { id } = req.params;
   const { tanggal, nomorSurat, suratDari, perihal } = req.body;
-  let fileName = null;
-  let filePath = null;
+  SuratMasuk.getById(id, (getErr, rows) => {
+    if (getErr) return res.status(500).json({ error: getErr.message });
+    if (!rows.length)
+      return res.status(404).json({ error: "Data tidak ditemukan" });
 
-  if (req.file) {
-    fileName = req.file.originalname;
-    filePath = req.file.path;
-  }
+    let fileName = rows[0].file_name ?? null;
+    let filePath = rows[0].file_path ?? null;
 
-  SuratMasuk.update(
-    id,
-    { tanggal, nomorSurat, suratDari, perihal, fileName, filePath },
-    (err) => {
-      if (err) return res.status(500).json({ error: err.message });
-      writeLog({
-        user: actorFromReq(req),
-        action: "UPDATE",
-        module: "SURAT",
-        description: `Memperbarui surat masuk #${id}${nomorSurat ? ` (${nomorSurat})` : ""}`,
-      });
-      res.json({ message: "Surat masuk berhasil diperbarui" });
-    },
-  );
+    if (req.file) {
+      if (filePath && fs.existsSync(filePath)) {
+        fs.unlink(filePath, () => {});
+      }
+      fileName = req.file.originalname;
+      filePath = req.file.path;
+    }
+
+    SuratMasuk.update(
+      id,
+      { tanggal, nomorSurat, suratDari, perihal, fileName, filePath },
+      (err) => {
+        if (err) return res.status(500).json({ error: err.message });
+        writeLog({
+          user: actorFromReq(req),
+          action: "UPDATE",
+          module: "SURAT",
+          description: `Memperbarui surat masuk #${id}${nomorSurat ? ` (${nomorSurat})` : ""}`,
+        });
+        res.json({ message: "Surat masuk berhasil diperbarui" });
+      },
+    );
+  });
 });
 
 // DELETE surat masuk

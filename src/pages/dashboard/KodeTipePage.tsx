@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { KodeTipe } from "@/lib/types";
 import { Plus, Edit, Trash2, Tag } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -7,6 +7,11 @@ import { apiClient as axios } from "@/lib/api";
 
 const API_URL = "/api/tipe-surat";
 const API_BUKU_URL = "/api/bukusurat";
+
+const normalizeCode = (value: unknown) =>
+  String(value ?? "")
+    .trim()
+    .toUpperCase();
 
 interface BukuSurat {
   id: string;
@@ -37,7 +42,7 @@ const KodeTipePage = () => {
 
       const mapped = result.map((item: any) => ({
         id: String(item.id),
-        bukuId: item.buku_kode,
+        bukuId: normalizeCode(item.buku_kode ?? item.bukuId),
         kode: item.kode,
         nama: item.nama,
       }));
@@ -62,7 +67,7 @@ const KodeTipePage = () => {
 
       const mapped = result.map((b: any) => ({
         id: String(b.id),
-        kode: b.kode,
+        kode: normalizeCode(b.kode),
         nama: b.nama,
       }));
       setBukuData(mapped);
@@ -96,16 +101,16 @@ const KodeTipePage = () => {
     try {
       if (editing) {
         await axios.put(`${API_URL}/${editing.id}`, {
-          buku_kode: form.bukuId,
-          kode: form.kode,
+          buku_kode: normalizeCode(form.bukuId),
+          kode: form.kode.trim(),
           nama: form.nama,
         });
 
         toast({ title: "Berhasil", description: "Data diupdate" });
       } else {
         await axios.post(API_URL, {
-          buku_kode: form.bukuId,
-          kode: form.kode,
+          buku_kode: normalizeCode(form.bukuId),
+          kode: form.kode.trim(),
           nama: form.nama,
         });
 
@@ -156,8 +161,14 @@ const KodeTipePage = () => {
   // ==============================
   // 🔥 FILTER DATA
   // ==============================
-  const displayedData = data.filter((k) =>
-    bukuFilter === "ALL" ? true : k.bukuId === bukuFilter,
+  const displayedData = useMemo(
+    () =>
+      data.filter((k) =>
+        bukuFilter === "ALL"
+          ? true
+          : normalizeCode(k.bukuId) === normalizeCode(bukuFilter),
+      ),
+    [bukuFilter, data],
   );
 
   // Pagination Logic
@@ -208,7 +219,7 @@ const KodeTipePage = () => {
         >
           <option value="ALL">Semua Buku</option>
           {bukuData.map((b) => (
-            <option key={b.id} value={b.kode}>
+            <option key={b.id} value={normalizeCode(b.kode)}>
               {b.kode} - {b.nama}
             </option>
           ))}
@@ -227,7 +238,7 @@ const KodeTipePage = () => {
           >
             <option value="">Pilih Buku Surat</option>
             {bukuData.map((b) => (
-              <option key={b.id} value={b.kode}>
+              <option key={b.id} value={normalizeCode(b.kode)}>
                 {b.kode} - {b.nama}
               </option>
             ))}
@@ -285,7 +296,9 @@ const KodeTipePage = () => {
           </thead>
           <tbody>
             {paginatedData.map((k) => {
-              const buku = bukuData.find((b) => b.kode === k.bukuId);
+              const buku = bukuData.find(
+                (b) => normalizeCode(b.kode) === normalizeCode(k.bukuId),
+              );
               return (
                 <tr
                   key={k.id}

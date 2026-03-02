@@ -5,7 +5,6 @@ import Hero from "@/components/landing/Hero";
 import StatsSection from "@/components/landing/StatsSection";
 import ProfileSection from "@/components/landing/ProfileSection";
 import ServicesSection from "@/components/landing/ServicesSection";
-import TeamSection from "@/components/landing/TeamSection";
 import NewsSection from "@/components/landing/NewsSection";
 import Footer from "@/components/landing/Footer";
 
@@ -31,7 +30,6 @@ const Index = () => {
       <StatsSection />
       <ProfileSection />
       <ServicesSection />
-      <TeamSection />
       <NewsSection />
       <Footer />
 

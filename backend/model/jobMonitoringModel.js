@@ -115,6 +115,16 @@ const JobMonitoring = {
   delete: async (id) => {
     await dbPromise.query("DELETE FROM job_monitoring WHERE id = ?", [id]);
   },
+
+  deleteByAssignedPegawai: async (pegawaiId, pegawaiNama) => {
+    const [result] = await dbPromise.query(
+      `DELETE FROM job_monitoring
+       WHERE assigned_to = ?
+          OR CAST(assigned_to AS CHAR) = ?`,
+      [pegawaiId, String(pegawaiNama || "").trim()],
+    );
+    return result.affectedRows || 0;
+  },
 };
 
 module.exports = JobMonitoring;

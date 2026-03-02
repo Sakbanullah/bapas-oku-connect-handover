@@ -1,20 +1,21 @@
-import { Shield, ArrowDown } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 
 const Hero = () => (
   <section
     id="beranda"
-    className="relative min-h-screen flex items-center justify-center bg-gradient-to-br from-navy-dark via-navy to-navy-light overflow-hidden"
+    className="relative min-h-screen flex items-center justify-center overflow-hidden"
   >
+    <img
+      src="/img/one-piece-character-5120x2880-15328.jpeg"
+      alt="Hero background"
+      className="absolute inset-0 w-full h-full object-cover"
+    />
+    <div className="absolute inset-0 bg-black/35" />
     <div className="absolute inset-0 opacity-10">
       <div className="absolute top-20 left-10 w-72 h-72 rounded-full bg-gold blur-3xl" />
       <div className="absolute bottom-20 right-10 w-96 h-96 rounded-full bg-gold blur-3xl" />
     </div>
     <div className="relative z-10 text-center px-4 max-w-4xl mx-auto">
-      <div className="flex justify-center mb-6">
-        <div className="w-24 h-24 rounded-full bg-gold/20 border-2 border-gold flex items-center justify-center">
-          <Shield className="w-12 h-12 text-gold" />
-        </div>
-      </div>
       <h1 className="text-4xl md:text-6xl font-extrabold text-primary-foreground mb-4 tracking-tight">
         BALAI PEMASYARAKATAN
       </h1>
@@ -22,7 +23,7 @@ const Hero = () => (
         KELAS II OKU INDUK
       </p>
       <p className="text-primary-foreground/70 text-lg max-w-2xl mx-auto mb-8">
-        kementerian imigrasi dan pemasyarakatan Republik Indonesia — Kantor Wilayah Sumatera Selatan
+        kementerian imigrasi dan pemasyarakatan Republik Indonesia - Kantor Wilayah Sumatera Selatan
       </p>
       <a
         href="#statistik"
@@ -35,3 +36,4 @@ const Hero = () => (
 );
 
 export default Hero;
+

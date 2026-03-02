@@ -6,13 +6,13 @@ const ProfileSection = () => (
       <h2 className="text-3xl font-bold text-center text-foreground mb-12">Profil Instansi</h2>
 
       <div className="grid md:grid-cols-2 gap-12 items-start mb-16">
-        <div className="rounded-xl overflow-hidden shadow-lg bg-navy/5 aspect-[4/3] flex items-center justify-center">
-          <div className="text-center p-8">
-            <div className="w-32 h-32 mx-auto rounded-full bg-navy/10 flex items-center justify-center mb-4">
-              <span className="text-5xl font-bold text-navy">B</span>
-            </div>
-            <p className="text-muted-foreground text-sm">Gedung Bapas Kelas II OKU Induk</p>
-          </div>
+        <div className="rounded-xl overflow-hidden shadow-lg bg-navy/5 aspect-[4/3]">
+          <img
+            src="/img/profil.png"
+            alt="Profil Bapas Kelas II OKU Induk"
+            className="w-full h-full object-cover"
+            loading="lazy"
+          />
         </div>
 
         <div className="space-y-6">

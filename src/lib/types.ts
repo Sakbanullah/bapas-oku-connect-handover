@@ -18,6 +18,7 @@ export interface Berita {
   createdBy?: string;
   likeCount?: number;
   shareCount?: number;
+  viewCount?: number;
 }
 
 export interface Pegawai {

@@ -18,6 +18,13 @@ const BeritaPage = () => {
   });
   const { toast } = useToast();
 
+  // api endpoint for berita
+  const API_URL = "/api/berita";
+
+  // pagination state (same pattern used in other pages)
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
   const toDateOnly = (value: string) => {
     if (!value) return "";
     const parsed = new Date(value);
@@ -243,6 +250,9 @@ const BeritaPage = () => {
                 <Image size={16} />
               </th>
               <th className="text-left p-4 font-medium text-muted-foreground">
+                Views
+              </th>
+              <th className="text-left p-4 font-medium text-muted-foreground">
                 Like
               </th>
               <th className="text-left p-4 font-medium text-muted-foreground">
@@ -278,6 +288,9 @@ const BeritaPage = () => {
                       <Image size={16} className="text-muted-foreground" />
                     </div>
                   )}
+                </td>
+                <td className="p-4 text-muted-foreground">
+                  {b.viewCount || 0}
                 </td>
                 <td className="p-4 text-muted-foreground">
                   {b.likeCount || 0}

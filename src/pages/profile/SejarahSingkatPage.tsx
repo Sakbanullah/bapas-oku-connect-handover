@@ -11,9 +11,6 @@ const SejarahSingkatPage = () => {
       <main className="py-10">
         <div className="container mx-auto px-4 max-w-5xl">
           <section className="bg-card border border-border rounded-xl shadow-sm p-5 md:p-7 space-y-3">
-            <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
-              Sejarah BAPAS Kelas II OKU Induk
-            </h2>
             <p className="text-muted-foreground leading-7">
               Balai Pemasyarakatan Kelas II OKU Induk dibentuk untuk
               memperkuat fungsi pembimbingan kemasyarakatan di wilayah kerja

@@ -12,6 +12,7 @@ const Berita = {
         gambar,
         COALESCE(like_count, 0) AS likeCount,
         COALESCE(share_count, 0) AS shareCount,
+        COALESCE(view_count, 0) AS viewCount,
         created_at
       FROM berita
       ORDER BY tanggal DESC, id DESC`,
@@ -29,6 +30,7 @@ const Berita = {
         gambar,
         COALESCE(like_count, 0) AS likeCount,
         COALESCE(share_count, 0) AS shareCount,
+        COALESCE(view_count, 0) AS viewCount,
         created_at
       FROM berita
       WHERE id = ? LIMIT 1`,
@@ -95,6 +97,13 @@ const Berita = {
   incrementShare: async (id) => {
     await dbPromise.query(
       "UPDATE berita SET share_count = COALESCE(share_count, 0) + 1 WHERE id = ?",
+      [id],
+    );
+  },
+
+  incrementView: async (id) => {
+    await dbPromise.query(
+      "UPDATE berita SET view_count = COALESCE(view_count, 0) + 1 WHERE id = ?",
       [id],
     );
   },

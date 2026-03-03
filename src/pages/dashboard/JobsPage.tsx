@@ -101,9 +101,7 @@ const JobsPage = () => {
 
   const fetchPegawaiPk = useCallback(async () => {
     try {
-      const res = await apiClient.get<PegawaiApiResponse[]>(
-        `${API_PEGAWAI_URL}?kategori=pk`,
-      );
+      const res = await apiClient.get<PegawaiApiResponse[]>(API_PEGAWAI_URL);
       setPegawaiPk(
         res.data.map((item) => ({
           ...item,

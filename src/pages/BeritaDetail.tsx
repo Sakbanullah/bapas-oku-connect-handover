@@ -73,6 +73,32 @@ const BeritaDetail = () => {
       (b) => b.id === slugOrId || beritaToSlug(b.judul) === slugOrId,
     );
   }, [allBerita, slugOrId]);
+  
+  // Increment view count once per user (per-browser) for this article
+  useEffect(() => {
+    if (!berita) return;
+    const viewKey = `berita_viewed_${berita.id}`;
+    if (localStorage.getItem(viewKey) === "1") return;
+
+    (async () => {
+      try {
+        const res = await fetch(`/api/berita/${berita.id}/view`, {
+          method: "POST",
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        const newCount = Number(json.viewCount || 0);
+        setAllBerita((prev) =>
+          prev.map((item) =>
+            item.id === berita.id ? { ...item, viewCount: newCount } : item,
+          ),
+        );
+        localStorage.setItem(viewKey, "1");
+      } catch (err) {
+        // ignore view increment errors
+      }
+    })();
+  }, [berita]);
   const others = useMemo(
     () => allBerita.filter((b) => b.id !== berita?.id).slice(0, 3),
     [allBerita, berita?.id],

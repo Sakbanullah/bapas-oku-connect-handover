@@ -50,6 +50,7 @@ CREATE TABLE `berita` (
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   `like_count` int NOT NULL DEFAULT '0',
   `share_count` int NOT NULL DEFAULT '0',
+  `view_count` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 

@@ -102,6 +102,25 @@ router.post("/:id/share", async (req, res) => {
   }
 });
 
+// POST view
+router.post("/:id/view", async (req, res) => {
+  try {
+    const data = await Berita.getById(req.params.id);
+    if (!data) {
+      return res.status(404).json({ message: "Berita tidak ditemukan" });
+    }
+
+    await Berita.incrementView(req.params.id);
+    const updated = await Berita.getById(req.params.id);
+    res.json({
+      message: "View berhasil ditambahkan",
+      viewCount: updated?.viewCount || 0,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // POST create
 router.post("/", upload.single("gambar"), async (req, res) => {
   try {

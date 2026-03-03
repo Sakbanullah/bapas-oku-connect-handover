@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { Calendar, ArrowLeft, Share2, ThumbsUp, UserRound } from "lucide-react";
+import { Calendar, Share2, ThumbsUp, UserRound } from "lucide-react";
 import { Berita } from "@/lib/types";
 import { beritaToSlug } from "@/lib/berita-utils";
 import Navbar from "@/components/landing/Navbar";
@@ -182,15 +182,6 @@ const BeritaDetail = () => {
       <Navbar />
       <div className="pt-24 pb-16 bg-background">
         <div className="container mx-auto px-4">
-          <Link
-            to="/berita"
-            className="group inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-navy/30 hover:bg-navy/5 hover:text-navy active:translate-y-0 mb-6"
-          >
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-navy/10 text-navy transition-colors group-hover:bg-navy group-hover:text-white">
-              <ArrowLeft size={14} />
-            </span>
-            Kembali ke Semua Berita
-          </Link>
           <div className="grid lg:grid-cols-3 gap-8">
             <article className="lg:col-span-2">
               <h1 className="text-3xl md:text-4xl font-bold text-foreground leading-tight mb-4">

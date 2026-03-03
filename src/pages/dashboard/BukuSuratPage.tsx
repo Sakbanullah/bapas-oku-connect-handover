@@ -1,9 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { BukuSurat } from "@/lib/types";
 import { Plus, Edit, Trash2, BookOpen } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-const API_URL = "http://localhost:5000/api/bukusurat"; // ganti sesuai backend
+import { apiClient as axios } from "@/lib/api";
+
+const API_URL = "/api/bukusurat";
 
 const BukuSuratPage = () => {
   const [data, setData] = useState<BukuSurat[]>([]);
@@ -13,12 +15,15 @@ const BukuSuratPage = () => {
   const [form, setForm] = useState({ nama: "", kode: "" });
   const { toast } = useToast();
 
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
   // ambil data dari backend
   const fetchData = async () => {
     try {
-      const res = await fetch(API_URL);
-      const json = await res.json();
-      setData(json);
+      const res = await axios.get(API_URL);
+      setData(res.data);
     } catch (err: any) {
       toast({
         title: "Error",
@@ -45,23 +50,13 @@ const BukuSuratPage = () => {
     try {
       if (editing) {
         // update
-        const res = await fetch(`${API_URL}/${editing.id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(form),
-        });
-        const updated = await res.json();
-        setData((d) => d.map((b) => (b.id === editing.id ? updated : b)));
+        const res = await axios.put(`${API_URL}/${editing.id}`, form);
+        setData((d) => d.map((b) => (b.id === editing.id ? res.data : b)));
         toast({ title: "Berhasil", description: "Buku diperbarui" });
       } else {
         // create
-        const res = await fetch(API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(form),
-        });
-        const newBuku = await res.json();
-        setData((d) => [newBuku, ...d]);
+        const res = await axios.post(API_URL, form);
+        setData((d) => [res.data, ...d]);
         toast({ title: "Berhasil", description: "Buku ditambahkan" });
       }
       resetForm();
@@ -74,10 +69,10 @@ const BukuSuratPage = () => {
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: string | number) => {
     try {
-      await fetch(`${API_URL}/${id}`, { method: "DELETE" });
-      setData((d) => d.filter((b) => b.id !== id));
+      await axios.delete(`${API_URL}/${id}`);
+      setData((d) => d.filter((b) => String(b.id) !== String(id)));
       toast({ title: "Dihapus", description: "Buku surat dihapus" });
     } catch (err: any) {
       toast({
@@ -101,9 +96,34 @@ const BukuSuratPage = () => {
   };
 
   // filter data
-  const displayedData = data.filter((b) =>
-    bukuFilter === "ALL" ? true : String(b.id) === bukuFilter,
+  const displayedData = useMemo(
+    () =>
+      data.filter((b) =>
+        bukuFilter === "ALL" ? true : String(b.id) === String(bukuFilter),
+      ),
+    [bukuFilter, data],
   );
+
+  // Pagination Logic
+  const totalItems = displayedData.length;
+  const isShowAll = itemsPerPage === -1;
+  const totalPages = isShowAll ? 1 : Math.ceil(totalItems / itemsPerPage);
+
+  const startIndex = isShowAll ? 0 : (currentPage - 1) * itemsPerPage;
+  const paginatedData = isShowAll
+    ? displayedData
+    : displayedData.slice(startIndex, startIndex + itemsPerPage);
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
+  };
+
+  // Reset to page 1 on filter change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [bukuFilter]);
 
   return (
     <div className="space-y-6">
@@ -190,7 +210,7 @@ const BukuSuratPage = () => {
             </tr>
           </thead>
           <tbody>
-            {displayedData.map((b) => (
+            {paginatedData.map((b) => (
               <tr
                 key={b.id}
                 className="border-b border-border hover:bg-muted/30"
@@ -217,6 +237,66 @@ const BukuSuratPage = () => {
             ))}
           </tbody>
         </table>
+
+        {/* Pagination Controls */}
+        <div className="p-4 border-t border-border bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="text-xs text-muted-foreground">
+            Menampilkan{" "}
+            <span className="font-medium">
+              {isShowAll ? 1 : startIndex + 1}
+            </span>{" "}
+            sampai{" "}
+            <span className="font-medium">
+              {isShowAll
+                ? totalItems
+                : Math.min(startIndex + itemsPerPage, totalItems)}
+            </span>{" "}
+            dari <span className="font-medium">{totalItems}</span> data
+          </div>
+
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-muted-foreground font-medium whitespace-nowrap">
+                Tampilkan:
+              </label>
+              <select
+                value={itemsPerPage}
+                onChange={(e) => {
+                  setItemsPerPage(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                className="h-8 rounded-md border border-input bg-background px-2 text-[11px] font-medium"
+              >
+                <option value={10}>10 Baris</option>
+                <option value={25}>25 Baris</option>
+                <option value={50}>50 Baris</option>
+                <option value={-1}>Semua</option>
+              </select>
+            </div>
+
+            {!isShowAll && totalPages > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="px-2 py-1 text-xs font-medium rounded border border-border bg-background hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Prev
+                </button>
+                <div className="px-3 text-xs font-bold text-navy">
+                  {currentPage} / {totalPages}
+                </div>
+                <button
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="px-2 py-1 text-xs font-medium rounded border border-border bg-background hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

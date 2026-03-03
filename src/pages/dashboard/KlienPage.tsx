@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Klien } from "@/lib/types";
 import { Plus, Edit, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import axios from "axios";
+import { apiClient as axios } from "@/lib/api";
 
 const KlienPage = () => {
   const [data, setData] = useState<Klien[]>([]);
@@ -17,7 +17,11 @@ const KlienPage = () => {
   });
   const { toast } = useToast();
 
-  const API_URL = "http://localhost:5000/api/klien";
+  const API_URL = "/api/klien";
+
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   // ✅ Tambahan: fetch data dari backend
   const fetchData = async () => {
@@ -109,6 +113,27 @@ const KlienPage = () => {
     setEditing(null);
     setShowForm(false);
   };
+
+  // Pagination Logic
+  const totalItems = filtered.length;
+  const isShowAll = itemsPerPage === -1;
+  const totalPages = isShowAll ? 1 : Math.ceil(totalItems / itemsPerPage);
+
+  const startIndex = isShowAll ? 0 : (currentPage - 1) * itemsPerPage;
+  const paginatedData = isShowAll
+    ? filtered
+    : filtered.slice(startIndex, startIndex + itemsPerPage);
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
+  };
+
+  // Reset to page 1 on filter change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filter]);
 
   return (
     <div className="space-y-6">
@@ -226,7 +251,7 @@ const KlienPage = () => {
             </tr>
           </thead>
           <tbody>
-            {filtered.map((k) => (
+            {paginatedData.map((k) => (
               <tr
                 key={k.id}
                 className="border-b border-border hover:bg-muted/30"
@@ -234,7 +259,7 @@ const KlienPage = () => {
                 <td className="p-4 font-medium text-foreground">{k.nama}</td>
                 <td className="p-4">
                   <span
-                    className={`px-2 py-1 rounded-full text-xs font-medium ${
+                    className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${
                       k.type === "BKD"
                         ? "bg-navy/10 text-navy"
                         : "bg-gold/20 text-gold"
@@ -263,6 +288,66 @@ const KlienPage = () => {
             ))}
           </tbody>
         </table>
+
+        {/* Pagination Controls */}
+        <div className="p-4 border-t border-border bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="text-xs text-muted-foreground">
+            Menampilkan{" "}
+            <span className="font-medium">
+              {isShowAll ? 1 : startIndex + 1}
+            </span>{" "}
+            sampai{" "}
+            <span className="font-medium">
+              {isShowAll
+                ? totalItems
+                : Math.min(startIndex + itemsPerPage, totalItems)}
+            </span>{" "}
+            dari <span className="font-medium">{totalItems}</span> data
+          </div>
+
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-muted-foreground font-medium whitespace-nowrap">
+                Tampilkan:
+              </label>
+              <select
+                value={itemsPerPage}
+                onChange={(e) => {
+                  setItemsPerPage(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                className="h-8 rounded-md border border-input bg-background px-2 text-[11px] font-medium"
+              >
+                <option value={10}>10 Baris</option>
+                <option value={25}>25 Baris</option>
+                <option value={50}>50 Baris</option>
+                <option value={-1}>Semua</option>
+              </select>
+            </div>
+
+            {!isShowAll && totalPages > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="px-2 py-1 text-xs font-medium rounded border border-border bg-background hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Prev
+                </button>
+                <div className="px-3 text-xs font-bold text-navy">
+                  {currentPage} / {totalPages}
+                </div>
+                <button
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="px-2 py-1 text-xs font-medium rounded border border-border bg-background hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

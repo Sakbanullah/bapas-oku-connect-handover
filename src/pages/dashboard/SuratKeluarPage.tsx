@@ -1,6 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Plus, Trash2, FileText, Edit, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+
+import { apiClient as axios } from "@/lib/api";
 
 interface BukuSurat {
   id: number;
@@ -28,17 +30,18 @@ interface SuratKeluar {
   fileUrl?: string;
 }
 
-const API_BUKU = "http://localhost:5000/api/bukusurat";
-const API_KODE = "http://localhost:5000/api/tipe-surat"; // alias route same as dump table
-const API_SURAT = "http://localhost:5000/api/surat-keluar";
+const API_BUKU = "/api/bukusurat";
+const API_KODE = "/api/tipe-surat";
+const API_SURAT = "/api/surat-keluar";
 
 const SuratKeluarPage = () => {
   const [data, setData] = useState<SuratKeluar[]>([]);
-  const [originalData, setOriginalData] = useState<SuratKeluar[]>([]);
   const [bukuList, setBukuList] = useState<BukuSurat[]>([]);
   const [kodeTipeList, setKodeTipeList] = useState<KodeTipe[]>([]);
+  const [bukuFilter, setBukuFilter] = useState<string>("all");
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<SuratKeluar | null>(null);
+  const [loadingNextNomor, setLoadingNextNomor] = useState(false);
   const [form, setForm] = useState({
     tanggal: "",
     bukuId: "",
@@ -50,21 +53,21 @@ const SuratKeluarPage = () => {
   });
   const { toast } = useToast();
 
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
   const fetchData = async () => {
     try {
       const [resBuku, resKode, resSurat] = await Promise.all([
-        fetch(API_BUKU),
-        fetch(API_KODE),
-        fetch(API_SURAT),
+        axios.get(API_BUKU),
+        axios.get(API_KODE),
+        axios.get(API_SURAT),
       ]);
-      const bukus = await resBuku.json();
-      const kodes = await resKode.json();
-      const surats = await resSurat.json();
 
-      setBukuList(bukus);
-      setKodeTipeList(kodes);
-      setData(surats);
-      setOriginalData(surats);
+      setBukuList(Array.isArray(resBuku.data) ? resBuku.data : []);
+      setKodeTipeList(Array.isArray(resKode.data) ? resKode.data : []);
+      setData(Array.isArray(resSurat.data) ? resSurat.data : []);
     } catch (error) {
       toast({
         title: "Error",
@@ -78,19 +81,37 @@ const SuratKeluarPage = () => {
     fetchData();
   }, []);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [bukuFilter]);
+
   const selectedBuku = bukuList.find((b) => b.id === Number(form.bukuId));
   const filteredKodeTipe = kodeTipeList.filter(
     (k) => k.buku_kode === selectedBuku?.kode,
   );
 
-  const autoSuggestNomor = () => {
-    if (!selectedBuku) return "";
-    const existing = data.filter((s) => s.bukuId === Number(form.bukuId));
-    const max = existing.reduce(
-      (m, s) => Math.max(m, parseInt(s.nomorUrut) || 0),
-      0,
-    );
-    return String(max + 1).padStart(4, "0");
+  const fetchNextNomorUrut = async (bukuIdParam?: string) => {
+    const selectedBukuId = bukuIdParam || form.bukuId;
+    if (!selectedBukuId) return;
+    try {
+      setLoadingNextNomor(true);
+      const res = await axios.get(`${API_SURAT}/next-number`, {
+        params: { bukuId: selectedBukuId },
+      });
+      const nextNomor = String(res.data?.nomorUrut || "").padStart(4, "0");
+      setForm((prev) => ({
+        ...prev,
+        nomorUrut: nextNomor || prev.nomorUrut,
+      }));
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Gagal generate nomor otomatis",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingNextNomor(false);
+    }
   };
 
   const generateNomorSurat = () => {
@@ -131,8 +152,7 @@ const SuratKeluarPage = () => {
 
     const nomor = generateNomorSurat();
     const formData = new FormData();
-    // Ensure date is sent as YYYY-MM-DD only without timezone conversion
-    const dateStr = form.tanggal ? form.tanggal.split('T')[0] : "";
+    const dateStr = form.tanggal ? form.tanggal.split("T")[0] : "";
     formData.append("tanggal", dateStr);
     formData.append("bukuId", form.bukuId);
     formData.append("kodeTipe", form.kodeTipe);
@@ -144,20 +164,14 @@ const SuratKeluarPage = () => {
 
     try {
       if (!editing) {
-        const res = await fetch(API_SURAT, {
-          method: "POST",
-          body: formData,
+        await axios.post(API_SURAT, formData, {
+          headers: { "Content-Type": "multipart/form-data" },
         });
-        const result = await res.json();
-        if (!res.ok) throw new Error(result.error || "Failed to create");
         toast({ title: "Berhasil", description: "Surat keluar ditambahkan" });
       } else {
-        const res = await fetch(`${API_SURAT}/${editing.id}`, {
-          method: "PUT",
-          body: formData,
+        await axios.put(`${API_SURAT}/${editing.id}`, formData, {
+          headers: { "Content-Type": "multipart/form-data" },
         });
-        const result = await res.json();
-        if (!res.ok) throw new Error(result.error || "Failed to update");
         toast({ title: "Berhasil", description: "Surat keluar diperbarui" });
       }
       resetForm();
@@ -174,7 +188,7 @@ const SuratKeluarPage = () => {
   const handleEdit = (s: SuratKeluar) => {
     setEditing(s);
     setForm({
-      tanggal: s.tanggal ? s.tanggal.split('T')[0] : "",
+      tanggal: s.tanggal ? s.tanggal.split("T")[0] : "",
       bukuId: String(s.bukuId),
       kodeTipe: s.kodeTipe,
       nomorUrut: s.nomorUrut,
@@ -187,7 +201,7 @@ const SuratKeluarPage = () => {
 
   const handleDelete = async (id: string) => {
     try {
-      await fetch(`${API_SURAT}/${id}`, { method: "DELETE" });
+      await axios.delete(`${API_SURAT}/${id}`);
       toast({ title: "Dihapus" });
       fetchData();
     } catch (error) {
@@ -199,21 +213,54 @@ const SuratKeluarPage = () => {
     }
   };
 
-  const handleFilterBuku = (bukuId: string) => {
-    if (bukuId === "all") {
-      setData(originalData);
-      return;
+  const downloadPDF = async (id: string, fileName: string) => {
+    try {
+      const response = await axios.get(`${API_SURAT}/download/${id}`, {
+        responseType: "blob",
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", fileName || "surat.pdf");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Gagal mendownload file",
+        variant: "destructive",
+      });
     }
-    const selected = bukuList.find((b) => String(b.id) === String(bukuId));
-    setData(
-      originalData.filter((s) => {
-        // support cases where surat.bukuId stored as id number or as buku.kode
-        if (s.bukuId == null) return false;
-        if (String(s.bukuId) === String(bukuId)) return true;
-        if (selected && (String(s.bukuId) === selected.kode || String(s.bukuId) === String(selected.kode))) return true;
-        return false;
-      }),
-    );
+  };
+
+  const filteredData = useMemo(() => {
+    if (bukuFilter === "all") return data;
+    const selected = bukuList.find((b) => String(b.id) === String(bukuFilter));
+    if (!selected) return data;
+    return data.filter((s) => {
+      if (s.bukuId == null) return false;
+      const suratBuku = String(s.bukuId).trim().toUpperCase();
+      const selectedId = String(selected.id).trim().toUpperCase();
+      const selectedKode = String(selected.kode).trim().toUpperCase();
+      return suratBuku === selectedId || suratBuku === selectedKode;
+    });
+  }, [bukuFilter, data, bukuList]);
+
+  // Pagination Logic
+  const totalItems = filteredData.length;
+  const isShowAll = itemsPerPage === -1;
+  const totalPages = isShowAll ? 1 : Math.ceil(totalItems / itemsPerPage);
+
+  const startIndex = isShowAll ? 0 : (currentPage - 1) * itemsPerPage;
+  const paginatedData = isShowAll
+    ? filteredData
+    : filteredData.slice(startIndex, startIndex + itemsPerPage);
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
   };
 
   return (
@@ -225,7 +272,6 @@ const SuratKeluarPage = () => {
         <button
           onClick={() => {
             resetForm();
-            setForm((f) => ({ ...f, nomorUrut: autoSuggestNomor() }));
             setShowForm(true);
           }}
           className="bg-navy text-white px-4 py-2 rounded-lg flex items-center gap-2"
@@ -238,8 +284,8 @@ const SuratKeluarPage = () => {
       <div className="w-56 mb-4">
         <label className="text-xs text-muted-foreground">Filter Buku</label>
         <select
-          defaultValue="all"
-          onChange={(e) => handleFilterBuku(e.target.value)}
+          value={bukuFilter}
+          onChange={(e) => setBukuFilter(e.target.value)}
           className="w-full h-10 rounded-md border px-3 text-sm"
         >
           <option value="all">Semua Buku</option>
@@ -272,14 +318,15 @@ const SuratKeluarPage = () => {
               </label>
               <select
                 value={form.bukuId}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const selectedId = e.target.value;
                   setForm({
                     ...form,
-                    bukuId: e.target.value,
+                    bukuId: selectedId,
                     kodeTipe: "",
                     nomorUrut: "",
-                  })
-                }
+                  });
+                }}
                 className="w-full h-10 rounded-md border px-3 text-sm"
               >
                 <option value="">Pilih Buku</option>
@@ -310,18 +357,28 @@ const SuratKeluarPage = () => {
               <label className="text-xs text-muted-foreground">
                 Nomor Urut
               </label>
-              <input
-                value={form.nomorUrut}
-                onChange={(e) =>
-                  setForm({ ...form, nomorUrut: e.target.value })
-                }
-                className="w-full h-10 rounded-md border px-3 text-sm"
-                placeholder="Auto: klik buku dulu"
-              />
+              <div className="relative">
+                <input
+                  value={form.nomorUrut}
+                  onChange={(e) =>
+                    setForm({ ...form, nomorUrut: e.target.value })
+                  }
+                  className="w-full h-10 rounded-md border px-3 pr-16 text-sm"
+                  placeholder="Klik Auto atau isi manual"
+                />
+                <button
+                  type="button"
+                  onClick={() => fetchNextNomorUrut()}
+                  disabled={!form.bukuId || loadingNextNomor}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 h-8 px-3 rounded-md bg-navy text-white text-xs disabled:opacity-50"
+                >
+                  {loadingNextNomor ? "..." : "Auto"}
+                </button>
+              </div>
             </div>
             <div>
               <label className="text-xs text-muted-foreground">
-                Upload PDF
+                Upload PDF (Opsional)
               </label>
               <input
                 accept="application/pdf"
@@ -403,7 +460,7 @@ const SuratKeluarPage = () => {
             </tr>
           </thead>
           <tbody>
-            {data.map((s) => (
+            {paginatedData.map((s) => (
               <tr
                 key={s.id}
                 className="border-b border-border hover:bg-muted/30"
@@ -412,22 +469,32 @@ const SuratKeluarPage = () => {
                   {s.nomorSurat}
                 </td>
                 <td className="p-4 text-muted-foreground">
-                  {s.tanggal ? s.tanggal.split('T')[0] : '-'}
+                  {s.tanggal ? s.tanggal.split("T")[0] : "-"}
                 </td>
                 <td className="p-4 text-muted-foreground">{s.alamatTujuan}</td>
                 <td className="p-4 text-muted-foreground">{s.perihal}</td>
-                <td className="p-4 text-muted-foreground">
-                  {s.fileUrl ? (
-                    <a
-                      href={`${API_SURAT}/download/${s.id}`}
-                      download={s.fileName}
-                      target="_blank"
-                      rel="noreferrer"
+                <td className="p-4 text-muted-foreground text-center">
+                  {s.fileName ||
+                  (s as any).file_name ||
+                  (s as any).file_path ? (
+                    <button
+                      onClick={() =>
+                        downloadPDF(
+                          s.id,
+                          s.fileName || (s as any).file_name || "surat.pdf",
+                        )
+                      }
+                      className="text-navy hover:text-navy-light transition-colors inline-flex items-center justify-center p-2 rounded-full hover:bg-navy/5"
+                      title={
+                        s.fileName || (s as any).file_name || "Download PDF"
+                      }
                     >
-                      <Download size={16} />
-                    </a>
+                      <Download size={18} />
+                    </button>
                   ) : (
-                    <span className="text-xs text-muted-foreground">-</span>
+                    <span className="text-xs text-muted-foreground/40 italic">
+                      Tidak ada file
+                    </span>
                   )}
                 </td>
                 <td className="p-4 text-right">
@@ -448,6 +515,66 @@ const SuratKeluarPage = () => {
             ))}
           </tbody>
         </table>
+
+        {/* Pagination Controls */}
+        <div className="p-4 border-t border-border bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="text-xs text-muted-foreground">
+            Menampilkan{" "}
+            <span className="font-medium">
+              {isShowAll ? 1 : startIndex + 1}
+            </span>{" "}
+            sampai{" "}
+            <span className="font-medium">
+              {isShowAll
+                ? totalItems
+                : Math.min(startIndex + itemsPerPage, totalItems)}
+            </span>{" "}
+            dari <span className="font-medium">{totalItems}</span> data
+          </div>
+
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-muted-foreground font-medium whitespace-nowrap">
+                Tampilkan:
+              </label>
+              <select
+                value={itemsPerPage}
+                onChange={(e) => {
+                  setItemsPerPage(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                className="h-8 rounded-md border border-input bg-background px-2 text-[11px] font-medium"
+              >
+                <option value={10}>10 Baris</option>
+                <option value={25}>25 Baris</option>
+                <option value={50}>50 Baris</option>
+                <option value={-1}>Semua</option>
+              </select>
+            </div>
+
+            {!isShowAll && totalPages > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="px-2 py-1 text-xs font-medium rounded border border-border bg-background hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Prev
+                </button>
+                <div className="px-3 text-xs font-bold text-navy">
+                  {currentPage} / {totalPages}
+                </div>
+                <button
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="px-2 py-1 text-xs font-medium rounded border border-border bg-background hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

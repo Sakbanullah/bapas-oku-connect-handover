@@ -31,7 +31,6 @@ router.post("/", async (req, res) => {
   try {
     const { buku_kode, kode, nama } = req.body;
 
-    // ensure buku_kode is provided as string; it corresponds to buku_surat.kode
     if (!buku_kode || !kode || !nama) {
       return res.status(400).json({ message: "Semua field wajib diisi" });
     }

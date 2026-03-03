@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { SuratMasuk } from "@/lib/types";
 import { Plus, Edit, Trash2, MailOpen, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { apiClient as axios } from "@/lib/api";
+import axios from "axios";
 
 const SuratMasukPage = () => {
   const [data, setData] = useState<
@@ -21,11 +21,7 @@ const SuratMasukPage = () => {
   });
 
   const { toast } = useToast();
-  const API_URL = "/api/surat-masuk";
-
-  // Pagination states
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const API_URL = "http://localhost:5000/api/surat-masuk";
 
   // ==================== LOAD DATA ====================
   const fetchData = async () => {
@@ -78,22 +74,39 @@ const SuratMasukPage = () => {
     }
 
     try {
-      const dateStr = form.tanggal ? form.tanggal.split("T")[0] : "";
-      const formData = new FormData();
-      formData.append("tanggal", dateStr);
-      formData.append("nomorSurat", form.nomorSurat);
-      formData.append("suratDari", form.suratDari);
-      formData.append("perihal", form.perihal);
-      if (form.file) formData.append("file", form.file);
-
       if (editing) {
         // UPDATE
+        const dateStr = form.tanggal ? form.tanggal.split('T')[0] : "";
+        const formData = new FormData();
+        formData.append("tanggal", dateStr);
+        formData.append("nomorSurat", form.nomorSurat);
+        formData.append("suratDari", form.suratDari);
+        formData.append("perihal", form.perihal);
+        if (form.file) formData.append("file", form.file);
+
         await axios.put(`${API_URL}/${editing.id}`, formData, {
           headers: { "Content-Type": "multipart/form-data" },
         });
         toast({ title: "Berhasil", description: "Surat masuk diperbarui" });
       } else {
         // CREATE
+        if (!form.file) {
+          toast({
+            title: "Error",
+            description: "File PDF wajib diunggah",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        const dateStr = form.tanggal ? form.tanggal.split('T')[0] : "";
+        const formData = new FormData();
+        formData.append("tanggal", dateStr);
+        formData.append("nomorSurat", form.nomorSurat);
+        formData.append("suratDari", form.suratDari);
+        formData.append("perihal", form.perihal);
+        formData.append("file", form.file);
+
         await axios.post(API_URL, formData, {
           headers: { "Content-Type": "multipart/form-data" },
         });
@@ -117,7 +130,7 @@ const SuratMasukPage = () => {
   ) => {
     setEditing(s);
     setForm({
-      tanggal: s.tanggal ? s.tanggal.split("T")[0] : "",
+      tanggal: s.tanggal ? s.tanggal.split('T')[0] : "",
       nomorSurat: s.nomorSurat,
       suratDari: s.suratDari,
       perihal: s.perihal,
@@ -140,43 +153,6 @@ const SuratMasukPage = () => {
         description: err.message,
         variant: "destructive",
       });
-    }
-  };
-
-  const downloadPDF = async (id: string | number, fileName: string) => {
-    try {
-      const response = await axios.get(`${API_URL}/download/${id}`, {
-        responseType: "blob",
-      });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement("a");
-      link.href = url;
-      link.setAttribute("download", fileName || "surat.pdf");
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-    } catch (error: any) {
-      toast({
-        title: "Error",
-        description: "Gagal mendownload file: " + error.message,
-        variant: "destructive",
-      });
-    }
-  };
-
-  // Pagination Logic
-  const totalItems = data.length;
-  const isShowAll = itemsPerPage === -1;
-  const totalPages = isShowAll ? 1 : Math.ceil(totalItems / itemsPerPage);
-
-  const startIndex = isShowAll ? 0 : (currentPage - 1) * itemsPerPage;
-  const paginatedData = isShowAll
-    ? data
-    : data.slice(startIndex, startIndex + itemsPerPage);
-
-  const handlePageChange = (newPage: number) => {
-    if (newPage >= 1 && newPage <= totalPages) {
-      setCurrentPage(newPage);
     }
   };
 
@@ -240,7 +216,7 @@ const SuratMasukPage = () => {
             </div>
             <div>
               <label className="text-xs text-muted-foreground">
-                Upload PDF (Opsional)
+                Upload PDF
               </label>
               <input
                 accept="application/pdf"
@@ -310,7 +286,7 @@ const SuratMasukPage = () => {
             </tr>
           </thead>
           <tbody>
-            {paginatedData.map((s) => (
+            {data.map((s) => (
               <tr
                 key={s.id}
                 className="border-b border-border hover:bg-muted/30"
@@ -323,14 +299,16 @@ const SuratMasukPage = () => {
                 <td className="p-4 text-muted-foreground">{s.perihal}</td>
                 <td className="p-4 text-muted-foreground">
                   {s.fileUrl ? (
-                    <button
-                      onClick={() =>
-                        downloadPDF(s.id, s.fileName || "surat.pdf")
-                      }
-                      className="inline-flex items-center text-navy hover:opacity-70 transition-opacity"
+                    <a
+                      href={s.fileUrl}
+                      download={s.fileName}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={s.fileName}
+                      className="inline-flex items-center text-navy"
                     >
                       <Download size={16} />
-                    </button>
+                    </a>
                   ) : (
                     <span className="text-xs text-muted-foreground">-</span>
                   )}
@@ -353,66 +331,6 @@ const SuratMasukPage = () => {
             ))}
           </tbody>
         </table>
-
-        {/* Pagination Controls */}
-        <div className="p-4 border-t border-border bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="text-xs text-muted-foreground">
-            Menampilkan{" "}
-            <span className="font-medium">
-              {isShowAll ? 1 : startIndex + 1}
-            </span>{" "}
-            sampai{" "}
-            <span className="font-medium">
-              {isShowAll
-                ? totalItems
-                : Math.min(startIndex + itemsPerPage, totalItems)}
-            </span>{" "}
-            dari <span className="font-medium">{totalItems}</span> data
-          </div>
-
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <label className="text-xs text-muted-foreground font-medium whitespace-nowrap">
-                Tampilkan:
-              </label>
-              <select
-                value={itemsPerPage}
-                onChange={(e) => {
-                  setItemsPerPage(Number(e.target.value));
-                  setCurrentPage(1);
-                }}
-                className="h-8 rounded-md border border-input bg-background px-2 text-[11px] font-medium"
-              >
-                <option value={10}>10 Baris</option>
-                <option value={25}>25 Baris</option>
-                <option value={50}>50 Baris</option>
-                <option value={-1}>Semua</option>
-              </select>
-            </div>
-
-            {!isShowAll && totalPages > 1 && (
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => handlePageChange(currentPage - 1)}
-                  disabled={currentPage === 1}
-                  className="px-2 py-1 text-xs font-medium rounded border border-border bg-background hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  Prev
-                </button>
-                <div className="px-3 text-xs font-bold text-navy">
-                  {currentPage} / {totalPages}
-                </div>
-                <button
-                  onClick={() => handlePageChange(currentPage + 1)}
-                  disabled={currentPage === totalPages}
-                  className="px-2 py-1 text-xs font-medium rounded border border-border bg-background hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  Next
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
       </div>
     </div>
   );

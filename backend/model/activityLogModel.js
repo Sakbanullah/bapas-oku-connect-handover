@@ -1,24 +1,33 @@
 const db = require("../db");
-const dbPromise = db.promise();
 
 const ActivityLog = {
-  getAll: async () => {
-    const [rows] = await dbPromise.query(
-      `SELECT id, user_name AS user, action, module, description, created_at AS createdAt
-       FROM activity_logs
-       ORDER BY id DESC`,
-    );
-    return rows;
+  getAll: (callback) => {
+    db.query("SELECT * FROM activity_logs ORDER BY createdAt DESC", callback);
   },
 
-  create: async (data) => {
-    const { user, action, module, description } = data;
-    const [result] = await dbPromise.query(
-      `INSERT INTO activity_logs (user_name, action, module, description, created_at)
-       VALUES (?, ?, ?, ?, NOW())`,
-      [user, action, module, description],
+  getById: (id, callback) => {
+    db.query("SELECT * FROM activity_logs WHERE id = ?", [id], callback);
+  },
+
+  getByUser: (user, callback) => {
+    db.query("SELECT * FROM activity_logs WHERE user = ? ORDER BY createdAt DESC", [user], callback);
+  },
+
+  getByModule: (module, callback) => {
+    db.query("SELECT * FROM activity_logs WHERE module = ? ORDER BY createdAt DESC", [module], callback);
+  },
+
+  create: (data, callback) => {
+    const { user, action, module, description, createdAt } = data;
+    db.query(
+      "INSERT INTO activity_logs (user, action, module, description, createdAt) VALUES (?, ?, ?, ?, ?)",
+      [user, action, module, description, createdAt],
+      callback
     );
-    return result.insertId;
+  },
+
+  delete: (id, callback) => {
+    db.query("DELETE FROM activity_logs WHERE id=?", [id], callback);
   },
 };
 

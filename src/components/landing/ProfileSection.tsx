@@ -6,41 +6,24 @@ const ProfileSection = () => (
       <h2 className="text-3xl font-bold text-center text-foreground mb-12">Profil Instansi</h2>
 
       <div className="grid md:grid-cols-2 gap-12 items-start mb-16">
-        <div className="rounded-xl overflow-hidden shadow-lg bg-navy/5 aspect-[4/3]">
-          <img
-            src="/img/profil.png"
-            alt="Profil Bapas Kelas II OKU Induk"
-            className="w-full h-full object-cover"
-            loading="lazy"
-          />
+        <div className="rounded-xl overflow-hidden shadow-lg bg-navy/5 aspect-[4/3] flex items-center justify-center">
+          <div className="text-center p-8">
+            <div className="w-32 h-32 mx-auto rounded-full bg-navy/10 flex items-center justify-center mb-4">
+              <span className="text-5xl font-bold text-navy">B</span>
+            </div>
+            <p className="text-muted-foreground text-sm">Gedung Bapas Kelas II OKU Induk</p>
+          </div>
         </div>
 
         <div className="space-y-6">
           <div>
             <h3 className="text-xl font-bold text-foreground mb-2">Tentang Kami</h3>
-            <div className="space-y-4 text-muted-foreground leading-relaxed text-justify">
-              <p>
-                Balai Pemasyarakatan (Bapas) berperan penting dalam sistem
-                peradilan dan pemasyarakatan di Indonesia. Sebagai lembaga
-                yang melaksanakan pembimbingan dan pengawasan terhadap klien
-                pemasyarakatan, Bapas tidak hanya berfokus pada aspek
-                penegakan hukum, tetapi juga pada rehabilitasi dan reintegrasi
-                sosial.
-              </p>
-              <p>
-                Dengan pendekatan berbasis pemulihan dan pemberdayaan, Bapas
-                berupaya menekan angka residivisme sekaligus membantu klien
-                kembali ke masyarakat sebagai pribadi yang lebih baik, mandiri,
-                dan produktif.
-              </p>
-              <p>
-                Melalui program pembimbingan, pendampingan sosial, pelatihan
-                keterampilan, serta pendekatan yang humanis, Bapas terus
-                meningkatkan kualitas layanan pembinaan demi terwujudnya proses
-                reintegrasi yang efektif dan masyarakat yang lebih aman serta
-                sejahtera.
-              </p>
-            </div>
+            <p className="text-muted-foreground leading-relaxed">
+              Balai Pemasyarakatan (Bapas) Kelas II OKU Induk merupakan unit pelaksana teknis di bidang pembimbingan kemasyarakatan 
+              yang berada di bawah dan bertanggung jawab kepada Kepala Kantor Wilayah Kementerian Hukum dan HAM Sumatera Selatan. 
+              Bapas berperan penting dalam proses peradilan pidana melalui pembuatan penelitian kemasyarakatan (Litmas) dan 
+              pembimbingan terhadap klien pemasyarakatan.
+            </p>
           </div>
         </div>
       </div>

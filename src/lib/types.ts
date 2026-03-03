@@ -13,11 +13,9 @@ export interface Berita {
   id: string;
   judul: string;
   isi: string;
-  gambar?: string;
+  gambar: string;
   tanggal: string;
-  createdBy?: string;
-  likeCount?: number;
-  shareCount?: number;
+  createdBy: string;
 }
 
 export interface Pegawai {
@@ -25,10 +23,7 @@ export interface Pegawai {
   nama: string;
   jabatan: string;
   foto?: string;
-  kategori:
-    | "Pejabat Struktural"
-    | "Fungsional Umum"
-    | "Pembimbing Kemasyarakatan";
+  kategori: "kepala" | "pejabat" | "pk" | "kepegawaian" | "bkd" | "bka";
   // these fields are added by frontend when working with uploaded ZIP
   zipFileName?: string;
   zipFileUrl?: string;

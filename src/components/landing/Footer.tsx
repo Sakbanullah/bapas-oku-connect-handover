@@ -13,27 +13,20 @@ const Footer = () => (
         <div>
           <h3 className="font-bold text-lg mb-4 text-gold">Kontak</h3>
           <div className="space-y-3 text-sm text-primary-foreground/70">
-            <p className="flex items-start gap-2"><MapPin size={16} className="shrink-0 mt-0.5 text-gold" /> Jl. Hijrah, Kemelak Bindung Langit, Kec. Baturaja Timur, Kabupaten Ogan Komering Ulu, Sumatera Selatan 32111</p>
-            <p className="flex items-center gap-2"><Phone size={16} className="text-gold" /> +62 812-3456-7890</p>
-            <p className="flex items-center gap-2"><Mail size={16} className="text-gold" /> Bapasoku@gmail.com</p>
+            <p className="flex items-start gap-2"><MapPin size={16} className="shrink-0 mt-0.5 text-gold" /> Jl. Dr. Moh. Hatta No. 1, Baturaja, OKU, Sumatera Selatan 32112</p>
+            <p className="flex items-center gap-2"><Phone size={16} className="text-gold" /> (0735) 320123</p>
+            <p className="flex items-center gap-2"><Mail size={16} className="text-gold" /> bapas.oku@kemenkumham.go.id</p>
           </div>
         </div>
         <div>
           <h3 className="font-bold text-lg mb-4 text-gold">Media Sosial</h3>
           <div className="flex gap-4">
             {[
-              { icon: <Facebook size={20} />, label: "Facebook", href: "https://www.facebook.com/Bapasoku/" },
-              { icon: <Instagram size={20} />, label: "Instagram", href: "https://www.instagram.com/bapas_oku/?hl=id" },
-              { icon: <Youtube size={20} />, label: "YouTube", href: "https://www.youtube.com/@bapasokuinduk3223" },
+              { icon: <Facebook size={20} />, label: "Facebook" },
+              { icon: <Instagram size={20} />, label: "Instagram" },
+              { icon: <Youtube size={20} />, label: "YouTube" },
             ].map((s, i) => (
-              <a
-                key={i}
-                href={s.href}
-                target="_blank"
-                rel="noreferrer"
-                className="w-10 h-10 rounded-full bg-navy-light/50 flex items-center justify-center text-primary-foreground/70 hover:bg-gold hover:text-navy-dark transition-colors"
-                title={s.label}
-              >
+              <a key={i} href="#" className="w-10 h-10 rounded-full bg-navy-light/50 flex items-center justify-center text-primary-foreground/70 hover:bg-gold hover:text-navy-dark transition-colors" title={s.label}>
                 {s.icon}
               </a>
             ))}
@@ -41,11 +34,10 @@ const Footer = () => (
         </div>
       </div>
       <div className="border-t border-navy-light/30 pt-6 text-center text-xs text-primary-foreground/50">
-        (c) 2026 Bapas Kelas II OKU Induk. kementerian imigrasi dan pemasyarakatan
+        © 2026 Bapas Kelas II OKU Induk. Kementerian Hukum dan HAM RI.
       </div>
     </div>
   </footer>
 );
 
 export default Footer;
-

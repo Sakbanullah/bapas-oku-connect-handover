@@ -2,15 +2,7 @@ const db = require("../db");
 const dbPromise = db.promise();
 
 const Pegawai = {
-  getAll: async (kategori) => {
-    if (kategori) {
-      const [rows] = await dbPromise.query(
-        "SELECT * FROM pegawai WHERE LOWER(kategori) = LOWER(?) ORDER BY id DESC",
-        [kategori],
-      );
-      return rows;
-    }
-
+  getAll: async () => {
     const [rows] = await dbPromise.query("SELECT * FROM pegawai ORDER BY id DESC");
     return rows;
   },

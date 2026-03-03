@@ -18,12 +18,6 @@ const BeritaPage = () => {
   });
   const { toast } = useToast();
 
-  // Pagination states
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
-
-  const API_URL = "/api/berita";
-
   const toDateOnly = (value: string) => {
     if (!value) return "";
     const parsed = new Date(value);

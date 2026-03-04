@@ -13,7 +13,7 @@ const StrukturOrganisasiPage = () => {
           <section className="space-y-4">
             <div className="bg-card border border-border rounded-xl shadow-sm p-3">
               <img
-                src="/img/StrukturOrganisasi/Struktur organisasi Bapas PK_pages-to-jpg-0001.jpg"
+                src="/img/StrukturOrganisasi/Struktur organisasi Bapas PK_pages-to-jpg-0001.jpeg"
                 alt="Struktur Organisasi Bapas PK"
                 className="w-full rounded-lg"
               />

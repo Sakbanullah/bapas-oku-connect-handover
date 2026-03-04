@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { Calendar, Share2, ThumbsUp, UserRound } from "lucide-react";
+import { Calendar, Eye, Share2, ThumbsUp, UserRound } from "lucide-react";
 import { Berita } from "@/lib/types";
 import { beritaToSlug } from "@/lib/berita-utils";
 import Navbar from "@/components/landing/Navbar";
@@ -73,16 +73,15 @@ const BeritaDetail = () => {
       (b) => b.id === slugOrId || beritaToSlug(b.judul) === slugOrId,
     );
   }, [allBerita, slugOrId]);
+  const beritaId = berita?.id;
   
-  // Increment view count once per user (per-browser) for this article
+  // Increment view count each time detail page is opened
   useEffect(() => {
-    if (!berita) return;
-    const viewKey = `berita_viewed_${berita.id}`;
-    if (localStorage.getItem(viewKey) === "1") return;
+    if (!beritaId) return;
 
     (async () => {
       try {
-        const res = await fetch(`/api/berita/${berita.id}/view`, {
+        const res = await fetch(`/api/berita/${beritaId}/view`, {
           method: "POST",
         });
         if (!res.ok) return;
@@ -90,15 +89,14 @@ const BeritaDetail = () => {
         const newCount = Number(json.viewCount || 0);
         setAllBerita((prev) =>
           prev.map((item) =>
-            item.id === berita.id ? { ...item, viewCount: newCount } : item,
+            item.id === beritaId ? { ...item, viewCount: newCount } : item,
           ),
         );
-        localStorage.setItem(viewKey, "1");
       } catch (err) {
         // ignore view increment errors
       }
     })();
-  }, [berita]);
+  }, [beritaId]);
   const others = useMemo(
     () => allBerita.filter((b) => b.id !== berita?.id).slice(0, 3),
     [allBerita, berita?.id],
@@ -226,6 +224,10 @@ const BeritaDetail = () => {
                     year: "numeric",
                   })}
                 </span>
+                <span className="inline-flex items-center gap-2">
+                  <Eye size={15} />
+                  {berita.viewCount || 0} dilihat
+                </span>
               </div>
 
               {berita.gambar ? (
@@ -269,7 +271,7 @@ const BeritaDetail = () => {
               </div>
             </article>
 
-            <aside className="lg:sticky lg:top-24 h-fit">
+            <aside className="h-fit">
               <h3 className="font-bold text-foreground mb-4">Berita Lainnya</h3>
               <div className="space-y-4">
                 {others.map((b) => (

@@ -45,7 +45,8 @@ const protectModification = (req, res, next) => {
     const isPublicAction =
       req.path.includes("/like") ||
       req.path.includes("/unlike") ||
-      req.path.includes("/share");
+      req.path.includes("/share") ||
+      req.path.includes("/view");
     if (!isPublicAction) {
       return authMiddleware(req, res, next);
     }

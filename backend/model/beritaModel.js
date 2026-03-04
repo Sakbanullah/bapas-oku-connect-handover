@@ -1,10 +1,42 @@
 const db = require("../db");
 const dbPromise = db.promise();
 
+const isMissingViewCountColumn = (err) =>
+  err?.code === "ER_BAD_FIELD_ERROR" &&
+  String(err?.sqlMessage || "").includes("view_count");
+
+let ensureViewCountColumnPromise = null;
+const ensureViewCountColumn = async () => {
+  if (!ensureViewCountColumnPromise) {
+    ensureViewCountColumnPromise = dbPromise
+      .query(
+        "ALTER TABLE berita ADD COLUMN view_count INT NOT NULL DEFAULT 0 AFTER share_count",
+      )
+      .catch((err) => {
+        // Another process may have created the column first.
+        if (err?.code !== "ER_DUP_FIELDNAME") throw err;
+      });
+  }
+  await ensureViewCountColumnPromise;
+};
+
+const withViewCountFallback = async (queryWithView, queryWithoutView) => {
+  try {
+    const [rows] = await dbPromise.query(queryWithView.sql, queryWithView.params || []);
+    return rows;
+  } catch (err) {
+    if (!isMissingViewCountColumn(err)) throw err;
+    await ensureViewCountColumn();
+    const [rows] = await dbPromise.query(queryWithView.sql, queryWithView.params || []);
+    return rows;
+  }
+};
+
 const Berita = {
   getAll: async () => {
-    const [rows] = await dbPromise.query(
-      `SELECT
+    const rows = await withViewCountFallback(
+      {
+        sql: `SELECT
         id,
         judul,
         isi,
@@ -16,13 +48,28 @@ const Berita = {
         created_at
       FROM berita
       ORDER BY tanggal DESC, id DESC`,
+      },
+      {
+        sql: `SELECT
+        id,
+        judul,
+        isi,
+        tanggal,
+        gambar,
+        COALESCE(like_count, 0) AS likeCount,
+        COALESCE(share_count, 0) AS shareCount,
+        created_at
+      FROM berita
+      ORDER BY tanggal DESC, id DESC`,
+      },
     );
     return rows;
   },
 
   getById: async (id) => {
-    const [rows] = await dbPromise.query(
-      `SELECT
+    const rows = await withViewCountFallback(
+      {
+        sql: `SELECT
         id,
         judul,
         isi,
@@ -34,7 +81,22 @@ const Berita = {
         created_at
       FROM berita
       WHERE id = ? LIMIT 1`,
-      [id],
+        params: [id],
+      },
+      {
+        sql: `SELECT
+        id,
+        judul,
+        isi,
+        tanggal,
+        gambar,
+        COALESCE(like_count, 0) AS likeCount,
+        COALESCE(share_count, 0) AS shareCount,
+        created_at
+      FROM berita
+      WHERE id = ? LIMIT 1`,
+        params: [id],
+      },
     );
     return rows[0];
   },
@@ -102,10 +164,19 @@ const Berita = {
   },
 
   incrementView: async (id) => {
-    await dbPromise.query(
-      "UPDATE berita SET view_count = COALESCE(view_count, 0) + 1 WHERE id = ?",
-      [id],
-    );
+    try {
+      await dbPromise.query(
+        "UPDATE berita SET view_count = COALESCE(view_count, 0) + 1 WHERE id = ?",
+        [id],
+      );
+    } catch (err) {
+      if (!isMissingViewCountColumn(err)) throw err;
+      await ensureViewCountColumn();
+      await dbPromise.query(
+        "UPDATE berita SET view_count = COALESCE(view_count, 0) + 1 WHERE id = ?",
+        [id],
+      );
+    }
   },
 };
 

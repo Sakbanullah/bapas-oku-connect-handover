@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
 import Navbar from "@/components/landing/Navbar";
 import Hero from "@/components/landing/Hero";
-import StatsSection from "@/components/landing/StatsSection";
-import ProfileSection from "@/components/landing/ProfileSection";
 import ServicesSection from "@/components/landing/ServicesSection";
 import NewsSection from "@/components/landing/NewsSection";
+import ProfileSection from "@/components/landing/ProfileSection";
+import StatsSection from "@/components/landing/StatsSection";
 import Footer from "@/components/landing/Footer";
 
 const Index = () => {
@@ -27,10 +27,10 @@ const Index = () => {
     <div className="min-h-screen">
       <Navbar />
       <Hero />
-      <StatsSection />
-      <ProfileSection />
       <ServicesSection />
       <NewsSection />
+      <ProfileSection />
+      <StatsSection />
       <Footer />
 
       {showToTop && (

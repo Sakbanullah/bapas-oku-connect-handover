@@ -51,7 +51,7 @@ const ProfileSection = () => (
           <h3 className="text-xl font-bold text-foreground mb-4 flex items-center gap-2">
             <CheckCircle className="text-gold" size={24} /> Tugas
           </h3>
-          <p className="text-muted-foreground leading-relaxed">
+          <p className="text-muted-foreground leading-relaxed text-justify">
             Melaksanakan pembimbingan kemasyarakatan dan pengentasan anak sesuai dengan peraturan perundang-undangan yang berlaku.
           </p>
         </div>
@@ -69,7 +69,7 @@ const ProfileSection = () => (
             ].map((item, i) => (
               <li key={i} className="flex items-start gap-3">
                 <span className="w-6 h-6 rounded-full bg-gold/20 text-gold flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">{i + 1}</span>
-                <span className="text-muted-foreground text-sm leading-relaxed">{item}</span>
+                <span className="text-muted-foreground text-sm leading-relaxed text-justify">{item}</span>
               </li>
             ))}
           </ul>
@@ -81,7 +81,7 @@ const ProfileSection = () => (
         <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
           <MapPin className="text-gold" size={24} /> Wilayah Kerja
         </h3>
-        <p className="text-primary-foreground/80 leading-relaxed">
+        <p className="text-primary-foreground/80 leading-relaxed text-justify">
           Wilayah kerja Bapas Kelas II OKU Induk meliputi Kabupaten Ogan Komering Ulu (OKU), Kabupaten OKU Timur, dan Kabupaten OKU Selatan 
           yang berada di Provinsi Sumatera Selatan. Kantor berlokasi di Kota Baturaja sebagai ibu kota Kabupaten OKU.
         </p>

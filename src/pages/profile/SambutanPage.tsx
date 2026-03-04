@@ -11,6 +11,10 @@ const SambutanPage = () => {
       <main className="py-10">
         <div className="container mx-auto px-4 max-w-7xl">
           <section className="rounded-xl bg-muted/40 p-5 md:p-8 lg:p-10">
+            <h2 className="text-4xl md:text-6xl font-bold text-foreground mb-8 leading-tight">
+              Sambutan Kepala BAPAS Kelas II OKU Induk
+            </h2>
+
             <div className="grid lg:grid-cols-[330px_1fr] gap-8 items-start">
               <div>
                 <img
@@ -32,9 +36,12 @@ const SambutanPage = () => {
                 </p>
 
                 <p>
-                  <strong>Selamat datang di website BAPAS Kelas II OKU Induk.</strong>
-                  Website ini kami hadirkan sebagai media informasi dan komunikasi
-                  publik yang terbuka, cepat, dan mudah diakses oleh masyarakat.
+                  <strong>
+                    Selamat datang di website BAPAS Kelas II OKU Induk.
+                  </strong>
+                  Website ini kami hadirkan sebagai media informasi dan
+                  komunikasi publik yang terbuka, cepat, dan mudah diakses oleh
+                  masyarakat.
                 </p>
 
                 <p>
@@ -47,9 +54,9 @@ const SambutanPage = () => {
 
                 <p>
                   Melalui website ini, kami berharap seluruh informasi terkait
-                  program, kegiatan, dan pelayanan BAPAS Kelas II OKU Induk dapat
-                  tersampaikan dengan baik serta memberi manfaat nyata bagi
-                  masyarakat.
+                  program, kegiatan, dan pelayanan BAPAS Kelas II OKU Induk
+                  dapat tersampaikan dengan baik serta memberi manfaat nyata
+                  bagi masyarakat.
                 </p>
               </div>
             </div>
@@ -59,8 +66,6 @@ const SambutanPage = () => {
                 Berdasarkan tugas dan fungsi Balai Pemasyarakatan, kami terus
                 berupaya memberikan pelayanan pembimbingan kemasyarakatan yang
                 akuntabel, cepat, dan berorientasi pada kebutuhan masyarakat.
-              </p>
-              <p>
                 Melalui website ini, kami juga menyediakan informasi kegiatan,
                 program pembinaan, serta layanan publik agar mudah diakses oleh
                 seluruh lapisan masyarakat.

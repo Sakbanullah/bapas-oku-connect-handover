@@ -30,7 +30,7 @@ const SambutanPage = () => {
                 </p>
               </div>
 
-              <div className="text-base md:text-lg leading-7 md:leading-8 text-foreground/95 space-y-4">
+              <div className="text-base md:text-lg leading-7 md:leading-8 text-foreground/95 space-y-4 text-justify">
                 <p className="italic text-muted-foreground">
                   Assalamu'alaikum Warahmatullahi Wabarakatuh,
                 </p>
@@ -61,7 +61,7 @@ const SambutanPage = () => {
               </div>
             </div>
 
-            <div className="mt-7 border-t border-border pt-5 text-base md:text-lg leading-7 md:leading-8 text-foreground/95 space-y-4">
+            <div className="mt-7 border-t border-border pt-5 text-base md:text-lg leading-7 md:leading-8 text-foreground/95 space-y-4 text-justify">
               <p>
                 Berdasarkan tugas dan fungsi Balai Pemasyarakatan, kami terus
                 berupaya memberikan pelayanan pembimbingan kemasyarakatan yang

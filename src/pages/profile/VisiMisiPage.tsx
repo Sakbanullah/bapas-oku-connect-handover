@@ -13,7 +13,7 @@ const VisiMisiPage = () => {
           <section className="bg-card border border-border rounded-xl shadow-sm p-5 md:p-7 space-y-4">
             <div>
               <h2 className="text-xl md:text-2xl font-semibold text-foreground mb-1.5">Visi</h2>
-              <p className="text-muted-foreground leading-7">
+              <p className="text-muted-foreground leading-7 text-justify">
                 Terwujudnya pelayanan pemasyarakatan yang profesional,
                 akuntabel, dan berorientasi pada pembinaan serta reintegrasi
                 sosial.
@@ -22,7 +22,7 @@ const VisiMisiPage = () => {
 
             <div>
               <h2 className="text-xl md:text-2xl font-semibold text-foreground mb-1.5">Misi</h2>
-              <ul className="list-disc pl-5 text-muted-foreground leading-7 space-y-0.5">
+              <ul className="list-disc pl-5 text-muted-foreground leading-7 space-y-0.5 text-justify">
                 <li>Memberikan pelayanan bimbingan kemasyarakatan yang berkualitas.</li>
                 <li>Meningkatkan pendampingan klien secara humanis dan terukur.</li>
                 <li>Menguatkan koordinasi lintas sektor dalam proses reintegrasi sosial.</li>

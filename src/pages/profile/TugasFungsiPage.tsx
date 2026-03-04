@@ -15,7 +15,7 @@ const TugasFungsiPage = () => {
             <h2 className="text-3xl md:text-5xl font-bold leading-tight">
               Tugas Bapas Kelas II OKU Induk
             </h2>
-            <p className="text-foreground/90 text-lg leading-9">
+            <p className="text-foreground/90 text-lg leading-9 text-justify">
               Melaksanakan pembimbingan kemasyarakatan dan pengentasan anak
               sesuai dengan peraturan perundang-undangan yang berlaku.
             </p>
@@ -23,7 +23,7 @@ const TugasFungsiPage = () => {
             <h2 className="text-3xl md:text-5xl font-bold leading-tight pt-2">
               Fungsi Bapas Kelas II OKU Induk
             </h2>
-            <p className="text-foreground/90 text-lg leading-9">
+            <p className="text-foreground/90 text-lg leading-9 text-justify">
               Berdasarkan peraturan perundang-undangan yang mengatur tentang
               organisasi dan tata kerja di lingkungan Kementerian Imigrasi dan
               Pemasyarakatan, Balai Pemasyarakatan (Bapas) dalam melaksanakan
@@ -34,7 +34,7 @@ const TugasFungsiPage = () => {
               bagian dari upaya pembinaan dan reintegrasi sosial ke masyarakat.
             </p>
 
-            <ol className="list-[lower-alpha] pl-8 text-foreground/90 text-lg leading-9 space-y-0.5">
+            <ol className="list-[lower-alpha] pl-8 text-foreground/90 text-lg leading-9 space-y-0.5 text-justify">
               <li>
                 Melaksanakan penelitian kemasyarakatan (Litmas) untuk bahan
                 peradilan dan pembinaan;

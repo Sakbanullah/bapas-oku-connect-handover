@@ -5,7 +5,6 @@ import Hero from "@/components/landing/Hero";
 import SurveyCarouselSection from "@/components/landing/SurveyCarouselSection";
 import ServicesSection from "@/components/landing/ServicesSection";
 import NewsSection from "@/components/landing/NewsSection";
-import ProfileSection from "@/components/landing/ProfileSection";
 import StatsSection from "@/components/landing/StatsSection";
 import Footer from "@/components/landing/Footer";
 
@@ -28,11 +27,10 @@ const Index = () => {
     <div className="min-h-screen">
       <Navbar />
       <Hero />
-      <SurveyCarouselSection />
       <ServicesSection />
       <NewsSection />
-      <ProfileSection />
       <StatsSection />
+      <SurveyCarouselSection />
       <Footer />
 
       {showToTop && (

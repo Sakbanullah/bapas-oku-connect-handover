@@ -95,7 +95,7 @@ const SurveyCarouselSection = () => {
           </h2>
         </div>
 
-        <div className="max-w-3xl w-full mx-auto flex justify-center">
+        <div className="max-w-3xl w-full mx-auto flex flex-col items-center">
           <Carousel
             setApi={setApi}
             opts={{ loop: displayItems.length > 1 }}
@@ -129,8 +129,6 @@ const SurveyCarouselSection = () => {
                 </CarouselItem>
               ))}
             </CarouselContent>
-            <CarouselPrevious className="hidden md:inline-flex -left-3" />
-            <CarouselNext className="hidden md:inline-flex -right-3" />
           </Carousel>
 
           {showDots && (

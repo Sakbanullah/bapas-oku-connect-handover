@@ -9,6 +9,8 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { apiClient as axios } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import * as XLSX from "xlsx";
 
 interface SuratMasuk {
@@ -42,6 +44,7 @@ const ExportPage = () => {
   const [bukuSurat, setBukuSurat] = useState<BukuSurat[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const fetchData = async () => {
     try {
@@ -87,6 +90,7 @@ const ExportPage = () => {
 
   const handleExport = () => {
     const wb = XLSX.utils.book_new();
+    let exportedCount = 0;
 
     if (jenis === "keluar") {
       const filtered = suratKeluar.filter((s) => s.tanggal?.startsWith(tahun));
@@ -98,6 +102,7 @@ const ExportPage = () => {
         });
         return;
       }
+      exportedCount = filtered.length;
       const bukuGroups = bukuSurat
         .map((b) => {
           const data = filtered.filter((s) => {
@@ -148,6 +153,7 @@ const ExportPage = () => {
         });
         return;
       }
+      exportedCount = filtered.length;
       const rows = filtered.map((s) => ({
         Tanggal: s.tanggal?.slice(0, 10) || "",
         "Nomor Surat": s.nomor_surat || (s as any).nomorSurat || "",
@@ -165,6 +171,12 @@ const ExportPage = () => {
       toast({
         title: "Berhasil! 🎉",
         description: `File surat_${jenis}_${tahun}.xlsx berhasil diunduh`,
+      });
+      void axios.post("/api/activity-logs", {
+        userName: user?.name || user?.username || "System",
+        action: "EXPORT",
+        module: "EXPORT",
+        description: `Export ${jenis === "keluar" ? "Surat Keluar" : "Surat Masuk"} tahun ${tahun} (${exportedCount} data)`,
       });
     } catch (error) {
       toast({

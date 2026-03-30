@@ -10,6 +10,7 @@ const moduleColors: Record<string, string> = {
   PEGAWAI: "bg-green-100 text-green-700",
   KLIEN: "bg-purple-100 text-purple-700",
   SURAT: "bg-blue-100 text-blue-700",
+  EXPORT: "bg-sky-100 text-sky-700",
   AUTH: "bg-muted text-muted-foreground",
   SURVEI: "bg-amber-100 text-amber-700",
 };
@@ -26,6 +27,7 @@ const ActivityLogPage = () => {
     "KLIEN",
     "SURAT",
     "SURVEI",
+    "EXPORT",
     "AUTH",
   ];
   const filtered =

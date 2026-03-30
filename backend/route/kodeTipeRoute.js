@@ -2,6 +2,23 @@
 const express = require("express");
 const router = express.Router();
 const KodeTipe = require("../model/kodeTipeModel");
+const ActivityLog = require("../model/activityLogModel");
+
+const actorFromReq = (req) =>
+  req.body?.userName ||
+  req.body?.user ||
+  req.body?.actor ||
+  req.body?.createdBy ||
+  req.body?.updatedBy ||
+  "System";
+
+const writeLog = async (data) => {
+  try {
+    await ActivityLog.create(data);
+  } catch (err) {
+    console.error("Gagal menyimpan activity log kode tipe:", err.message);
+  }
+};
 
 // GET semua
 router.get("/", async (req, res) => {
@@ -37,6 +54,13 @@ router.post("/", async (req, res) => {
 
     const insertId = await KodeTipe.create({ buku_kode, kode, nama });
 
+    writeLog({
+      user: actorFromReq(req),
+      action: "CREATE",
+      module: "SURAT",
+      description: `Menambah kode tipe: ${nama || kode || `#${insertId}`}`,
+    });
+
     res.status(201).json({
       message: "Data berhasil ditambahkan",
       id: insertId,
@@ -57,6 +81,13 @@ router.put("/:id", async (req, res) => {
       nama,
     });
 
+    writeLog({
+      user: actorFromReq(req),
+      action: "UPDATE",
+      module: "SURAT",
+      description: `Memperbarui kode tipe #${req.params.id}${nama ? ` (${nama})` : ""}`,
+    });
+
     res.json({ message: "Data berhasil diupdate" });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -66,7 +97,14 @@ router.put("/:id", async (req, res) => {
 // DELETE
 router.delete("/:id", async (req, res) => {
   try {
+    const existing = await KodeTipe.getById(req.params.id);
     await KodeTipe.delete(req.params.id);
+    writeLog({
+      user: actorFromReq(req),
+      action: "DELETE",
+      module: "SURAT",
+      description: `Menghapus kode tipe: ${existing?.nama || existing?.kode || `#${req.params.id}`}`,
+    });
     res.json({ message: "Data berhasil dihapus" });
   } catch (error) {
     res.status(500).json({ error: error.message });

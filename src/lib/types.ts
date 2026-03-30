@@ -67,7 +67,8 @@ export interface ActivityLog {
     | "KLIEN"
     | "SURAT"
     | "AUTH"
-    | "SURVEI";
+    | "SURVEI"
+    | "EXPORT";
   description: string;
   createdAt: string;
 }

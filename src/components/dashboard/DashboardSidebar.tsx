@@ -14,6 +14,7 @@ import {
   Download,
   Activity,
   Shield,
+  Image,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -59,6 +60,12 @@ const DashboardSidebar = ({ isCollapsed }: SidebarProps) => {
           icon: Newspaper,
           label: "Berita",
           roles: ["admin", "operator"],
+        },
+        {
+          to: "/dashboard/survey-carousel",
+          icon: Image,
+          label: "Survei SPAK/SPKP",
+          roles: ["admin"],
         },
       ],
     },

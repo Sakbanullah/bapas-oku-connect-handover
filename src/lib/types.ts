@@ -60,9 +60,25 @@ export interface ActivityLog {
   id: string;
   user: string;
   action: string;
-  module: "JOB" | "BERITA" | "PEGAWAI" | "KLIEN" | "SURAT" | "AUTH";
+  module:
+    | "JOB"
+    | "BERITA"
+    | "PEGAWAI"
+    | "KLIEN"
+    | "SURAT"
+    | "AUTH"
+    | "SURVEI";
   description: string;
   createdAt: string;
+}
+
+export interface SurveyCarouselItem {
+  id: string;
+  judul?: string;
+  jenis?: string;
+  gambar?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface BukuSurat {

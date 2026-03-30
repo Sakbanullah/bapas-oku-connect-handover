@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
 import Navbar from "@/components/landing/Navbar";
 import Hero from "@/components/landing/Hero";
+import SurveyCarouselSection from "@/components/landing/SurveyCarouselSection";
 import ServicesSection from "@/components/landing/ServicesSection";
 import NewsSection from "@/components/landing/NewsSection";
 import ProfileSection from "@/components/landing/ProfileSection";
@@ -27,6 +28,7 @@ const Index = () => {
     <div className="min-h-screen">
       <Navbar />
       <Hero />
+      <SurveyCarouselSection />
       <ServicesSection />
       <NewsSection />
       <ProfileSection />

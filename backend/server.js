@@ -17,6 +17,7 @@ const suratKeluarRoute = require("./route/suratKeluarRoute");
 const pegawaiRoute = require("./route/pegawaiRoute");
 const klienRoute = require("./route/klienRoute");
 const beritaRoute = require("./route/beritaRoute");
+const surveyCarouselRoute = require("./route/surveyCarouselRoute");
 const authRoute = require("./route/authRoute");
 const activityLogRoute = require("./route/activityLogRoute");
 const jobMonitoringRoute = require("./route/jobMonitoringRoute");
@@ -67,6 +68,7 @@ app.use("/api/job-monitoring", authMiddleware, jobMonitoringRoute);
 app.use("/api/pegawai", protectModification, pegawaiRoute);
 app.use("/api/klien", protectModification, klienRoute);
 app.use("/api/berita", protectModification, beritaRoute);
+app.use("/api/survey-carousel", protectModification, surveyCarouselRoute);
 
 // Auth bypass
 app.use("/api/auth", authRoute);

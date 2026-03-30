@@ -11,13 +11,23 @@ const moduleColors: Record<string, string> = {
   KLIEN: "bg-purple-100 text-purple-700",
   SURAT: "bg-blue-100 text-blue-700",
   AUTH: "bg-muted text-muted-foreground",
+  SURVEI: "bg-amber-100 text-amber-700",
 };
 
 const ActivityLogPage = () => {
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [filter, setFilter] = useState("ALL");
   const { toast } = useToast();
-  const modules = ["ALL", "JOB", "BERITA", "PEGAWAI", "KLIEN", "SURAT", "AUTH"];
+  const modules = [
+    "ALL",
+    "JOB",
+    "BERITA",
+    "PEGAWAI",
+    "KLIEN",
+    "SURAT",
+    "SURVEI",
+    "AUTH",
+  ];
   const filtered =
     filter === "ALL" ? logs : logs.filter((l) => l.module === filter);
   const formatWib = (value: string) =>

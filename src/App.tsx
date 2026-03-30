@@ -12,6 +12,7 @@ import NotFound from "./pages/NotFound";
 import DashboardLayout from "./components/dashboard/DashboardLayout";
 import DashboardHome from "./pages/dashboard/DashboardHome";
 import BeritaPage from "./pages/dashboard/BeritaPage";
+import SurveyCarouselPage from "./pages/dashboard/SurveyCarouselPage";
 import PegawaiPage from "./pages/dashboard/PegawaiPage";
 import KlienPage from "./pages/dashboard/KlienPage";
 import JobsPage from "./pages/dashboard/JobsPage";
@@ -59,6 +60,7 @@ const App = () => (
             <Route path="/dashboard" element={<DashboardLayout />}>
               <Route index element={<DashboardHome />} />
               <Route path="berita" element={<BeritaPage />} />
+              <Route path="survey-carousel" element={<SurveyCarouselPage />} />
               <Route path="pegawai" element={<PegawaiPage />} />
               <Route path="klien" element={<KlienPage />} />
               <Route path="jobs" element={<JobsPage />} />

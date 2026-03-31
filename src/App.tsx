@@ -23,6 +23,8 @@ import BukuSuratPage from "./pages/dashboard/BukuSuratPage";
 import KodeTipePage from "./pages/dashboard/KodeTipePage";
 import ExportPage from "./pages/dashboard/ExportPage";
 import ProfilePage from "./pages/dashboard/ProfilePage";
+import RegistrasiKlienPage from "./pages/dashboard/RegistrasiKlienPage";
+import RegistrationPage from "./pages/RegistrationPage";
 import SambutanPage from "./pages/profile/SambutanPage";
 import StrukturOrganisasiPage from "./pages/profile/StrukturOrganisasiPage";
 import VisiMisiPage from "./pages/profile/VisiMisiPage";
@@ -40,6 +42,7 @@ const App = () => (
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index />} />
+            <Route path="/registrasi-klien" element={<RegistrationPage />} />
             <Route path="/portal-auth-bapas" element={<Login />} />
             <Route path="/berita" element={<BeritaList />} />
             <Route path="/berita/:id" element={<BeritaDetail />} />
@@ -63,12 +66,13 @@ const App = () => (
               <Route path="survey-carousel" element={<SurveyCarouselPage />} />
               <Route path="pegawai" element={<PegawaiPage />} />
               <Route path="klien" element={<KlienPage />} />
-              <Route path="jobs" element={<JobsPage />} />
-              <Route path="surat-keluar" element={<SuratKeluarPage />} />
-              <Route path="surat-masuk" element={<SuratMasukPage />} />
-              <Route path="buku-surat" element={<BukuSuratPage />} />
-              <Route path="kode-tipe" element={<KodeTipePage />} />
-              <Route path="profile" element={<ProfilePage />} />
+            <Route path="jobs" element={<JobsPage />} />
+            <Route path="surat-keluar" element={<SuratKeluarPage />} />
+            <Route path="surat-masuk" element={<SuratMasukPage />} />
+            <Route path="buku-surat" element={<BukuSuratPage />} />
+            <Route path="kode-tipe" element={<KodeTipePage />} />
+            <Route path="registrasi-klien" element={<RegistrasiKlienPage />} />
+            <Route path="profile" element={<ProfilePage />} />
               <Route path="export" element={<ExportPage />} />
               <Route path="activity-log" element={<ActivityLogPage />} />
             </Route>

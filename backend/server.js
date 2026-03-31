@@ -21,6 +21,7 @@ const surveyCarouselRoute = require("./route/surveyCarouselRoute");
 const authRoute = require("./route/authRoute");
 const activityLogRoute = require("./route/activityLogRoute");
 const jobMonitoringRoute = require("./route/jobMonitoringRoute");
+const registrasiKlienRoute = require("./route/registrasiKlienRoute");
 
 dotenv.config();
 const app = express();
@@ -69,6 +70,7 @@ app.use("/api/pegawai", protectModification, pegawaiRoute);
 app.use("/api/klien", protectModification, klienRoute);
 app.use("/api/berita", protectModification, beritaRoute);
 app.use("/api/survey-carousel", protectModification, surveyCarouselRoute);
+app.use("/api/registrasi-klien", registrasiKlienRoute);
 
 // Auth bypass
 app.use("/api/auth", authRoute);

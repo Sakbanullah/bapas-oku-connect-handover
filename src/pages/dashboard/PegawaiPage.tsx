@@ -290,12 +290,15 @@ const PegawaiPage = () => {
         </div>
       )}
       <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border bg-muted/50">
-              <th className="text-left p-4 font-medium text-muted-foreground">
-                Foto
-              </th>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border bg-muted/50">
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  No
+                </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  Foto
+                </th>
               <th className="text-left p-4 font-medium text-muted-foreground">
                 Nama
               </th>
@@ -314,11 +317,14 @@ const PegawaiPage = () => {
             </tr>
           </thead>
           <tbody>
-            {paginatedData.map((p) => (
+            {paginatedData.map((p, index) => (
               <tr
                 key={p.id}
                 className="border-b border-border hover:bg-muted/30"
               >
+                <td className="p-4 font-medium text-foreground">
+                  {startIndex + index + 1}
+                </td>
                 <td className="p-4">
                   <div className="w-10 h-10 rounded-full bg-navy/10 flex items-center justify-center overflow-hidden">
                     {p.foto ? (

@@ -19,6 +19,8 @@ type PegawaiItem = {
   kategori: string;
 };
 
+const HOME_URL = "http://localhost:8080/";
+
 const RegistrationFormSection = () => {
   const [pkOptions, setPkOptions] = useState<PegawaiItem[]>([]);
   const [pkLoading, setPkLoading] = useState(false);
@@ -73,6 +75,9 @@ const RegistrationFormSection = () => {
         description: "Tim pembimbingan akan segera menghubungi Anda.",
       });
       form.reset();
+      setTimeout(() => {
+        window.location.assign(HOME_URL);
+      }, 600);
     } catch (error) {
       toast({
         title: "Gagal mengirim registrasi",
@@ -154,7 +159,13 @@ const RegistrationFormSection = () => {
               </label>
               <label className="space-y-2 text-sm text-foreground">
                 <span>Nama Lengkap Klien*</span>
-                <input type="text" name="nama_klien" required placeholder="Nama lengkap wilayah" className={fieldClass} />
+                <input
+                  type="text"
+                  name="nama_lengkap"
+                  required
+                  placeholder="Nama lengkap wilayah"
+                  className={fieldClass}
+                />
               </label>
             </div>
           </div>

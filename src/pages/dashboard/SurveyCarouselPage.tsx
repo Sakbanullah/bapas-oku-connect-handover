@@ -3,6 +3,7 @@ import { Plus, Edit, Trash2, Image, Calendar } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiClient as axios } from "@/lib/api";
 import { SurveyCarouselItem } from "@/lib/types";
+import { formatDateToDmy } from "@/lib/date";
 
 const SurveyCarouselPage = () => {
   const [data, setData] = useState<
@@ -17,18 +18,15 @@ const SurveyCarouselPage = () => {
     gambar: null as File | null,
   });
   const { toast } = useToast();
+  const [previewImage, setPreviewImage] = useState<{
+    src: string;
+    alt: string;
+  } | null>(null);
 
   const API_URL = "/api/survey-carousel";
 
   const formatDate = (value?: string) => {
-    if (!value) return "-";
-    const parsed = new Date(value);
-    if (Number.isNaN(parsed.getTime())) return value;
-    return parsed.toLocaleDateString("id-ID", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
+    return formatDateToDmy(value) || "-";
   };
 
   const fetchData = async () => {
@@ -54,6 +52,26 @@ const SurveyCarouselPage = () => {
   useEffect(() => {
     fetchData();
   }, []);
+
+  useEffect(() => {
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setPreviewImage(null);
+      }
+    };
+
+    if (previewImage) {
+      document.body.style.overflow = "hidden";
+      window.addEventListener("keydown", handleEsc);
+    } else {
+      document.body.style.overflow = "";
+    }
+
+    return () => {
+      window.removeEventListener("keydown", handleEsc);
+      document.body.style.overflow = "";
+    };
+  }, [previewImage]);
 
   const resetForm = () => {
     setForm({ judul: "", gambar: null });
@@ -200,15 +218,18 @@ const SurveyCarouselPage = () => {
       )}
 
       <div className="bg-card rounded-xl shadow-sm border border-border overflow-x-auto">
-        <table className="w-full text-sm whitespace-nowrap">
-          <thead>
-            <tr className="border-b border-border bg-muted/50">
-              <th className="text-left p-4 font-medium text-muted-foreground">
-                Diperbarui
-              </th>
-              <th className="text-left p-4 font-medium text-muted-foreground">
-                Judul
-              </th>
+          <table className="w-full text-sm whitespace-nowrap">
+            <thead>
+              <tr className="border-b border-border bg-muted/50">
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  No
+                </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  Tanggal
+                </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  Judul
+                </th>
               <th className="text-left p-4 font-medium text-muted-foreground">
                 <Image size={16} />
               </th>
@@ -218,11 +239,14 @@ const SurveyCarouselPage = () => {
             </tr>
           </thead>
           <tbody>
-            {data.map((item) => (
+            {data.map((item, index) => (
               <tr
                 key={item.id}
                 className="border-b border-border hover:bg-muted/30"
               >
+                <td className="p-4 font-medium text-foreground">
+                  {index + 1}
+                </td>
                 <td className="p-4 text-muted-foreground flex items-center gap-1">
                   <Calendar size={14} /> {formatDate(item.updatedAt)}
                 </td>
@@ -231,11 +255,22 @@ const SurveyCarouselPage = () => {
                 </td>
                 <td className="p-4">
                   {item.gambarUrl ? (
-                    <img
-                      src={item.gambarUrl}
-                      alt={item.judul || "Survei"}
-                      className="w-14 h-14 rounded object-cover"
-                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewImage({
+                          src: item.gambarUrl!,
+                          alt: item.judul || "Survei",
+                        })
+                      }
+                      className="inline-block"
+                    >
+                      <img
+                        src={item.gambarUrl}
+                        alt={item.judul || "Survei"}
+                        className="w-14 h-14 rounded object-cover transition hover:scale-110"
+                      />
+                    </button>
                   ) : (
                     <div className="w-14 h-14 rounded bg-muted flex items-center justify-center">
                       <Image size={16} className="text-muted-foreground" />
@@ -271,6 +306,34 @@ const SurveyCarouselPage = () => {
           </tbody>
         </table>
       </div>
+      {previewImage && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Preview gambar survei"
+          onClick={() => setPreviewImage(null)}
+        >
+          <div
+            className="relative max-h-[90vh] max-w-[90vw]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setPreviewImage(null)}
+              className="absolute right-0 top-0 z-10 rounded-full bg-black/50 p-2 text-white transition hover:bg-black"
+              aria-label="Tutup preview gambar"
+            >
+              ✕
+            </button>
+            <img
+              src={previewImage.src}
+              alt={previewImage.alt}
+              className="max-h-[calc(90vh-2rem)] max-w-[calc(90vw-2rem)] rounded-2xl object-contain shadow-2xl"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

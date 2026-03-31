@@ -3,6 +3,7 @@ import { Klien } from "@/lib/types";
 import { Plus, Edit, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiClient as axios } from "@/lib/api";
+import { formatDateToDmy } from "@/lib/date";
 
 type KlienForm = {
   nama: string;
@@ -434,9 +435,9 @@ const KlienPage = () => {
                     <td className="p-4 text-muted-foreground">
                       {displayValue(k.lamaPidana)}
                     </td>
-                    <td className="p-4 text-muted-foreground">
-                      {displayValue(k.ekspirasiAkhir)}
-                    </td>
+          <td className="p-4 text-muted-foreground">
+            {formatDateToDmy(k.ekspirasiAkhir) || "-"}
+          </td>
                     <td className="p-4 text-muted-foreground">
                       {displayValue(k.kelurahan)}
                     </td>

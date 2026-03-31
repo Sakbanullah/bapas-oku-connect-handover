@@ -3,6 +3,7 @@ import { SuratMasuk } from "@/lib/types";
 import { Plus, Edit, Trash2, MailOpen, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiClient as axios } from "@/lib/api";
+import { formatDateToDmy } from "@/lib/date";
 
 const SuratMasukPage = () => {
   const [data, setData] = useState<
@@ -289,9 +290,12 @@ const SuratMasukPage = () => {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border bg-muted/50">
-              <th className="text-left p-4 font-medium text-muted-foreground">
-                Nomor Surat
-              </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  No
+                </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  Nomor Surat
+                </th>
               <th className="text-left p-4 font-medium text-muted-foreground">
                 Tanggal
               </th>
@@ -310,15 +314,20 @@ const SuratMasukPage = () => {
             </tr>
           </thead>
           <tbody>
-            {paginatedData.map((s) => (
-              <tr
-                key={s.id}
-                className="border-b border-border hover:bg-muted/30"
-              >
-                <td className="p-4 font-mono text-xs font-medium text-foreground">
-                  {s.nomorSurat}
+              {paginatedData.map((s, index) => (
+                <tr
+                  key={s.id}
+                  className="border-b border-border hover:bg-muted/30"
+                >
+                  <td className="p-4 font-medium text-foreground">
+                    {startIndex + index + 1}
+                  </td>
+                  <td className="p-4 font-mono text-xs font-medium text-foreground">
+                    {s.nomorSurat}
+                  </td>
+                <td className="p-4 text-muted-foreground">
+                  {formatDateToDmy(s.tanggal) || "-"}
                 </td>
-                <td className="p-4 text-muted-foreground">{s.tanggal}</td>
                 <td className="p-4 text-muted-foreground">{s.suratDari}</td>
                 <td className="p-4 text-muted-foreground">{s.perihal}</td>
                 <td className="p-4 text-muted-foreground">

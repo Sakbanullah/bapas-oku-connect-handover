@@ -3,6 +3,7 @@ import { Plus, Trash2, FileText, Edit, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 import { apiClient as axios } from "@/lib/api";
+import { formatDateToDmy } from "@/lib/date";
 
 interface BukuSurat {
   id: number;
@@ -439,9 +440,12 @@ const SuratKeluarPage = () => {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border bg-muted/50">
-              <th className="text-left p-4 font-medium text-muted-foreground">
-                Nomor Surat
-              </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  No
+                </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  Nomor Surat
+                </th>
               <th className="text-left p-4 font-medium text-muted-foreground">
                 Tanggal
               </th>
@@ -460,16 +464,19 @@ const SuratKeluarPage = () => {
             </tr>
           </thead>
           <tbody>
-            {paginatedData.map((s) => (
+            {paginatedData.map((s, index) => (
               <tr
                 key={s.id}
                 className="border-b border-border hover:bg-muted/30"
               >
+                <td className="p-4 font-medium text-foreground">
+                  {startIndex + index + 1}
+                </td>
                 <td className="p-4 font-mono text-xs font-medium">
                   {s.nomorSurat}
                 </td>
                 <td className="p-4 text-muted-foreground">
-                  {s.tanggal ? s.tanggal.split("T")[0] : "-"}
+                  {formatDateToDmy(s.tanggal) || "-"}
                 </td>
                 <td className="p-4 text-muted-foreground">{s.alamatTujuan}</td>
                 <td className="p-4 text-muted-foreground">{s.perihal}</td>

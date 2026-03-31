@@ -3,6 +3,7 @@ import { Berita } from "@/lib/types";
 import { Plus, Edit, Trash2, Calendar, Image } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiClient as axios } from "@/lib/api";
+import { formatDateToDmy } from "@/lib/date";
 
 const BeritaPage = () => {
   const [data, setData] = useState<(Berita & { gambarUrl?: string })[]>([]);
@@ -17,6 +18,10 @@ const BeritaPage = () => {
     gambar: null as File | null,
   });
   const { toast } = useToast();
+  const [previewImage, setPreviewImage] = useState<{
+    src: string;
+    alt: string;
+  } | null>(null);
 
   // api endpoint for berita
   const API_URL = "/api/berita";
@@ -56,6 +61,26 @@ const BeritaPage = () => {
   useEffect(() => {
     fetchData();
   }, []);
+
+  useEffect(() => {
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setPreviewImage(null);
+      }
+    };
+
+    if (previewImage) {
+      document.body.style.overflow = "hidden";
+      window.addEventListener("keydown", handleEsc);
+    } else {
+      document.body.style.overflow = "";
+    }
+
+    return () => {
+      window.removeEventListener("keydown", handleEsc);
+      document.body.style.overflow = "";
+    };
+  }, [previewImage]);
 
   // ================= Reset Form =================
   const resetForm = () => {
@@ -234,15 +259,18 @@ const BeritaPage = () => {
       )}
 
       <div className="bg-card rounded-xl shadow-sm border border-border overflow-x-auto">
-        <table className="w-full text-sm whitespace-nowrap">
-          <thead>
-            <tr className="border-b border-border bg-muted/50">
-              <th className="text-left p-4 font-medium text-muted-foreground">
-                Tanggal
-              </th>
-              <th className="text-left p-4 font-medium text-muted-foreground">
-                Judul
-              </th>
+          <table className="w-full text-sm whitespace-nowrap">
+            <thead>
+              <tr className="border-b border-border bg-muted/50">
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  No
+                </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  Tanggal
+                </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  Judul
+                </th>
               <th className="text-left p-4 font-medium text-muted-foreground">
                 Isi
               </th>
@@ -264,13 +292,14 @@ const BeritaPage = () => {
             </tr>
           </thead>
           <tbody>
-            {paginatedData.map((b) => (
+            {paginatedData.map((b, index) => (
               <tr
                 key={b.id}
                 className="border-b border-border hover:bg-muted/30"
               >
+                <td className="p-4 font-medium text-foreground">{startIndex + index + 1}</td>
                 <td className="p-4 text-muted-foreground flex items-center gap-1">
-                  <Calendar size={14} /> {b.tanggal}
+                  <Calendar size={14} /> {formatDateToDmy(b.tanggal) || "-"}
                 </td>
                 <td className="p-4 font-medium text-foreground">{b.judul}</td>
                 <td className="p-4 text-muted-foreground max-w-md truncate">
@@ -278,11 +307,19 @@ const BeritaPage = () => {
                 </td>
                 <td className="p-4">
                   {b.gambarUrl ? (
-                    <img
-                      src={b.gambarUrl}
-                      alt={b.judul}
-                      className="w-12 h-12 rounded object-cover"
-                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewImage({ src: b.gambarUrl!, alt: b.judul })
+                      }
+                      className="inline-block"
+                    >
+                      <img
+                        src={b.gambarUrl}
+                        alt={b.judul}
+                        className="w-12 h-12 rounded object-cover transition hover:scale-110"
+                      />
+                    </button>
                   ) : (
                     <div className="w-12 h-12 rounded bg-muted flex items-center justify-center">
                       <Image size={16} className="text-muted-foreground" />
@@ -377,6 +414,34 @@ const BeritaPage = () => {
           </div>
         </div>
       </div>
+      {previewImage && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Preview gambar berita"
+          onClick={() => setPreviewImage(null)}
+        >
+          <div
+            className="relative max-h-[90vh] max-w-[90vw]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setPreviewImage(null)}
+              className="absolute right-0 top-0 z-10 rounded-full bg-black/50 p-2 text-white transition hover:bg-black"
+              aria-label="Tutup preview gambar"
+            >
+              ✕
+            </button>
+            <img
+              src={previewImage.src}
+              alt={previewImage.alt}
+              className="max-h-[calc(90vh-2rem)] max-w-[calc(90vw-2rem)] rounded-2xl object-contain shadow-2xl"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

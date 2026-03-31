@@ -12,6 +12,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import axios from "axios";
 import { apiClient } from "@/lib/api";
+import { formatDateToDmy } from "@/lib/date";
 
 const statusIcon = {
   pending: <Circle size={14} className="text-gold" />,
@@ -354,13 +355,15 @@ const JobsPage = () => {
                     {j.description}
                   </p>
                   <div className="flex gap-3 text-xs text-muted-foreground">
-                    <span>
-                      Pegawai:{" "}
-                      <strong className="text-foreground">
-                        {pegawai?.nama || "-"}
-                      </strong>
-                    </span>
-                    <span>Deadline: {j.dueDate}</span>
+                <span>
+                  Pegawai:{" "}
+                  <strong className="text-foreground">
+                    {pegawai?.nama || "-"}
+                  </strong>
+                </span>
+                <span>
+                  Deadline: {formatDateToDmy(j.dueDate) || "-"}
+                </span>
                     <span
                       className={`px-2 py-0.5 rounded-full text-xs font-medium ${priorityColor[j.priority]}`}
                     >

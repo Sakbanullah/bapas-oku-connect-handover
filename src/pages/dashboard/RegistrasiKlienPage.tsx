@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiClient } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import { Edit, Trash2 } from "lucide-react";
+import { formatDateToDmy } from "@/lib/date";
 
 type RegistrasiItem = {
   id: number;
@@ -36,15 +38,17 @@ type RegistrasiItem = {
   ekspirasi: string;
   jenis_laporan: string;
   nama_pk: string;
-  foto_tampak_depan: string;
-  foto_tampak_kanan: string;
-  foto_tampak_kiri: string;
-  foto_ciri_khusus: string;
-  foto_cacat_tubuh: string;
+  foto_tampak_depan: string | null;
+  foto_tampak_kanan: string | null;
+  foto_tampak_kiri: string | null;
+  foto_ciri_khusus: string | null;
+  foto_cacat_tubuh: string | null;
   keterangan_lain: string;
   created_at: string;
   updated_at: string;
 };
+
+const ACTIONS_COLUMN_KEY = "actions" as const;
 
 const TABLE_COLUMNS = [
   { key: "email", label: "Email" },
@@ -85,8 +89,7 @@ const TABLE_COLUMNS = [
   { key: "foto_ciri_khusus", label: "Foto Ciri Khusus" },
   { key: "foto_cacat_tubuh", label: "Foto Cacat Tubuh" },
   { key: "keterangan_lain", label: "Keterangan Lain" },
-  { key: "created_at", label: "Dibuat" },
-  { key: "updated_at", label: "Diperbarui" },
+  { key: ACTIONS_COLUMN_KEY, label: "Aksi" },
 ];
 
 const FILE_COLUMNS = new Set([
@@ -97,10 +100,93 @@ const FILE_COLUMNS = new Set([
   "foto_cacat_tubuh",
 ]);
 
+const DATE_COLUMNS = new Set([
+  "tanggal_diterima",
+  "tanggal_lahir",
+  "tanggal_sk",
+  "tanggal_pembimbingan_awal",
+  "tanggal_pembimbingan_lanjutan",
+  "tanggal_pembimbingan_akhir",
+  "tanggal_ditahan",
+  "ekspirasi",
+]);
+
+const DATETIME_COLUMNS = new Set(["created_at", "updated_at"]);
+
+const formatDateTimeValue = (value: string) => {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return value;
+  }
+  return parsed.toLocaleString("id-ID");
+};
+
+const formatCellValue = (columnKey: string, value: string | null | undefined) => {
+  if (!value) {
+    return "-";
+  }
+
+  if (DATE_COLUMNS.has(columnKey)) {
+    return formatDateToDmy(value) ?? value;
+  }
+
+  if (DATETIME_COLUMNS.has(columnKey)) {
+    return formatDateTimeValue(value);
+  }
+
+  return value;
+};
+
+const formatImageUrl = (value: string, baseUrl: string) =>
+  `${baseUrl}/${value.replace(/\\/g, "/")}`;
+
+const imageSizeClass = "h-20 w-20 rounded-lg border border-border overflow-hidden bg-background shadow-sm";
+
+const actionIconButtonClass =
+  "flex items-center justify-center p-1.5 rounded transition";
+
 const RegistrasiKlienPage = () => {
   const [data, setData] = useState<RegistrasiItem[]>([]);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
+  const [lightboxImage, setLightboxImage] = useState<{
+    src: string;
+    alt: string;
+  } | null>(null);
+  const handleEdit = (item: RegistrasiItem) => {
+    toast({
+      title: "Edit registrasi",
+      description: `Ubah data ${item.nama_lengkap} segera atau hubungi admin.`,
+    });
+  };
+
+  const handleDelete = (item: RegistrasiItem) => {
+    toast({
+      title: "Hapus registrasi",
+      description: `Hapus ${item.nama_lengkap} hanya bisa dilakukan oleh admin.`,
+      variant: "destructive",
+    });
+  };
+
+  useEffect(() => {
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setLightboxImage(null);
+      }
+    };
+
+    if (lightboxImage) {
+      window.addEventListener("keydown", handleEsc);
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+
+    return () => {
+      window.removeEventListener("keydown", handleEsc);
+      document.body.style.overflow = "";
+    };
+  }, [lightboxImage]);
 
   const baseUrl =
     (apiClient.defaults.baseURL || "http://localhost:5000").replace(/\/$/, "");
@@ -162,54 +248,103 @@ const RegistrasiKlienPage = () => {
         </div>
 
         <div className="overflow-auto">
-          <table className="w-full min-w-[1200px] text-left text-sm">
+          <table className="w-full min-w-[5500px] text-left text-sm">
             <thead className="text-xs uppercase text-muted-foreground">
               <tr>
-                <th className="py-2 px-3 font-semibold text-foreground">#</th>
+                <th className="py-2 px-5 font-semibold text-foreground">No</th>
                 {TABLE_COLUMNS.map((column) => (
-                  <th key={column.key} className="py-2 px-3 font-semibold text-foreground">
+                  <th key={column.key} className="py-2 px-5 font-semibold text-foreground">
                     {column.label}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {data.length === 0 && !loading ? (
-                <tr>
-                  <td colSpan={TABLE_COLUMNS.length + 1} className="py-6 px-3 text-center text-sm text-muted-foreground">
-                    Belum ada registrasi masuk.
-                  </td>
-                </tr>
+                  {data.length === 0 && !loading ? (
+                    <tr>
+                      <td colSpan={TABLE_COLUMNS.length + 1} className="py-6 px-5 text-center text-sm text-muted-foreground">
+                        Belum ada registrasi masuk.
+                      </td>
+                    </tr>
               ) : (
                 data.map((row, rowIndex) => (
                   <tr
                     key={row.id}
                     className="border-t border-border even:bg-background"
                   >
-                    <td className="py-2 px-3 text-sm text-muted-foreground">{rowIndex + 1}</td>
+                    <td className="py-2 px-5 text-sm text-muted-foreground">{rowIndex + 1}</td>
                     {TABLE_COLUMNS.map((column) => {
-                      const value = row[column.key as keyof RegistrasiItem];
-                      if (FILE_COLUMNS.has(column.key)) {
+                      if (column.key === ACTIONS_COLUMN_KEY) {
                         return (
-                          <td key={column.key} className="py-2 px-3">
-                            {value ? (
-                              <a
-                                href={`${baseUrl}/${value.replace(/\\/g, "/")}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-sm text-navy hover:underline underline-offset-2"
+                          <td key={column.key} className="py-2 px-5 text-sm">
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleEdit(row)}
+                                className={`${actionIconButtonClass} text-navy hover:bg-navy/10`}
+                                aria-label={`Edit registrasi ${row.nama_lengkap}`}
                               >
-                                Lihat file
-                              </a>
-                            ) : (
-                              "-"
-                            )}
+                                <Edit size={16} />
+                                <span className="sr-only">Edit registrasi</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(row)}
+                                className={`${actionIconButtonClass} text-destructive hover:bg-destructive/10`}
+                                aria-label={`Hapus registrasi ${row.nama_lengkap}`}
+                              >
+                                <Trash2 size={16} />
+                                <span className="sr-only">Hapus registrasi</span>
+                              </button>
+                            </div>
                           </td>
                         );
                       }
+
+                      const columnKey = column.key as keyof RegistrasiItem;
+                      const value = row[columnKey];
+
+                      if (FILE_COLUMNS.has(column.key)) {
+                        if (!value) {
+                          return (
+                            <td key={column.key} className="py-2 px-5 text-sm">
+                              -
+                            </td>
+                          );
+                        }
+
+                        return (
+                          <td key={column.key} className="py-2 px-5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setLightboxImage({
+                                  src: formatImageUrl(value, baseUrl),
+                                  alt: `${column.label} ${row.nama_lengkap}`,
+                                })
+                              }
+                              className="block"
+                            >
+                              <figure className={imageSizeClass}>
+                                <img
+                                  src={formatImageUrl(value, baseUrl)}
+                                  alt={`${column.label} ${row.nama_lengkap}`}
+                                  className="h-full w-full object-cover transition duration-200 hover:scale-110"
+                                />
+                              </figure>
+                            </button>
+                          </td>
+                        );
+                      }
+
+                      const cellValue = formatCellValue(
+                        column.key,
+                        value ?? null,
+                      );
+
                       return (
-                        <td key={column.key} className="py-2 px-3 text-sm">
-                          {value || "-"}
+                        <td key={column.key} className="py-2 px-5 text-sm">
+                          {cellValue}
                         </td>
                       );
                     })}
@@ -220,6 +355,34 @@ const RegistrasiKlienPage = () => {
           </table>
         </div>
       </div>
+      {lightboxImage && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Preview foto registrasi"
+          onClick={() => setLightboxImage(null)}
+        >
+          <div
+            className="relative max-h-[90vh] max-w-[90vw]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxImage(null)}
+              className="absolute right-0 top-0 z-10 rounded-full bg-black/50 p-2 text-white transition hover:bg-black"
+              aria-label="Tutup preview foto"
+            >
+              ✕
+            </button>
+            <img
+              src={lightboxImage.src}
+              alt={lightboxImage.alt}
+              className="max-h-[calc(90vh-2rem)] max-w-[calc(90vw-2rem)] rounded-2xl object-contain shadow-2xl"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

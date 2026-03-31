@@ -115,16 +115,23 @@ DROP TABLE IF EXISTS `klien`;
 CREATE TABLE `klien` (
   `id` int NOT NULL AUTO_INCREMENT,
   `nama` varchar(150) NOT NULL,
+  `jenis_kelamin` varchar(30) DEFAULT NULL,
   `type` enum('BKD','BKA') NOT NULL,
-  `perkara` varchar(255) NOT NULL,
-  `tanggal_masuk` date NOT NULL,
+  `tindak_pidana` varchar(255) DEFAULT NULL,
+  `program` varchar(255) DEFAULT NULL,
+  `lama_pidana` varchar(255) DEFAULT NULL,
+  `ekspirasi_akhir` date DEFAULT NULL,
+  `kelurahan` varchar(255) DEFAULT NULL,
+  `kecamatan` varchar(255) DEFAULT NULL,
+  `kabupaten` varchar(255) DEFAULT NULL,
+  `keterangan` text,
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Dumping data for table `klien`
-INSERT INTO `klien` (`id`, `nama`, `type`, `perkara`, `tanggal_masuk`, `created_at`) VALUES (1, 'dayat', 'BKD', 'main warnet', '2026-02-26 17:00:00', '2026-02-27 03:17:38');
-INSERT INTO `klien` (`id`, `nama`, `type`, `perkara`, `tanggal_masuk`, `created_at`) VALUES (2, 'dennyyy', 'BKA', 'cosplay', '2026-02-25 17:00:00', '2026-02-27 03:38:19');
+INSERT INTO `klien` (`id`, `nama`, `jenis_kelamin`, `type`, `tindak_pidana`, `program`, `lama_pidana`, `ekspirasi_akhir`, `kelurahan`, `kecamatan`, `kabupaten`, `keterangan`, `created_at`) VALUES (1, 'dayat', 'L', 'BKD', 'Pencurian', 'PK Bimbingan Pengawasan', '1 Tahun 6 Bulan', '2027-08-15', 'Cikini', 'Menteng', 'Jakarta Pusat', 'Sedang dalam pengawasan', '2026-02-27 03:17:38');
+INSERT INTO `klien` (`id`, `nama`, `jenis_kelamin`, `type`, `tindak_pidana`, `program`, `lama_pidana`, `ekspirasi_akhir`, `kelurahan`, `kecamatan`, `kabupaten`, `keterangan`, `created_at`) VALUES (2, 'dennyyy', 'P', 'BKA', 'Perusakan', 'Rehabilitasi Anak', '6 Bulan', '2026-11-20', 'Bojong', 'Tajurhalang', 'Bogor', 'Perlu laporan keluarga', '2026-02-27 03:38:19');
 
 -- Table structure for table `pegawai`
 DROP TABLE IF EXISTS `pegawai`;

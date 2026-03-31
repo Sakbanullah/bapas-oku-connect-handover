@@ -38,9 +38,16 @@ export interface Pegawai {
 export interface Klien {
   id: string;
   nama: string;
+  jenisKelamin: string;
   type: "BKD" | "BKA";
-  perkara: string;
-  tanggalMasuk: string;
+  tindakPidana: string;
+  program: string;
+  lamaPidana: string;
+  ekspirasiAkhir: string;
+  kelurahan: string;
+  kecamatan: string;
+  kabupaten: string;
+  keterangan: string;
 }
 
 export interface Job {

@@ -4,20 +4,46 @@ import { Plus, Edit, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiClient as axios } from "@/lib/api";
 
+type KlienForm = {
+  nama: string;
+  jenisKelamin: string;
+  type: Klien["type"];
+  tindakPidana: string;
+  program: string;
+  lamaPidana: string;
+  ekspirasiAkhir: string;
+  kelurahan: string;
+  kecamatan: string;
+  kabupaten: string;
+  keterangan: string;
+};
+
+const createEmptyForm = (): KlienForm => ({
+  nama: "",
+  jenisKelamin: "",
+  type: "BKD" as Klien["type"],
+  tindakPidana: "",
+  program: "",
+  lamaPidana: "",
+  ekspirasiAkhir: "",
+  kelurahan: "",
+  kecamatan: "",
+  kabupaten: "",
+  keterangan: "",
+});
+
 const KlienPage = () => {
   const [data, setData] = useState<Klien[]>([]);
   const [filter, setFilter] = useState<"ALL" | "BKD" | "BKA">("ALL");
   const [editing, setEditing] = useState<Klien | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({
-    nama: "",
-    type: "BKD" as Klien["type"],
-    perkara: "",
-    tanggalMasuk: "",
-  });
+  const [form, setForm] = useState<KlienForm>(createEmptyForm());
   const { toast } = useToast();
 
   const API_URL = "/api/klien";
+
+  const formatDate = (value?: string | null) =>
+    value ? value.split("T")[0] : "";
 
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
@@ -27,14 +53,20 @@ const KlienPage = () => {
   const fetchData = async () => {
     try {
       const res = await axios.get(API_URL); // ambil data dari backend
-      // normalisasi field tanggal_masuk jadi tanggalMasuk
+      // normalisasi field agar menggunakan camelCase
       const list = res.data.map((item: any) => ({
         ...item,
-        tanggalMasuk: item.tanggal_masuk
-          ? item.tanggal_masuk.split("T")[0]
-          : "",
+        jenisKelamin: item.jenis_kelamin ?? "",
+        tindakPidana: item.tindak_pidana ?? "",
+        program: item.program ?? "",
+        lamaPidana: item.lama_pidana ?? "",
+        ekspirasiAkhir: formatDate(item.ekspirasi_akhir),
+        kelurahan: item.kelurahan ?? "",
+        kecamatan: item.kecamatan ?? "",
+        kabupaten: item.kabupaten ?? "",
+        keterangan: item.keterangan ?? "",
       }));
-      setData(list);
+      setData(list as Klien[]);
     } catch (err: any) {
       toast({
         title: "Error",
@@ -53,21 +85,25 @@ const KlienPage = () => {
 
   // ✅ Diubah: sekarang pakai API
   const handleSave = async () => {
-    if (!form.nama || !form.perkara || !form.tanggalMasuk) {
+    if (!form.nama.trim()) {
       toast({
         title: "Error",
-        description: "Semua field wajib diisi",
+        description: "Nama klien wajib diisi",
         variant: "destructive",
       });
       return;
     }
 
     try {
+      const payload = {
+        ...form,
+        ekspirasiAkhir: form.ekspirasiAkhir || null,
+      };
       if (editing) {
-        await axios.put(`${API_URL}/${editing.id}`, form);
+        await axios.put(`${API_URL}/${editing.id}`, payload);
         toast({ title: "Berhasil", description: "Klien diperbarui" });
       } else {
-        await axios.post(API_URL, form);
+        await axios.post(API_URL, payload);
         toast({ title: "Berhasil", description: "Klien ditambahkan" });
       }
 
@@ -101,15 +137,22 @@ const KlienPage = () => {
     setEditing(k);
     setForm({
       nama: k.nama,
+      jenisKelamin: k.jenisKelamin,
       type: k.type,
-      perkara: k.perkara,
-      tanggalMasuk: k.tanggalMasuk,
+      tindakPidana: k.tindakPidana,
+      program: k.program,
+      lamaPidana: k.lamaPidana,
+      ekspirasiAkhir: k.ekspirasiAkhir,
+      kelurahan: k.kelurahan,
+      kecamatan: k.kecamatan,
+      kabupaten: k.kabupaten,
+      keterangan: k.keterangan,
     });
     setShowForm(true);
   };
 
   const resetForm = () => {
-    setForm({ nama: "", type: "BKD", perkara: "", tanggalMasuk: "" });
+    setForm(createEmptyForm());
     setEditing(null);
     setShowForm(false);
   };
@@ -134,6 +177,8 @@ const KlienPage = () => {
   useEffect(() => {
     setCurrentPage(1);
   }, [filter]);
+
+  const displayValue = (value: string) => (value ? value : "-");
 
   return (
     <div className="space-y-6">
@@ -172,45 +217,124 @@ const KlienPage = () => {
             {editing ? "Edit Klien" : "Tambah Klien"}
           </h3>
 
-          <input
-            placeholder="Nama"
-            value={form.nama}
-            onChange={(e) => setForm({ ...form, nama: e.target.value })}
-            className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
-          />
+          <div className="grid gap-4 md:grid-cols-2">
+            <input
+              placeholder="Nama"
+              value={form.nama}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, nama: e.target.value }))
+              }
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+            />
 
-          <select
-            value={form.type}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                type: e.target.value as Klien["type"],
-              })
-            }
-            className="h-10 rounded-md border border-input bg-background px-3 text-sm"
-          >
-            <option value="BKD">BKD (Dewasa)</option>
-            <option value="BKA">BKA (Anak)</option>
-          </select>
+            <select
+              value={form.jenisKelamin}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, jenisKelamin: e.target.value }))
+              }
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="">Pilih Jenis Kelamin</option>
+              <option value="L">Laki-laki</option>
+              <option value="P">Perempuan</option>
+            </select>
 
-          <input
-            placeholder="Perkara"
-            value={form.perkara}
-            onChange={(e) => setForm({ ...form, perkara: e.target.value })}
-            className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
-          />
+            <select
+              value={form.type}
+              onChange={(e) =>
+                setForm((prev) => ({
+                  ...prev,
+                  type: e.target.value as Klien["type"],
+                }))
+              }
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="BKD">BKD (Dewasa)</option>
+              <option value="BKA">BKA (Anak)</option>
+            </select>
 
-          <input
-            type="date"
-            value={form.tanggalMasuk}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                tanggalMasuk: e.target.value,
-              })
-            }
-            className="h-10 rounded-md border border-input bg-background px-3 text-sm"
-          />
+            <input
+              placeholder="Tindak Pidana"
+              value={form.tindakPidana}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, tindakPidana: e.target.value }))
+              }
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+            />
+
+            <select
+              value={form.program}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, program: e.target.value }))
+              }
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="">Pilih Program</option>
+              <option value="ASIMILAI">ASIMILAI</option>
+              <option value="ASMILIASI RUMAH">ASMILIASI RUMAH</option>
+              <option value="PB">PB</option>
+              <option value="CMB">CMB</option>
+              <option value="CB">CB</option>
+            </select>
+
+            <input
+              placeholder="Lama Pidana"
+              value={form.lamaPidana}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, lamaPidana: e.target.value }))
+              }
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+            />
+
+            <input
+              type="date"
+              value={form.ekspirasiAkhir}
+              onChange={(e) =>
+                setForm((prev) => ({
+                  ...prev,
+                  ekspirasiAkhir: e.target.value,
+                }))
+              }
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+            />
+
+            <input
+              placeholder="Kelurahan"
+              value={form.kelurahan}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, kelurahan: e.target.value }))
+              }
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+            />
+
+            <input
+              placeholder="Kecamatan"
+              value={form.kecamatan}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, kecamatan: e.target.value }))
+              }
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+            />
+
+            <input
+              placeholder="Kabupaten"
+              value={form.kabupaten}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, kabupaten: e.target.value }))
+              }
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+            />
+
+            <textarea
+              placeholder="Keterangan"
+              value={form.keterangan}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, keterangan: e.target.value }))
+              }
+              rows={3}
+              className="md:col-span-2 min-h-[72px] rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
+          </div>
 
           <div className="flex gap-2">
             <button
@@ -230,64 +354,121 @@ const KlienPage = () => {
       )}
 
       <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border bg-muted/50">
-              <th className="text-left p-4 font-medium text-muted-foreground">
-                Nama
-              </th>
-              <th className="text-left p-4 font-medium text-muted-foreground">
-                Tipe
-              </th>
-              <th className="text-left p-4 font-medium text-muted-foreground">
-                Perkara
-              </th>
-              <th className="text-left p-4 font-medium text-muted-foreground">
-                Tgl Masuk
-              </th>
-              <th className="text-right p-4 font-medium text-muted-foreground">
-                Aksi
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {paginatedData.map((k) => (
-              <tr
-                key={k.id}
-                className="border-b border-border hover:bg-muted/30"
-              >
-                <td className="p-4 font-medium text-foreground">{k.nama}</td>
-                <td className="p-4">
-                  <span
-                    className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${
-                      k.type === "BKD"
-                        ? "bg-navy/10 text-navy"
-                        : "bg-gold/20 text-gold"
-                    }`}
-                  >
-                    {k.type}
-                  </span>
-                </td>
-                <td className="p-4 text-muted-foreground">{k.perkara}</td>
-                <td className="p-4 text-muted-foreground">{k.tanggalMasuk}</td>
-                <td className="p-4 text-right">
-                  <button
-                    onClick={() => handleEdit(k)}
-                    className="p-1.5 rounded hover:bg-navy/10 text-navy mr-1"
-                  >
-                    <Edit size={16} />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(k.id)}
-                    className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </td>
+        <div className="w-full overflow-x-auto">
+          <table className="w-full min-w-[1100px] text-sm">
+            <thead>
+              <tr className="border-b border-border bg-muted/50">
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  NO
+                </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  NAMA
+                </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  JENIS KELAMIN
+                </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  KATEGORI KLIEN
+                </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  TINDAK PIDANA
+                </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  PROGRAM
+                </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  LAMA PIDANA
+                </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  EKSPIRASI AKHIR
+                </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  KELURAHAN
+                </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  KECAMATAN
+                </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  KABUPATEN
+                </th>
+                <th className="text-left p-4 font-medium text-muted-foreground">
+                  KETERANGAN
+                </th>
+                <th className="text-right p-4 font-medium text-muted-foreground">
+                  Aksi
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {paginatedData.map((k, index) => {
+                const rowNumber = startIndex + index + 1;
+                return (
+                  <tr
+                    key={k.id}
+                    className="border-b border-border hover:bg-muted/30"
+                  >
+                    <td className="p-4 font-medium text-foreground">
+                      {rowNumber}
+                    </td>
+                    <td className="p-4 font-medium text-foreground">{k.nama}</td>
+                    <td className="p-4 text-muted-foreground">
+                      {displayValue(k.jenisKelamin)}
+                    </td>
+                    <td className="p-4">
+                      <span
+                        className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${
+                          k.type === "BKD"
+                            ? "bg-navy/10 text-navy"
+                            : "bg-gold/20 text-gold"
+                        }`}
+                      >
+                        {k.type}
+                      </span>
+                    </td>
+                    <td className="p-4 text-muted-foreground">
+                      {displayValue(k.tindakPidana)}
+                    </td>
+                    <td className="p-4 text-muted-foreground">
+                      {displayValue(k.program)}
+                    </td>
+                    <td className="p-4 text-muted-foreground">
+                      {displayValue(k.lamaPidana)}
+                    </td>
+                    <td className="p-4 text-muted-foreground">
+                      {displayValue(k.ekspirasiAkhir)}
+                    </td>
+                    <td className="p-4 text-muted-foreground">
+                      {displayValue(k.kelurahan)}
+                    </td>
+                    <td className="p-4 text-muted-foreground">
+                      {displayValue(k.kecamatan)}
+                    </td>
+                    <td className="p-4 text-muted-foreground">
+                      {displayValue(k.kabupaten)}
+                    </td>
+                    <td className="p-4 text-muted-foreground">
+                      {displayValue(k.keterangan)}
+                    </td>
+                    <td className="p-4 text-right">
+                      <button
+                        onClick={() => handleEdit(k)}
+                        className="p-1.5 rounded hover:bg-navy/10 text-navy mr-1"
+                      >
+                        <Edit size={16} />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(k.id)}
+                        className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
 
         {/* Pagination Controls */}
         <div className="p-4 border-t border-border bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-4">

@@ -4,7 +4,7 @@ const dbPromise = db.promise();
 const Klien = {
   getAll: async () => {
     const [rows] = await dbPromise.query(
-      "SELECT * FROM klien ORDER BY id DESC",
+      "SELECT id, nama, jenis_kelamin, type, tindak_pidana, program, lama_pidana, ekspirasi_akhir, kelurahan, kecamatan, kabupaten, keterangan FROM klien ORDER BY id DESC",
     );
     return rows;
   },
@@ -18,13 +18,37 @@ const Klien = {
   },
 
   create: async (data) => {
-    const { nama, type, perkara, tanggalMasuk } = data;
+    const {
+      nama,
+      jenisKelamin,
+      type,
+      tindakPidana,
+      program,
+      lamaPidana,
+      ekspirasiAkhir,
+      kelurahan,
+      kecamatan,
+      kabupaten,
+      keterangan,
+    } = data;
 
     const [result] = await dbPromise.query(
       `INSERT INTO klien 
-       (nama, type, perkara, tanggal_masuk, created_at)
-       VALUES (?, ?, ?, ?, NOW())`,
-      [nama, type, perkara, tanggalMasuk],
+       (nama, jenis_kelamin, type, tindak_pidana, program, lama_pidana, ekspirasi_akhir, kelurahan, kecamatan, kabupaten, keterangan, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+      [
+        nama,
+        jenisKelamin,
+        type,
+        tindakPidana,
+        program,
+        lamaPidana,
+        ekspirasiAkhir,
+        kelurahan,
+        kecamatan,
+        kabupaten,
+        keterangan,
+      ],
     );
 
     return result.insertId;
@@ -38,17 +62,45 @@ const Klien = {
       fields.push("nama = ?");
       values.push(data.nama);
     }
+    if (data.jenisKelamin !== undefined) {
+      fields.push("jenis_kelamin = ?");
+      values.push(data.jenisKelamin);
+    }
     if (data.type !== undefined) {
       fields.push("type = ?");
       values.push(data.type);
     }
-    if (data.perkara !== undefined) {
-      fields.push("perkara = ?");
-      values.push(data.perkara);
+    if (data.tindakPidana !== undefined) {
+      fields.push("tindak_pidana = ?");
+      values.push(data.tindakPidana);
     }
-    if (data.tanggalMasuk !== undefined) {
-      fields.push("tanggal_masuk = ?");
-      values.push(data.tanggalMasuk);
+    if (data.program !== undefined) {
+      fields.push("program = ?");
+      values.push(data.program);
+    }
+    if (data.lamaPidana !== undefined) {
+      fields.push("lama_pidana = ?");
+      values.push(data.lamaPidana);
+    }
+    if (data.ekspirasiAkhir !== undefined) {
+      fields.push("ekspirasi_akhir = ?");
+      values.push(data.ekspirasiAkhir);
+    }
+    if (data.kelurahan !== undefined) {
+      fields.push("kelurahan = ?");
+      values.push(data.kelurahan);
+    }
+    if (data.kecamatan !== undefined) {
+      fields.push("kecamatan = ?");
+      values.push(data.kecamatan);
+    }
+    if (data.kabupaten !== undefined) {
+      fields.push("kabupaten = ?");
+      values.push(data.kabupaten);
+    }
+    if (data.keterangan !== undefined) {
+      fields.push("keterangan = ?");
+      values.push(data.keterangan);
     }
 
     if (fields.length === 0) return;

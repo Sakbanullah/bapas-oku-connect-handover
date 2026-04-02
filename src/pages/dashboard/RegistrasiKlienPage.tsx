@@ -1,8 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiClient } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { Edit, Trash2 } from "lucide-react";
+import { CheckCircle, XCircle } from "lucide-react";
 import { formatDateToDmy } from "@/lib/date";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 type RegistrasiItem = {
   id: number;
@@ -148,24 +159,70 @@ const actionIconButtonClass =
 const RegistrasiKlienPage = () => {
   const [data, setData] = useState<RegistrasiItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
   const { toast } = useToast();
   const [lightboxImage, setLightboxImage] = useState<{
     src: string;
     alt: string;
   } | null>(null);
-  const handleEdit = (item: RegistrasiItem) => {
-    toast({
-      title: "Edit registrasi",
-      description: `Ubah data ${item.nama_lengkap} segera atau hubungi admin.`,
-    });
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const res = await apiClient.get<RegistrasiItem[]>("/api/registrasi-klien");
+      setData(res.data);
+    } catch (error) {
+      toast({
+        title: "Gagal memuat data registrasi",
+        description: "Silakan coba lagi nanti.",
+        variant: "destructive",
+      });
+      console.error("Registrasi klien fetch error:", error);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleDelete = (item: RegistrasiItem) => {
-    toast({
-      title: "Hapus registrasi",
-      description: `Hapus ${item.nama_lengkap} hanya bisa dilakukan oleh admin.`,
-      variant: "destructive",
-    });
+  const handleTerima = async (item: RegistrasiItem) => {
+    setActionLoading(true);
+    try {
+      await apiClient.post("/api/registrasi-klien/terima", item);
+      toast({
+        title: "Berhasil",
+        description: `Registrasi ${item.nama_lengkap} diterima dan dipindahkan ke klien.`,
+      });
+      await fetchData(); // Refresh data
+    } catch (error) {
+      toast({
+        title: "Gagal menerima registrasi",
+        description: "Silakan coba lagi.",
+        variant: "destructive",
+      });
+      console.error("Terima registrasi error:", error);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleTolak = async (item: RegistrasiItem) => {
+    setActionLoading(true);
+    try {
+      await apiClient.delete(`/api/registrasi-klien/tolak/${item.id}`);
+      toast({
+        title: "Berhasil",
+        description: `Registrasi ${item.nama_lengkap} ditolak dan dihapus.`,
+      });
+      await fetchData(); // Refresh data
+    } catch (error) {
+      toast({
+        title: "Gagal menolak registrasi",
+        description: "Silakan coba lagi.",
+        variant: "destructive",
+      });
+      console.error("Tolak registrasi error:", error);
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -192,25 +249,8 @@ const RegistrasiKlienPage = () => {
     (apiClient.defaults.baseURL || "http://localhost:5000").replace(/\/$/, "");
 
   useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        const res = await apiClient.get<RegistrasiItem[]>("/api/registrasi-klien");
-        setData(res.data);
-      } catch (error) {
-        toast({
-          title: "Gagal memuat data registrasi",
-          description: "Silakan coba lagi nanti.",
-          variant: "destructive",
-        });
-        console.error("Registrasi klien fetch error:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchData();
-  }, [toast]);
+  }, []);
 
   const rowCount = data.length;
   const summary = useMemo(
@@ -242,7 +282,7 @@ const RegistrasiKlienPage = () => {
             <p className="text-lg font-semibold text-foreground">Daftar Registrasi</p>
             <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Tabel</p>
           </div>
-          {loading && (
+          {(loading || actionLoading) && (
             <span className="text-xs font-semibold text-navy">Memuat...</span>
           )}
         </div>
@@ -278,24 +318,60 @@ const RegistrasiKlienPage = () => {
                         return (
                           <td key={column.key} className="py-2 px-5 text-sm">
                             <div className="flex gap-2">
-                              <button
-                                type="button"
-                                onClick={() => handleEdit(row)}
-                                className={`${actionIconButtonClass} text-navy hover:bg-navy/10`}
-                                aria-label={`Edit registrasi ${row.nama_lengkap}`}
-                              >
-                                <Edit size={16} />
-                                <span className="sr-only">Edit registrasi</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDelete(row)}
-                                className={`${actionIconButtonClass} text-destructive hover:bg-destructive/10`}
-                                aria-label={`Hapus registrasi ${row.nama_lengkap}`}
-                              >
-                                <Trash2 size={16} />
-                                <span className="sr-only">Hapus registrasi</span>
-                              </button>
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <button
+                                    type="button"
+                                    className={`${actionIconButtonClass} text-green-600 hover:bg-green-50`}
+                                    aria-label={`Terima registrasi ${row.nama_lengkap}`}
+                                    disabled={actionLoading}
+                                  >
+                                    <CheckCircle size={16} />
+                                    <span className="sr-only">Terima registrasi</span>
+                                  </button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Konfirmasi Terima</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      Apakah Anda yakin ingin menerima data ini? Data akan dipindahkan ke tabel klien utama.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Batal</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => handleTerima(row)}>
+                                      Ya
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <button
+                                    type="button"
+                                    className={`${actionIconButtonClass} text-red-600 hover:bg-red-50`}
+                                    aria-label={`Tolak registrasi ${row.nama_lengkap}`}
+                                    disabled={actionLoading}
+                                  >
+                                    <XCircle size={16} />
+                                    <span className="sr-only">Tolak registrasi</span>
+                                  </button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Konfirmasi Tolak</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      Apakah Anda yakin ingin menolak data ini? Data akan dihapus secara permanen.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Batal</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => handleTolak(row)}>
+                                      Ya
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
                             </div>
                           </td>
                         );
@@ -319,7 +395,7 @@ const RegistrasiKlienPage = () => {
                               type="button"
                               onClick={() =>
                                 setLightboxImage({
-                                  src: formatImageUrl(value, baseUrl),
+                                  src: formatImageUrl(String(value), baseUrl),
                                   alt: `${column.label} ${row.nama_lengkap}`,
                                 })
                               }
@@ -327,7 +403,7 @@ const RegistrasiKlienPage = () => {
                             >
                               <figure className={imageSizeClass}>
                                 <img
-                                  src={formatImageUrl(value, baseUrl)}
+                                  src={formatImageUrl(String(value), baseUrl)}
                                   alt={`${column.label} ${row.nama_lengkap}`}
                                   className="h-full w-full object-cover transition duration-200 hover:scale-110"
                                 />
@@ -339,7 +415,7 @@ const RegistrasiKlienPage = () => {
 
                       const cellValue = formatCellValue(
                         column.key,
-                        value ?? null,
+                        value ? String(value) : null,
                       );
 
                       return (

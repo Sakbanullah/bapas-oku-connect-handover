@@ -59,9 +59,21 @@ type RegistrasiItem = {
   updated_at: string;
 };
 
+type RegistrasiDiterimaItem = RegistrasiItem & {
+  archive_id: number;
+  registrasi_online_id: number;
+  klien_id: number | null;
+  accepted_by: string | null;
+  accepted_at: string;
+  source_created_at: string | null;
+  source_updated_at: string | null;
+};
+
+type RegistrasiTab = "online" | "diterima";
+
 const ACTIONS_COLUMN_KEY = "actions" as const;
 
-const TABLE_COLUMNS = [
+const BASE_TABLE_COLUMNS = [
   { key: "email", label: "Email" },
   { key: "tanggal_diterima", label: "Tanggal Diterima" },
   { key: "nama_lengkap", label: "Nama Lengkap" },
@@ -100,7 +112,17 @@ const TABLE_COLUMNS = [
   { key: "foto_ciri_khusus", label: "Foto Ciri Khusus" },
   { key: "foto_cacat_tubuh", label: "Foto Cacat Tubuh" },
   { key: "keterangan_lain", label: "Keterangan Lain" },
+];
+
+const ONLINE_TABLE_COLUMNS = [
+  ...BASE_TABLE_COLUMNS,
   { key: ACTIONS_COLUMN_KEY, label: "Aksi" },
+];
+
+const ACCEPTED_TABLE_COLUMNS = [
+  { key: "accepted_at", label: "Diterima Pada" },
+  { key: "accepted_by", label: "Diterima Oleh" },
+  ...BASE_TABLE_COLUMNS,
 ];
 
 const FILE_COLUMNS = new Set([
@@ -122,7 +144,13 @@ const DATE_COLUMNS = new Set([
   "ekspirasi",
 ]);
 
-const DATETIME_COLUMNS = new Set(["created_at", "updated_at"]);
+const DATETIME_COLUMNS = new Set([
+  "created_at",
+  "updated_at",
+  "accepted_at",
+  "source_created_at",
+  "source_updated_at",
+]);
 
 const formatDateTimeValue = (value: string) => {
   const parsed = new Date(value);
@@ -157,7 +185,9 @@ const actionIconButtonClass =
   "flex items-center justify-center p-1.5 rounded transition";
 
 const RegistrasiKlienPage = () => {
-  const [data, setData] = useState<RegistrasiItem[]>([]);
+  const [registrasiOnline, setRegistrasiOnline] = useState<RegistrasiItem[]>([]);
+  const [registrasiDiterima, setRegistrasiDiterima] = useState<RegistrasiDiterimaItem[]>([]);
+  const [activeTab, setActiveTab] = useState<RegistrasiTab>("online");
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const { toast } = useToast();
@@ -169,8 +199,13 @@ const RegistrasiKlienPage = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const res = await apiClient.get<RegistrasiItem[]>("/api/registrasi-klien");
-      setData(res.data);
+      const [onlineRes, acceptedRes] = await Promise.all([
+        apiClient.get<RegistrasiItem[]>("/api/registrasi-klien"),
+        apiClient.get<RegistrasiDiterimaItem[]>("/api/registrasi-klien/diterima"),
+      ]);
+
+      setRegistrasiOnline(onlineRes.data);
+      setRegistrasiDiterima(acceptedRes.data);
     } catch (error) {
       toast({
         title: "Gagal memuat data registrasi",
@@ -252,12 +287,18 @@ const RegistrasiKlienPage = () => {
     fetchData();
   }, []);
 
-  const rowCount = data.length;
+  const currentData =
+    activeTab === "online" ? registrasiOnline : registrasiDiterima;
+  const currentColumns =
+    activeTab === "online" ? ONLINE_TABLE_COLUMNS : ACCEPTED_TABLE_COLUMNS;
+  const rowCount = currentData.length;
   const summary = useMemo(
     () => ({
       total: rowCount,
+      online: registrasiOnline.length,
+      diterima: registrasiDiterima.length,
     }),
-    [rowCount],
+    [registrasiDiterima.length, registrasiOnline.length, rowCount],
   );
 
   return (
@@ -271,15 +312,47 @@ const RegistrasiKlienPage = () => {
 
       <div className="grid gap-4 md:grid-cols-3">
         <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
-          <p className="text-sm text-muted-foreground">Total entri</p>
+          <p className="text-sm text-muted-foreground">Total ditampilkan</p>
           <p className="text-2xl font-bold text-foreground">{summary.total}</p>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
+          <p className="text-sm text-muted-foreground">Registrasi online</p>
+          <p className="text-2xl font-bold text-foreground">{summary.online}</p>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
+          <p className="text-sm text-muted-foreground">Registrasi diterima</p>
+          <p className="text-2xl font-bold text-foreground">{summary.diterima}</p>
         </div>
       </div>
 
       <div className="rounded-2xl border border-border bg-card p-5 shadow-sm space-y-4">
+        <div className="flex gap-2">
+          {([
+            { key: "online", label: "Registrasi Online" },
+            { key: "diterima", label: "Registrasi Diterima" },
+          ] as const).map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key)}
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                activeTab === tab.key
+                  ? "bg-navy text-primary-foreground"
+                  : "bg-muted text-foreground hover:bg-muted/80"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-lg font-semibold text-foreground">Daftar Registrasi</p>
+            <p className="text-lg font-semibold text-foreground">
+              {activeTab === "online"
+                ? "Daftar Registrasi Online"
+                : "Daftar Registrasi Diterima"}
+            </p>
             <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Tabel</p>
           </div>
           {(loading || actionLoading) && (
@@ -288,11 +361,11 @@ const RegistrasiKlienPage = () => {
         </div>
 
         <div className="overflow-auto">
-          <table className="w-full min-w-[5500px] text-left text-sm">
+          <table className="w-full min-w-[6000px] text-left text-sm">
             <thead className="text-xs uppercase text-muted-foreground">
               <tr>
                 <th className="py-2 px-5 font-semibold text-foreground">No</th>
-                {TABLE_COLUMNS.map((column) => (
+                {currentColumns.map((column) => (
                   <th key={column.key} className="py-2 px-5 font-semibold text-foreground">
                     {column.label}
                   </th>
@@ -300,21 +373,29 @@ const RegistrasiKlienPage = () => {
               </tr>
             </thead>
             <tbody>
-                  {data.length === 0 && !loading ? (
+                  {currentData.length === 0 && !loading ? (
                     <tr>
-                      <td colSpan={TABLE_COLUMNS.length + 1} className="py-6 px-5 text-center text-sm text-muted-foreground">
-                        Belum ada registrasi masuk.
+                      <td colSpan={currentColumns.length + 1} className="py-6 px-5 text-center text-sm text-muted-foreground">
+                        {activeTab === "online"
+                          ? "Belum ada registrasi online masuk."
+                          : "Belum ada riwayat registrasi diterima."}
                       </td>
                     </tr>
               ) : (
-                data.map((row, rowIndex) => (
+                currentData.map((row, rowIndex) => (
                   <tr
-                    key={row.id}
+                    key={
+                      activeTab === "online"
+                        ? row.id
+                        : (row as RegistrasiDiterimaItem).archive_id
+                    }
                     className="border-t border-border even:bg-background"
                   >
                     <td className="py-2 px-5 text-sm text-muted-foreground">{rowIndex + 1}</td>
-                    {TABLE_COLUMNS.map((column) => {
+                    {currentColumns.map((column) => {
                       if (column.key === ACTIONS_COLUMN_KEY) {
+                        const onlineRow = row as RegistrasiItem;
+
                         return (
                           <td key={column.key} className="py-2 px-5 text-sm">
                             <div className="flex gap-2">
@@ -323,7 +404,7 @@ const RegistrasiKlienPage = () => {
                                   <button
                                     type="button"
                                     className={`${actionIconButtonClass} text-green-600 hover:bg-green-50`}
-                                    aria-label={`Terima registrasi ${row.nama_lengkap}`}
+                                    aria-label={`Terima registrasi ${onlineRow.nama_lengkap}`}
                                     disabled={actionLoading}
                                   >
                                     <CheckCircle size={16} />
@@ -339,7 +420,7 @@ const RegistrasiKlienPage = () => {
                                   </AlertDialogHeader>
                                   <AlertDialogFooter>
                                     <AlertDialogCancel>Batal</AlertDialogCancel>
-                                    <AlertDialogAction onClick={() => handleTerima(row)}>
+                                    <AlertDialogAction onClick={() => handleTerima(onlineRow)}>
                                       Ya
                                     </AlertDialogAction>
                                   </AlertDialogFooter>
@@ -350,7 +431,7 @@ const RegistrasiKlienPage = () => {
                                   <button
                                     type="button"
                                     className={`${actionIconButtonClass} text-red-600 hover:bg-red-50`}
-                                    aria-label={`Tolak registrasi ${row.nama_lengkap}`}
+                                    aria-label={`Tolak registrasi ${onlineRow.nama_lengkap}`}
                                     disabled={actionLoading}
                                   >
                                     <XCircle size={16} />
@@ -366,7 +447,7 @@ const RegistrasiKlienPage = () => {
                                   </AlertDialogHeader>
                                   <AlertDialogFooter>
                                     <AlertDialogCancel>Batal</AlertDialogCancel>
-                                    <AlertDialogAction onClick={() => handleTolak(row)}>
+                                    <AlertDialogAction onClick={() => handleTolak(onlineRow)}>
                                       Ya
                                     </AlertDialogAction>
                                   </AlertDialogFooter>
@@ -377,8 +458,7 @@ const RegistrasiKlienPage = () => {
                         );
                       }
 
-                      const columnKey = column.key as keyof RegistrasiItem;
-                      const value = row[columnKey];
+                      const value = (row as Record<string, unknown>)[column.key];
 
                       if (FILE_COLUMNS.has(column.key)) {
                         if (!value) {
@@ -415,7 +495,7 @@ const RegistrasiKlienPage = () => {
 
                       const cellValue = formatCellValue(
                         column.key,
-                        value ? String(value) : null,
+                        value !== null && value !== undefined ? String(value) : null,
                       );
 
                       return (

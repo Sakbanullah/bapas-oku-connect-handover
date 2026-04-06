@@ -219,7 +219,6 @@ const RegistrationFormSection = () => {
                   <option value="">Pilih</option>
                   <option value="LAKI-LAKI">LAKI-LAKI</option>
                   <option value="PEREMPUAN">PEREMPUAN</option>
-                  <option value="LAINNYA">LAINNYA</option>
                 </select>
               </label>
               <label className="space-y-2 text-sm text-foreground">

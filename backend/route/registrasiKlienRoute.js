@@ -6,6 +6,17 @@ const authMiddleware = require("../middleware/authMiddleware");
 const router = express.Router();
 const dbPromise = db.promise();
 
+const KATEGORI_TO_TYPE = {
+  DEWASA: "BKD",
+  ANAK: "BKA",
+};
+
+const JENIS_KELAMIN_TO_KLIEN = {
+  "LAKI-LAKI": "L",
+  PEREMPUAN: "P",
+  LAINNYA: "LAINNYA",
+};
+
 const upload = multer({
   dest: "uploads/",
   limits: { fileSize: 5 * 1024 * 1024 },
@@ -37,7 +48,7 @@ router.post("/", upload.fields(fileFields), async (req, res) => {
     };
 
     const [result] = await dbPromise.query(
-      `INSERT INTO registrasi_klien SET ?`,
+      `INSERT INTO registrasi_klien_online SET ?`,
       payload
     );
 
@@ -57,7 +68,7 @@ router.post("/", upload.fields(fileFields), async (req, res) => {
 router.get("/", async (req, res) => {
   try {
     const [rows] = await dbPromise.query(
-      `SELECT * FROM registrasi_klien ORDER BY id DESC`
+      `SELECT * FROM registrasi_klien_online ORDER BY id DESC`
     );
     res.json(rows);
   } catch (error) {
@@ -72,7 +83,7 @@ router.get("/", async (req, res) => {
 router.get("/:id", async (req, res) => {
   try {
     const [rows] = await dbPromise.query(
-      `SELECT * FROM registrasi_klien WHERE id = ?`,
+      `SELECT * FROM registrasi_klien_online WHERE id = ?`,
       [req.params.id]
     );
 
@@ -91,44 +102,43 @@ router.get("/:id", async (req, res) => {
    TERIMA (TRANSACTION BENAR)
 ========================= */
 router.post("/terima", authMiddleware, async (req, res) => {
-  const connection = await dbPromise.getConnection();
-
   try {
-    await connection.beginTransaction();
+    await dbPromise.beginTransaction();
 
     const { id } = req.body;
 
     if (!id) {
-      await connection.rollback();
+      await dbPromise.rollback();
       return res.status(400).json({ message: "ID wajib ada" });
     }
 
     // Ambil data dari registrasi
-    const [rows] = await connection.query(
-      `SELECT * FROM registrasi_klien WHERE id = ?`,
+    const [rows] = await dbPromise.query(
+      `SELECT * FROM registrasi_klien_online WHERE id = ?`,
       [id]
     );
 
     if (rows.length === 0) {
-      await connection.rollback();
+      await dbPromise.rollback();
       return res.status(404).json({ message: "Data tidak ditemukan" });
     }
 
     const data = rows[0];
+    const mappedType = KATEGORI_TO_TYPE[data.kategori_klien];
 
     // Validasi
-    if (!data.nama_lengkap || !data.kategori_klien) {
-      await connection.rollback();
+    if (!data.nama_lengkap || !mappedType) {
+      await dbPromise.rollback();
       return res.status(400).json({
-        message: "Field wajib kosong (nama / kategori)",
+        message: "Data registrasi tidak valid untuk dipindahkan ke tabel klien",
       });
     }
 
     // Mapping field
     const klienData = {
       nama: data.nama_lengkap,
-      jenisKelamin: data.jenis_kelamin || null,
-      type: data.kategori_klien,
+      jenisKelamin: JENIS_KELAMIN_TO_KLIEN[data.jenis_kelamin] || null,
+      type: mappedType,
       tindakPidana: data.perkara || null,
       program: data.masa_pembimbingan || null,
       lamaPidana: data.masa_pidana || null,
@@ -140,28 +150,44 @@ router.post("/terima", authMiddleware, async (req, res) => {
     };
 
     // Insert ke tabel klien
-    await connection.query(
-      `INSERT INTO klien SET ?`,
-      klienData
+    await dbPromise.query(
+      `INSERT INTO klien
+       (nama, jenis_kelamin, type, tindak_pidana, program, lama_pidana, ekspirasi_akhir, kelurahan, kecamatan, kabupaten, keterangan, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+      [
+        klienData.nama,
+        klienData.jenisKelamin,
+        klienData.type,
+        klienData.tindakPidana,
+        klienData.program,
+        klienData.lamaPidana,
+        klienData.ekspirasiAkhir,
+        klienData.kelurahan,
+        klienData.kecamatan,
+        klienData.kabupaten,
+        klienData.keterangan,
+      ]
     );
 
     // Hapus dari registrasi
-    await connection.query(
-      `DELETE FROM registrasi_klien WHERE id = ?`,
+    await dbPromise.query(
+      `DELETE FROM registrasi_klien_online WHERE id = ?`,
       [id]
     );
 
-    await connection.commit();
+    await dbPromise.commit();
 
     res.json({
       message: "Registrasi diterima dan dipindahkan ke klien",
     });
   } catch (error) {
-    await connection.rollback();
+    try {
+      await dbPromise.rollback();
+    } catch (rollbackError) {
+      console.error("Rollback TERIMA gagal:", rollbackError);
+    }
     console.error("Error TERIMA:", error);
     res.status(500).json({ error: error.message });
-  } finally {
-    connection.release();
   }
 });
 
@@ -173,7 +199,7 @@ router.delete("/tolak/:id", authMiddleware, async (req, res) => {
     const { id } = req.params;
 
     const [rows] = await dbPromise.query(
-      `SELECT id FROM registrasi_klien WHERE id = ?`,
+      `SELECT id FROM registrasi_klien_online WHERE id = ?`,
       [id]
     );
 
@@ -182,7 +208,7 @@ router.delete("/tolak/:id", authMiddleware, async (req, res) => {
     }
 
     await dbPromise.query(
-      `DELETE FROM registrasi_klien WHERE id = ?`,
+      `DELETE FROM registrasi_klien_online WHERE id = ?`,
       [id]
     );
 

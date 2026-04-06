@@ -186,7 +186,7 @@ const RegistrasiKlienPage = () => {
   const handleTerima = async (item: RegistrasiItem) => {
     setActionLoading(true);
     try {
-      await apiClient.post("/api/registrasi-klien/terima", item);
+      await apiClient.post("/api/registrasi-klien/terima", { id: item.id });
       toast({
         title: "Berhasil",
         description: `Registrasi ${item.nama_lengkap} diterima dan dipindahkan ke klien.`,

@@ -16,16 +16,30 @@ const Login = () => {
     e.preventDefault();
     setIsLoading(true);
     try {
-      if (await login(username, password)) {
+      const result = await login(username, password);
+
+      if (result.success) {
         toast({
           title: "Login Berhasil",
           description: "Selamat datang di dashboard.",
         });
         navigate("/dashboard");
-      } else {
+      } else if (result.reason === "network") {
+        toast({
+          title: "Server tidak terhubung",
+          description: "Pastikan backend aktif di port 5000 lalu coba lagi.",
+          variant: "destructive",
+        });
+      } else if (result.reason === "invalid_credentials") {
         toast({
           title: "Login Gagal",
           description: "Username atau password salah.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Login gagal",
+          description: "Terjadi kendala pada server. Silakan coba lagi.",
           variant: "destructive",
         });
       }

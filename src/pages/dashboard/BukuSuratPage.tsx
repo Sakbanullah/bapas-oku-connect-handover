@@ -4,6 +4,7 @@ import { Plus, Edit, Trash2, BookOpen } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 import { apiClient as axios } from "@/lib/api";
+import ConfirmActionDialog from "@/components/dashboard/ConfirmActionDialog";
 
 const API_URL = "/api/bukusurat";
 
@@ -178,12 +179,28 @@ const BukuSuratPage = () => {
             className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
           />
           <div className="flex gap-2">
-            <button
-              onClick={handleSave}
-              className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
-            >
-              Simpan
-            </button>
+            {editing ? (
+              <ConfirmActionDialog
+                title="Konfirmasi Simpan"
+                description="Apakah Anda yakin ingin menyimpan perubahan buku surat ini?"
+                onConfirm={handleSave}
+                trigger={
+                  <button
+                    type="button"
+                    className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
+                  >
+                    Simpan
+                  </button>
+                }
+              />
+            ) : (
+              <button
+                onClick={handleSave}
+                className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
+              >
+                Simpan
+              </button>
+            )}
             <button
               onClick={resetForm}
               className="bg-muted text-foreground px-4 py-2 rounded-lg text-sm font-medium"
@@ -226,12 +243,19 @@ const BukuSuratPage = () => {
                   >
                     <Edit size={16} />
                   </button>
-                  <button
-                    onClick={() => handleDelete(b.id)}
-                    className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                  <ConfirmActionDialog
+                    title="Konfirmasi Hapus"
+                    description="Apakah Anda yakin ingin menghapus buku surat ini?"
+                    onConfirm={() => handleDelete(b.id)}
+                    trigger={
+                      <button
+                        type="button"
+                        className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    }
+                  />
                 </td>
               </tr>
             ))}

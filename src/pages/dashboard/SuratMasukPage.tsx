@@ -4,6 +4,7 @@ import { Plus, Edit, Trash2, MailOpen, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiClient as axios } from "@/lib/api";
 import { formatDateToDmy } from "@/lib/date";
+import ConfirmActionDialog from "@/components/dashboard/ConfirmActionDialog";
 
 const SuratMasukPage = () => {
   const [data, setData] = useState<
@@ -129,8 +130,6 @@ const SuratMasukPage = () => {
 
   // ==================== DELETE ====================
   const handleDelete = async (id: string | number) => {
-    if (!confirm("Hapus surat masuk ini?")) return;
-
     try {
       await axios.delete(`${API_URL}/${id}`);
       toast({ title: "Berhasil", description: "Surat masuk dihapus" });
@@ -270,12 +269,28 @@ const SuratMasukPage = () => {
             className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
           />
           <div className="flex gap-2">
-            <button
-              onClick={handleSave}
-              className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
-            >
-              Simpan
-            </button>
+            {editing ? (
+              <ConfirmActionDialog
+                title="Konfirmasi Simpan"
+                description="Apakah Anda yakin ingin menyimpan perubahan surat masuk ini?"
+                onConfirm={handleSave}
+                trigger={
+                  <button
+                    type="button"
+                    className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
+                  >
+                    Simpan
+                  </button>
+                }
+              />
+            ) : (
+              <button
+                onClick={handleSave}
+                className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
+              >
+                Simpan
+              </button>
+            )}
             <button
               onClick={resetForm}
               className="bg-muted text-foreground px-4 py-2 rounded-lg text-sm font-medium"
@@ -351,12 +366,19 @@ const SuratMasukPage = () => {
                   >
                     <Edit size={16} />
                   </button>
-                  <button
-                    onClick={() => handleDelete(s.id)}
-                    className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                  <ConfirmActionDialog
+                    title="Konfirmasi Hapus"
+                    description="Apakah Anda yakin ingin menghapus surat masuk ini?"
+                    onConfirm={() => handleDelete(s.id)}
+                    trigger={
+                      <button
+                        type="button"
+                        className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    }
+                  />
                 </td>
               </tr>
             ))}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { apiClient } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { CheckCircle, XCircle } from "lucide-react";
@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import ImageLightbox from "@/components/dashboard/ImageLightbox";
 
 type RegistrasiItem = {
   id: number;
@@ -195,6 +196,7 @@ const RegistrasiKlienPage = () => {
     src: string;
     alt: string;
   } | null>(null);
+  const tableScrollRef = useRef<HTMLDivElement | null>(null);
 
   const fetchData = async () => {
     setLoading(true);
@@ -260,31 +262,29 @@ const RegistrasiKlienPage = () => {
     }
   };
 
-  useEffect(() => {
-    const handleEsc = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setLightboxImage(null);
-      }
-    };
-
-    if (lightboxImage) {
-      window.addEventListener("keydown", handleEsc);
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-
-    return () => {
-      window.removeEventListener("keydown", handleEsc);
-      document.body.style.overflow = "";
-    };
-  }, [lightboxImage]);
-
   const baseUrl =
     (apiClient.defaults.baseURL || "http://localhost:5000").replace(/\/$/, "");
 
   useEffect(() => {
     fetchData();
+  }, []);
+
+  useEffect(() => {
+    tableScrollRef.current?.scrollTo({
+      left: 0,
+      top: 0,
+      behavior: "auto",
+    });
+  }, [activeTab, registrasiOnline.length, registrasiDiterima.length]);
+
+  useEffect(() => {
+    const previousHtmlOverflowX = document.documentElement.style.overflowX;
+
+    document.documentElement.style.overflowX = "hidden";
+
+    return () => {
+      document.documentElement.style.overflowX = previousHtmlOverflowX;
+    };
   }, []);
 
   const currentData =
@@ -302,7 +302,7 @@ const RegistrasiKlienPage = () => {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 max-w-full space-y-6 overflow-x-hidden">
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold text-foreground">Registrasi Klien Online</h1>
         <p className="text-sm text-muted-foreground max-w-3xl">
@@ -310,7 +310,7 @@ const RegistrasiKlienPage = () => {
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid min-w-0 gap-4 md:grid-cols-3">
         <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
           <p className="text-sm text-muted-foreground">Total ditampilkan</p>
           <p className="text-2xl font-bold text-foreground">{summary.total}</p>
@@ -325,7 +325,7 @@ const RegistrasiKlienPage = () => {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-5 shadow-sm space-y-4">
+      <div className="min-w-0 max-w-full overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm space-y-4">
         <div className="flex gap-2">
           {([
             { key: "online", label: "Registrasi Online" },
@@ -360,7 +360,10 @@ const RegistrasiKlienPage = () => {
           )}
         </div>
 
-        <div className="overflow-auto">
+        <div
+          ref={tableScrollRef}
+          className="w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden"
+        >
           <table className="w-full min-w-[6000px] text-left text-sm">
             <thead className="text-xs uppercase text-muted-foreground">
               <tr>
@@ -511,7 +514,7 @@ const RegistrasiKlienPage = () => {
           </table>
         </div>
       </div>
-      {lightboxImage && (
+      {false && lightboxImage && (
         <div
           className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
           role="dialog"
@@ -539,6 +542,11 @@ const RegistrasiKlienPage = () => {
           </div>
         </div>
       )}
+      <ImageLightbox
+        image={lightboxImage}
+        onClose={() => setLightboxImage(null)}
+        ariaLabel="Preview foto registrasi"
+      />
     </div>
   );
 };

@@ -4,6 +4,7 @@ import { useToast } from "@/hooks/use-toast";
 
 import { apiClient as axios } from "@/lib/api";
 import { formatDateToDmy } from "@/lib/date";
+import ConfirmActionDialog from "@/components/dashboard/ConfirmActionDialog";
 
 interface BukuSurat {
   id: number;
@@ -420,12 +421,28 @@ const SuratKeluarPage = () => {
           />
 
           <div className="flex gap-2">
-            <button
-              onClick={handleSave}
-              className="bg-navy text-white px-4 py-2 rounded-lg"
-            >
-              Simpan
-            </button>
+            {editing ? (
+              <ConfirmActionDialog
+                title="Konfirmasi Simpan"
+                description="Apakah Anda yakin ingin menyimpan perubahan surat keluar ini?"
+                onConfirm={handleSave}
+                trigger={
+                  <button
+                    type="button"
+                    className="bg-navy text-white px-4 py-2 rounded-lg"
+                  >
+                    Simpan
+                  </button>
+                }
+              />
+            ) : (
+              <button
+                onClick={handleSave}
+                className="bg-navy text-white px-4 py-2 rounded-lg"
+              >
+                Simpan
+              </button>
+            )}
             <button
               onClick={resetForm}
               className="bg-muted text-foreground px-4 py-2 rounded-lg"
@@ -511,12 +528,19 @@ const SuratKeluarPage = () => {
                   >
                     <Edit size={16} />
                   </button>
-                  <button
-                    onClick={() => handleDelete(s.id)}
-                    className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                  <ConfirmActionDialog
+                    title="Konfirmasi Hapus"
+                    description="Apakah Anda yakin ingin menghapus surat keluar ini?"
+                    onConfirm={() => handleDelete(s.id)}
+                    trigger={
+                      <button
+                        type="button"
+                        className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    }
+                  />
                 </td>
               </tr>
             ))}

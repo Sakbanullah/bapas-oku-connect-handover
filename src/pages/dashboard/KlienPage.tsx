@@ -4,6 +4,7 @@ import { Plus, Edit, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiClient as axios } from "@/lib/api";
 import { formatDateToDmy } from "@/lib/date";
+import ConfirmActionDialog from "@/components/dashboard/ConfirmActionDialog";
 
 type KlienForm = {
   nama: string;
@@ -122,8 +123,11 @@ const KlienPage = () => {
   // ✅ Diubah: sekarang pakai API
   const handleDelete = async (id: string) => {
     try {
-      await axios.delete(`${API_URL}/${id}`);
-      toast({ title: "Dihapus", description: "Klien berhasil dihapus" });
+      const res = await axios.delete(`${API_URL}/${id}`);
+      toast({
+        title: "Dihapus",
+        description: res.data?.message || "Klien berhasil dihapus",
+      });
       fetchData();
     } catch (err: any) {
       toast({
@@ -338,12 +342,28 @@ const KlienPage = () => {
           </div>
 
           <div className="flex gap-2">
-            <button
-              onClick={handleSave}
-              className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
-            >
-              Simpan
-            </button>
+            {editing ? (
+              <ConfirmActionDialog
+                title="Konfirmasi Simpan"
+                description="Apakah Anda yakin ingin menyimpan perubahan data klien ini?"
+                onConfirm={handleSave}
+                trigger={
+                  <button
+                    type="button"
+                    className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
+                  >
+                    Simpan
+                  </button>
+                }
+              />
+            ) : (
+              <button
+                onClick={handleSave}
+                className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
+              >
+                Simpan
+              </button>
+            )}
             <button
               onClick={resetForm}
               className="bg-muted text-foreground px-4 py-2 rounded-lg text-sm font-medium"
@@ -457,12 +477,19 @@ const KlienPage = () => {
                       >
                         <Edit size={16} />
                       </button>
-                      <button
-                        onClick={() => handleDelete(k.id)}
-                        className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
-                      >
-                        <Trash2 size={16} />
-                      </button>
+                      <ConfirmActionDialog
+                        title="Konfirmasi Hapus"
+                        description="Apakah Anda yakin ingin menghapus data klien ini?"
+                        onConfirm={() => handleDelete(k.id)}
+                        trigger={
+                          <button
+                            type="button"
+                            className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        }
+                      />
                     </td>
                   </tr>
                 );

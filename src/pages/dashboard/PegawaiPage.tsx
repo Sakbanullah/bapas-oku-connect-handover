@@ -3,6 +3,7 @@ import { Pegawai } from "@/lib/types";
 import { Plus, Edit, Trash2, User, Archive, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiClient as axios } from "@/lib/api";
+import ConfirmActionDialog from "@/components/dashboard/ConfirmActionDialog";
 
 const PegawaiPage = () => {
   const [data, setData] = useState<
@@ -110,7 +111,6 @@ const PegawaiPage = () => {
   };
 
   const handleDelete = async (id: string | number) => {
-    if (!confirm("Hapus pegawai ini?")) return;
     try {
       await axios.delete(`${API_URL}/${id}`);
       toast({ title: "Dihapus", description: "Pegawai berhasil dihapus" });
@@ -274,12 +274,28 @@ const PegawaiPage = () => {
             </div>
           </div>
           <div className="flex gap-2">
-            <button
-              onClick={handleSave}
-              className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
-            >
-              Simpan
-            </button>
+            {editing ? (
+              <ConfirmActionDialog
+                title="Konfirmasi Simpan"
+                description="Apakah Anda yakin ingin menyimpan perubahan data pegawai ini?"
+                onConfirm={handleSave}
+                trigger={
+                  <button
+                    type="button"
+                    className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
+                  >
+                    Simpan
+                  </button>
+                }
+              />
+            ) : (
+              <button
+                onClick={handleSave}
+                className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
+              >
+                Simpan
+              </button>
+            )}
             <button
               onClick={resetForm}
               className="bg-muted text-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-muted/80"
@@ -374,12 +390,19 @@ const PegawaiPage = () => {
                   >
                     <Edit size={16} />
                   </button>
-                  <button
-                    onClick={() => handleDelete(p.id)}
-                    className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                  <ConfirmActionDialog
+                    title="Konfirmasi Hapus"
+                    description="Apakah Anda yakin ingin menghapus data pegawai ini?"
+                    onConfirm={() => handleDelete(p.id)}
+                    trigger={
+                      <button
+                        type="button"
+                        className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    }
+                  />
                 </td>
               </tr>
             ))}

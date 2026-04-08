@@ -1,5 +1,6 @@
 const db = require("../db");
 const dbPromise = db.promise();
+const ACCEPTED_REGISTRATION_TABLE = "registrasi_klien_diterima";
 
 const Klien = {
   getAll: async () => {
@@ -112,7 +113,40 @@ const Klien = {
   },
 
   delete: async (id) => {
-    await dbPromise.query("DELETE FROM klien WHERE id = ?", [id]);
+    await dbPromise.beginTransaction();
+
+    try {
+      const [klienDeleteResult] = await dbPromise.query(
+        "DELETE FROM klien WHERE id = ?",
+        [id],
+      );
+
+      let deletedAcceptedRegistrations = 0;
+
+      if (klienDeleteResult.affectedRows > 0) {
+        const [acceptedTableRows] = await dbPromise.query(
+          `SHOW TABLES LIKE '${ACCEPTED_REGISTRATION_TABLE}'`,
+        );
+
+        if (acceptedTableRows.length > 0) {
+          const [acceptedDeleteResult] = await dbPromise.query(
+            `DELETE FROM ${ACCEPTED_REGISTRATION_TABLE} WHERE klien_id = ?`,
+            [id],
+          );
+          deletedAcceptedRegistrations = acceptedDeleteResult.affectedRows || 0;
+        }
+      }
+
+      await dbPromise.commit();
+
+      return {
+        deletedKlien: klienDeleteResult.affectedRows || 0,
+        deletedAcceptedRegistrations,
+      };
+    } catch (error) {
+      await dbPromise.rollback();
+      throw error;
+    }
   },
 };
 

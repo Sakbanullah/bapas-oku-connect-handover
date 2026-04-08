@@ -72,6 +72,7 @@ export interface ActivityLog {
     | "BERITA"
     | "PEGAWAI"
     | "KLIEN"
+    | "REGISTRASI"
     | "SURAT"
     | "AUTH"
     | "SURVEI"

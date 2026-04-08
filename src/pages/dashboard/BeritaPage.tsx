@@ -4,6 +4,8 @@ import { Plus, Edit, Trash2, Calendar, Image } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiClient as axios } from "@/lib/api";
 import { formatDateToDmy } from "@/lib/date";
+import ConfirmActionDialog from "@/components/dashboard/ConfirmActionDialog";
+import ImageLightbox from "@/components/dashboard/ImageLightbox";
 
 const BeritaPage = () => {
   const [data, setData] = useState<(Berita & { gambarUrl?: string })[]>([]);
@@ -62,26 +64,6 @@ const BeritaPage = () => {
     fetchData();
   }, []);
 
-  useEffect(() => {
-    const handleEsc = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setPreviewImage(null);
-      }
-    };
-
-    if (previewImage) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleEsc);
-    } else {
-      document.body.style.overflow = "";
-    }
-
-    return () => {
-      window.removeEventListener("keydown", handleEsc);
-      document.body.style.overflow = "";
-    };
-  }, [previewImage]);
-
   // ================= Reset Form =================
   const resetForm = () => {
     setForm({ judul: "", isi: "", tanggal: "", gambar: null });
@@ -135,7 +117,6 @@ const BeritaPage = () => {
 
   // ================= Hapus =================
   const handleDelete = async (id: string | number) => {
-    if (!confirm("Yakin ingin menghapus berita ini?")) return;
     try {
       await axios.delete(`${API_URL}/${id}`);
       toast({ title: "Berhasil", description: "Berita berhasil dihapus" });
@@ -242,12 +223,28 @@ const BeritaPage = () => {
             )}
           </div>
           <div className="flex gap-2">
-            <button
-              onClick={handleSave}
-              className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
-            >
-              Simpan
-            </button>
+            {editing ? (
+              <ConfirmActionDialog
+                title="Konfirmasi Simpan"
+                description="Apakah Anda yakin ingin menyimpan perubahan berita ini?"
+                onConfirm={handleSave}
+                trigger={
+                  <button
+                    type="button"
+                    className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
+                  >
+                    Simpan
+                  </button>
+                }
+              />
+            ) : (
+              <button
+                onClick={handleSave}
+                className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
+              >
+                Simpan
+              </button>
+            )}
             <button
               onClick={resetForm}
               className="bg-muted text-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-muted/80"
@@ -342,12 +339,19 @@ const BeritaPage = () => {
                   >
                     <Edit size={16} />
                   </button>
-                  <button
-                    onClick={() => handleDelete(b.id)}
-                    className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                  <ConfirmActionDialog
+                    title="Konfirmasi Hapus"
+                    description="Apakah Anda yakin ingin menghapus berita ini?"
+                    onConfirm={() => handleDelete(b.id)}
+                    trigger={
+                      <button
+                        type="button"
+                        className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    }
+                  />
                 </td>
               </tr>
             ))}
@@ -414,7 +418,7 @@ const BeritaPage = () => {
           </div>
         </div>
       </div>
-      {previewImage && (
+      {false && previewImage && (
         <div
           className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4"
           role="dialog"
@@ -442,6 +446,11 @@ const BeritaPage = () => {
           </div>
         </div>
       )}
+      <ImageLightbox
+        image={previewImage}
+        onClose={() => setPreviewImage(null)}
+        ariaLabel="Preview gambar berita"
+      />
     </div>
   );
 };

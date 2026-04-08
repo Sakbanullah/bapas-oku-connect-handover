@@ -2,9 +2,19 @@ const express = require("express");
 const multer = require("multer");
 const db = require("../db");
 const authMiddleware = require("../middleware/authMiddleware");
+const ActivityLog = require("../model/activityLogModel");
 
 const router = express.Router();
 const dbPromise = db.promise();
+const actorFromReq = (req) => req.user?.name || req.user?.username || "System";
+
+const writeLog = async (data) => {
+  try {
+    await ActivityLog.create(data);
+  } catch (err) {
+    console.error("Gagal menyimpan activity log registrasi:", err.message);
+  }
+};
 
 const KATEGORI_TO_TYPE = {
   DEWASA: "BKD",
@@ -311,6 +321,13 @@ router.post("/terima", authMiddleware, async (req, res) => {
 
     await dbPromise.commit();
 
+    await writeLog({
+      user: actorFromReq(req),
+      action: "ACCEPT",
+      module: "REGISTRASI",
+      description: `Menerima registrasi klien: ${data.nama_lengkap || `#${id}`}`,
+    });
+
     res.json({
       message: "Registrasi diterima dan dipindahkan ke klien",
     });
@@ -333,7 +350,7 @@ router.delete("/tolak/:id", authMiddleware, async (req, res) => {
     const { id } = req.params;
 
     const [rows] = await dbPromise.query(
-      `SELECT id FROM registrasi_klien_online WHERE id = ?`,
+      `SELECT id, nama_lengkap FROM registrasi_klien_online WHERE id = ?`,
       [id]
     );
 
@@ -345,6 +362,13 @@ router.delete("/tolak/:id", authMiddleware, async (req, res) => {
       `DELETE FROM registrasi_klien_online WHERE id = ?`,
       [id]
     );
+
+    await writeLog({
+      user: actorFromReq(req),
+      action: "REJECT",
+      module: "REGISTRASI",
+      description: `Menolak registrasi klien: ${rows[0]?.nama_lengkap || `#${id}`}`,
+    });
 
     res.json({ message: "Registrasi ditolak dan dihapus" });
   } catch (error) {

@@ -81,14 +81,23 @@ router.put("/:id", async (req, res) => {
 router.delete("/:id", async (req, res) => {
   try {
     const existing = await Klien.getById(req.params.id);
-    await Klien.delete(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ message: "Klien tidak ditemukan" });
+    }
+
+    const deleteResult = await Klien.delete(req.params.id);
     await writeLog({
       user: actorFromReq(req),
       action: "DELETE",
       module: "KLIEN",
-      description: `Menghapus klien: ${existing?.nama || `#${req.params.id}`}`,
+      description: `Menghapus klien: ${existing.nama || `#${req.params.id}`}${deleteResult.deletedAcceptedRegistrations ? ` (arsip registrasi terhapus: ${deleteResult.deletedAcceptedRegistrations})` : ""}`,
     });
-    res.json({ message: "Klien berhasil dihapus" });
+    res.json({
+      message: deleteResult.deletedAcceptedRegistrations
+        ? "Klien dan data registrasi diterima terkait berhasil dihapus"
+        : "Klien berhasil dihapus",
+      deletedAcceptedRegistrations: deleteResult.deletedAcceptedRegistrations,
+    });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

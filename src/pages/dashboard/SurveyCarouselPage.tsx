@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Plus, Edit, Trash2, Image, Calendar } from "lucide-react";
+import { Plus, Edit, Trash2, Image } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiClient as axios } from "@/lib/api";
 import { SurveyCarouselItem } from "@/lib/types";
-import { formatDateToDmy } from "@/lib/date";
+import ConfirmActionDialog from "@/components/dashboard/ConfirmActionDialog";
+import ImageLightbox from "@/components/dashboard/ImageLightbox";
 
 const SurveyCarouselPage = () => {
   const [data, setData] = useState<
@@ -24,10 +25,6 @@ const SurveyCarouselPage = () => {
   } | null>(null);
 
   const API_URL = "/api/survey-carousel";
-
-  const formatDate = (value?: string) => {
-    return formatDateToDmy(value) || "-";
-  };
 
   const fetchData = async () => {
     try {
@@ -52,26 +49,6 @@ const SurveyCarouselPage = () => {
   useEffect(() => {
     fetchData();
   }, []);
-
-  useEffect(() => {
-    const handleEsc = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setPreviewImage(null);
-      }
-    };
-
-    if (previewImage) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleEsc);
-    } else {
-      document.body.style.overflow = "";
-    }
-
-    return () => {
-      window.removeEventListener("keydown", handleEsc);
-      document.body.style.overflow = "";
-    };
-  }, [previewImage]);
 
   const resetForm = () => {
     setForm({ judul: "", gambar: null });
@@ -119,7 +96,6 @@ const SurveyCarouselPage = () => {
   };
 
   const handleDelete = async (id: string | number) => {
-    if (!confirm("Yakin ingin menghapus gambar survei ini?")) return;
     try {
       await axios.delete(`${API_URL}/${id}`);
       toast({ title: "Berhasil", description: "Gambar survei dihapus" });
@@ -201,12 +177,28 @@ const SurveyCarouselPage = () => {
             )}
           </div>
           <div className="flex gap-2">
-            <button
-              onClick={handleSave}
-              className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
-            >
-              Simpan
-            </button>
+            {editing ? (
+              <ConfirmActionDialog
+                title="Konfirmasi Simpan"
+                description="Apakah Anda yakin ingin menyimpan perubahan data survei ini?"
+                onConfirm={handleSave}
+                trigger={
+                  <button
+                    type="button"
+                    className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
+                  >
+                    Simpan
+                  </button>
+                }
+              />
+            ) : (
+              <button
+                onClick={handleSave}
+                className="bg-navy text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-navy-light"
+              >
+                Simpan
+              </button>
+            )}
             <button
               onClick={resetForm}
               className="bg-muted text-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-muted/80"
@@ -223,9 +215,6 @@ const SurveyCarouselPage = () => {
               <tr className="border-b border-border bg-muted/50">
                 <th className="text-left p-4 font-medium text-muted-foreground">
                   No
-                </th>
-                <th className="text-left p-4 font-medium text-muted-foreground">
-                  Tanggal
                 </th>
                 <th className="text-left p-4 font-medium text-muted-foreground">
                   Judul
@@ -246,9 +235,6 @@ const SurveyCarouselPage = () => {
               >
                 <td className="p-4 font-medium text-foreground">
                   {index + 1}
-                </td>
-                <td className="p-4 text-muted-foreground flex items-center gap-1">
-                  <Calendar size={14} /> {formatDate(item.updatedAt)}
                 </td>
                 <td className="p-4 font-medium text-foreground">
                   {item.judul || "-"}
@@ -284,12 +270,19 @@ const SurveyCarouselPage = () => {
                   >
                     <Edit size={16} />
                   </button>
-                  <button
-                    onClick={() => handleDelete(item.id)}
-                    className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                  <ConfirmActionDialog
+                    title="Konfirmasi Hapus"
+                    description="Apakah Anda yakin ingin menghapus gambar survei ini?"
+                    onConfirm={() => handleDelete(item.id)}
+                    trigger={
+                      <button
+                        type="button"
+                        className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    }
+                  />
                 </td>
               </tr>
             ))}
@@ -306,7 +299,7 @@ const SurveyCarouselPage = () => {
           </tbody>
         </table>
       </div>
-      {previewImage && (
+      {false && previewImage && (
         <div
           className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4"
           role="dialog"
@@ -334,6 +327,11 @@ const SurveyCarouselPage = () => {
           </div>
         </div>
       )}
+      <ImageLightbox
+        image={previewImage}
+        onClose={() => setPreviewImage(null)}
+        ariaLabel="Preview gambar survei"
+      />
     </div>
   );
 };

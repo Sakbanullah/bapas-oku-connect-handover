@@ -138,6 +138,7 @@ DROP TABLE IF EXISTS `pegawai`;
 CREATE TABLE `pegawai` (
   `id` int NOT NULL AUTO_INCREMENT,
   `nama` varchar(255) NOT NULL,
+  `nip` varchar(100) DEFAULT NULL,
   `jabatan` varchar(255) NOT NULL,
   `kategori` varchar(255) NOT NULL,
   `foto` varchar(500) DEFAULT NULL,
@@ -149,8 +150,8 @@ CREATE TABLE `pegawai` (
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Dumping data for table `pegawai`
-INSERT INTO `pegawai` (`id`, `nama`, `jabatan`, `kategori`, `foto`, `zip_file_name`, `zip_file_path`, `created_at`, `updated_at`) VALUES (2, 'HAIKAL TIRTA ALBANNA', 'KEPALA', 'Pejabat Struktural', 'uploads\f4127c414a70eb94f0f45c964f3a5eb1', 'PKS BAPAS dengan Pertukangan Kayu Satria Jaya (2).zip', 'uploads\a05d6361bd2fbe7afee27bfd9c7285c8', '2026-02-26 03:01:58', '2026-02-28 08:04:56');
-INSERT INTO `pegawai` (`id`, `nama`, `jabatan`, `kategori`, `foto`, `zip_file_name`, `zip_file_path`, `created_at`, `updated_at`) VALUES (3, 'dikiii', 'diki', 'Pembimbing Kemasyarakatan', 'uploads\5d2d77efde2332f09c2228590a1d8593', 'PKS BAPAS dengan Pertukangan Kayu Satria Jaya (2).zip', 'uploads\cc88de93d4198901bcb746b1499151fb', '2026-02-26 03:08:07', '2026-02-28 08:04:56');
+INSERT INTO `pegawai` (`id`, `nama`, `nip`, `jabatan`, `kategori`, `foto`, `zip_file_name`, `zip_file_path`, `created_at`, `updated_at`) VALUES (2, 'HAIKAL TIRTA ALBANNA', '198901012015011001', 'KEPALA', 'Pejabat Struktural', 'uploads\f4127c414a70eb94f0f45c964f3a5eb1', 'PKS BAPAS dengan Pertukangan Kayu Satria Jaya (2).zip', 'uploads\a05d6361bd2fbe7afee27bfd9c7285c8', '2026-02-26 03:01:58', '2026-02-28 08:04:56');
+INSERT INTO `pegawai` (`id`, `nama`, `nip`, `jabatan`, `kategori`, `foto`, `zip_file_name`, `zip_file_path`, `created_at`, `updated_at`) VALUES (3, 'dikiii', '199203152018021002', 'diki', 'Pembimbing Kemasyarakatan', 'uploads\5d2d77efde2332f09c2228590a1d8593', 'PKS BAPAS dengan Pertukangan Kayu Satria Jaya (2).zip', 'uploads\cc88de93d4198901bcb746b1499151fb', '2026-02-26 03:08:07', '2026-02-28 08:04:56');
 
 -- Table structure for table `surat_keluar`
 DROP TABLE IF EXISTS `surat_keluar`;

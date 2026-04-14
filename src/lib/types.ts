@@ -24,6 +24,7 @@ export interface Berita {
 export interface Pegawai {
   id: string;
   nama: string;
+  nip?: string;
   jabatan: string;
   foto?: string;
   kategori:

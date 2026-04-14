@@ -26,6 +26,7 @@ const Pegawai = {
   create: async (data) => {
     const {
       nama,
+      nip,
       jabatan,
       kategori,
       foto,
@@ -35,10 +36,11 @@ const Pegawai = {
 
     const [result] = await dbPromise.query(
       `INSERT INTO pegawai
-        (nama, jabatan, kategori, foto, zip_file_name, zip_file_path, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, NOW())`,
+        (nama, nip, jabatan, kategori, foto, zip_file_name, zip_file_path, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
       [
         nama,
+        nip || null,
         jabatan,
         kategori,
         foto || null,
@@ -57,6 +59,10 @@ const Pegawai = {
     if (data.nama !== undefined) {
       fields.push("nama = ?");
       values.push(data.nama);
+    }
+    if (data.nip !== undefined) {
+      fields.push("nip = ?");
+      values.push(data.nip);
     }
     if (data.jabatan !== undefined) {
       fields.push("jabatan = ?");

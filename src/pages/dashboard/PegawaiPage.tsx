@@ -1,20 +1,23 @@
 import { useState, useEffect } from "react";
 import { Pegawai } from "@/lib/types";
-import { Plus, Edit, Trash2, User, Archive, Download } from "lucide-react";
+import { Plus, Edit, Trash2, User, Download, Search, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiClient as axios } from "@/lib/api";
 import ConfirmActionDialog from "@/components/dashboard/ConfirmActionDialog";
+import { Input } from "@/components/ui/input";
 
 const PegawaiPage = () => {
   const [data, setData] = useState<
     (Pegawai & { zipFileName?: string; zipFileUrl?: string })[]
   >([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [editing, setEditing] = useState<
     (Pegawai & { zipFileName?: string; zipFileUrl?: string }) | null
   >(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({
     nama: "",
+    nip: "",
     jabatan: "",
     kategori: "Pejabat Struktural" as Pegawai["kategori"],
     foto: null as File | null,
@@ -56,6 +59,7 @@ const PegawaiPage = () => {
   const resetForm = () => {
     setForm({
       nama: "",
+      nip: "",
       jabatan: "",
       kategori: "Pejabat Struktural",
       foto: null,
@@ -78,6 +82,7 @@ const PegawaiPage = () => {
     try {
       const formData = new FormData();
       formData.append("nama", form.nama);
+      formData.append("nip", form.nip);
       formData.append("jabatan", form.jabatan);
       formData.append("kategori", form.kategori);
       if (form.foto) {
@@ -130,6 +135,7 @@ const PegawaiPage = () => {
     setEditing(p);
     setForm({
       nama: p.nama,
+      nip: p.nip || "",
       jabatan: p.jabatan,
       kategori: p.kategori,
       foto: null,
@@ -160,20 +166,29 @@ const PegawaiPage = () => {
   };
 
   // Pagination Logic
-  const totalItems = data.length;
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredData = data.filter((item) =>
+    item.nama.toLowerCase().includes(normalizedSearch),
+  );
+
+  const totalItems = filteredData.length;
   const isShowAll = itemsPerPage === -1;
   const totalPages = isShowAll ? 1 : Math.ceil(totalItems / itemsPerPage);
 
   const startIndex = isShowAll ? 0 : (currentPage - 1) * itemsPerPage;
   const paginatedData = isShowAll
-    ? data
-    : data.slice(startIndex, startIndex + itemsPerPage);
+    ? filteredData
+    : filteredData.slice(startIndex, startIndex + itemsPerPage);
 
   const handlePageChange = (newPage: number) => {
     if (newPage >= 1 && newPage <= totalPages) {
       setCurrentPage(newPage);
     }
   };
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery]);
 
   return (
     <div className="space-y-6">
@@ -189,6 +204,42 @@ const PegawaiPage = () => {
           <Plus size={16} /> Tambah
         </button>
       </div>
+      <div className="rounded-2xl border border-border bg-gradient-to-r from-background to-muted/30 p-4 shadow-sm">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-foreground">
+              Pencarian Pegawai
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Temukan data lebih cepat berdasarkan nama pegawai.
+            </p>
+          </div>
+          <div className="flex w-full items-center gap-2 rounded-xl border border-border bg-background px-3 shadow-sm sm:max-w-md">
+            <Search size={16} className="text-muted-foreground" />
+            <Input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari nama pegawai..."
+              className="border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="rounded-full p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                aria-label="Hapus pencarian pegawai"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">
+          Menampilkan <span className="font-semibold text-foreground">{totalItems}</span>{" "}
+          pegawai{searchQuery ? ` untuk "${searchQuery}"` : ""}.
+        </p>
+      </div>
       {showForm && (
         <div className="bg-card rounded-xl p-6 shadow-sm border border-border space-y-4">
           <h3 className="font-bold text-foreground">
@@ -198,6 +249,12 @@ const PegawaiPage = () => {
             placeholder="Nama"
             value={form.nama}
             onChange={(e) => setForm({ ...form, nama: e.target.value })}
+            className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+          />
+          <input
+            placeholder="NIP"
+            value={form.nip}
+            onChange={(e) => setForm({ ...form, nip: e.target.value })}
             className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
           />
           <input
@@ -319,6 +376,9 @@ const PegawaiPage = () => {
                 Nama
               </th>
               <th className="text-left p-4 font-medium text-muted-foreground">
+                NIP
+              </th>
+              <th className="text-left p-4 font-medium text-muted-foreground">
                 Jabatan
               </th>
               <th className="text-left p-4 font-medium text-muted-foreground">
@@ -333,79 +393,93 @@ const PegawaiPage = () => {
             </tr>
           </thead>
           <tbody>
-            {paginatedData.map((p, index) => (
-              <tr
-                key={p.id}
-                className="border-b border-border hover:bg-muted/30"
-              >
-                <td className="p-4 font-medium text-foreground">
-                  {startIndex + index + 1}
-                </td>
-                <td className="p-4">
-                  <div className="w-10 h-10 rounded-full bg-navy/10 flex items-center justify-center overflow-hidden">
-                    {p.foto ? (
-                      <img
-                        src={p.foto}
-                        alt=""
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <User size={18} className="text-navy/50" />
-                    )}
-                  </div>
-                </td>
-                <td className="p-4 font-medium text-foreground">{p.nama}</td>
-                <td className="p-4 text-muted-foreground">{p.jabatan}</td>
-                <td className="p-4">
-                  <span className="px-2 py-1 rounded-full bg-navy/10 text-navy text-[10px] font-bold uppercase tracking-wider">
-                    {p.kategori}
-                  </span>
-                </td>
-                <td className="p-4 text-muted-foreground text-center">
-                  {p.zipFileUrl || (p as any).zip_file_path ? (
-                    <button
-                      onClick={() =>
-                        downloadZip(
-                          p.id,
-                          p.zipFileName ||
-                            (p as any).zip_file_name ||
-                            "arsip.zip",
-                        )
-                      }
-                      className="inline-flex items-center justify-center p-2 rounded-full hover:bg-navy/10 text-navy transition-colors"
-                      title="Download Arsip (ZIP)"
-                    >
-                      <Download size={18} />
-                    </button>
-                  ) : (
-                    <span className="text-xs text-muted-foreground/40 italic">
-                      -
+            {paginatedData.length > 0 ? (
+              paginatedData.map((p, index) => (
+                <tr
+                  key={p.id}
+                  className="border-b border-border hover:bg-muted/30"
+                >
+                  <td className="p-4 font-medium text-foreground">
+                    {startIndex + index + 1}
+                  </td>
+                  <td className="p-4">
+                    <div className="w-10 h-10 rounded-full bg-navy/10 flex items-center justify-center overflow-hidden">
+                      {p.foto ? (
+                        <img
+                          src={p.foto}
+                          alt=""
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <User size={18} className="text-navy/50" />
+                      )}
+                    </div>
+                  </td>
+                  <td className="p-4 font-medium text-foreground">{p.nama}</td>
+                  <td className="p-4 text-muted-foreground">
+                    {p.nip || "-"}
+                  </td>
+                  <td className="p-4 text-muted-foreground">{p.jabatan}</td>
+                  <td className="p-4">
+                    <span className="px-2 py-1 rounded-full bg-navy/10 text-navy text-[10px] font-bold uppercase tracking-wider">
+                      {p.kategori}
                     </span>
-                  )}
-                </td>
-                <td className="p-4 text-right">
-                  <button
-                    onClick={() => handleEdit(p)}
-                    className="p-1.5 rounded hover:bg-navy/10 text-navy mr-1"
-                  >
-                    <Edit size={16} />
-                  </button>
-                  <ConfirmActionDialog
-                    title="Konfirmasi Hapus"
-                    description="Apakah Anda yakin ingin menghapus data pegawai ini?"
-                    onConfirm={() => handleDelete(p.id)}
-                    trigger={
+                  </td>
+                  <td className="p-4 text-muted-foreground text-center">
+                    {p.zipFileUrl || (p as any).zip_file_path ? (
                       <button
-                        type="button"
-                        className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
+                        onClick={() =>
+                          downloadZip(
+                            p.id,
+                            p.zipFileName ||
+                              (p as any).zip_file_name ||
+                              "arsip.zip",
+                          )
+                        }
+                        className="inline-flex items-center justify-center p-2 rounded-full hover:bg-navy/10 text-navy transition-colors"
+                        title="Download Arsip (ZIP)"
                       >
-                        <Trash2 size={16} />
+                        <Download size={18} />
                       </button>
-                    }
-                  />
+                    ) : (
+                      <span className="text-xs text-muted-foreground/40 italic">
+                        -
+                      </span>
+                    )}
+                  </td>
+                  <td className="p-4 text-right">
+                    <button
+                      onClick={() => handleEdit(p)}
+                      className="p-1.5 rounded hover:bg-navy/10 text-navy mr-1"
+                    >
+                      <Edit size={16} />
+                    </button>
+                    <ConfirmActionDialog
+                      title="Konfirmasi Hapus"
+                      description="Apakah Anda yakin ingin menghapus data pegawai ini?"
+                      onConfirm={() => handleDelete(p.id)}
+                      trigger={
+                        <button
+                          type="button"
+                          className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      }
+                    />
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td
+                  colSpan={8}
+                  className="p-6 text-center text-sm text-muted-foreground"
+                >
+                  Data pegawai tidak ditemukan.
                 </td>
               </tr>
-            ))}
+            )}
           </tbody>
         </table>
 
@@ -414,7 +488,7 @@ const PegawaiPage = () => {
           <div className="text-xs text-muted-foreground">
             Menampilkan{" "}
             <span className="font-medium">
-              {isShowAll ? 1 : startIndex + 1}
+              {totalItems === 0 ? 0 : isShowAll ? 1 : startIndex + 1}
             </span>{" "}
             sampai{" "}
             <span className="font-medium">

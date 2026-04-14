@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { Klien } from "@/lib/types";
-import { Plus, Edit, Trash2 } from "lucide-react";
+import { Plus, Edit, Trash2, Search, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiClient as axios } from "@/lib/api";
 import { formatDateToDmy } from "@/lib/date";
 import ConfirmActionDialog from "@/components/dashboard/ConfirmActionDialog";
+import { Input } from "@/components/ui/input";
 
 type KlienForm = {
   nama: string;
@@ -37,6 +38,7 @@ const createEmptyForm = (): KlienForm => ({
 const KlienPage = () => {
   const [data, setData] = useState<Klien[]>([]);
   const [filter, setFilter] = useState<"ALL" | "BKD" | "BKA">("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
   const [editing, setEditing] = useState<Klien | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<KlienForm>(createEmptyForm());
@@ -82,8 +84,10 @@ const KlienPage = () => {
     fetchData();
   }, []);
 
-  const filtered =
-    filter === "ALL" ? data : data.filter((k) => k.type === filter);
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filtered = (
+    filter === "ALL" ? data : data.filter((k) => k.type === filter)
+  ).filter((k) => k.nama.toLowerCase().includes(normalizedSearch));
 
   // ✅ Diubah: sekarang pakai API
   const handleSave = async () => {
@@ -181,7 +185,7 @@ const KlienPage = () => {
   // Reset to page 1 on filter change
   useEffect(() => {
     setCurrentPage(1);
-  }, [filter]);
+  }, [filter, searchQuery]);
 
   const displayValue = (value: string) => (value ? value : "-");
 
@@ -214,6 +218,43 @@ const KlienPage = () => {
             {f === "ALL" ? "Semua" : f}
           </button>
         ))}
+      </div>
+
+      <div className="rounded-2xl border border-border bg-gradient-to-r from-background to-muted/30 p-4 shadow-sm">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-foreground">
+              Pencarian Klien
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Gunakan nama klien untuk mempersempit data yang tampil.
+            </p>
+          </div>
+          <div className="flex w-full items-center gap-2 rounded-xl border border-border bg-background px-3 shadow-sm sm:max-w-md">
+            <Search size={16} className="text-muted-foreground" />
+            <Input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari nama klien..."
+              className="border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="rounded-full p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                aria-label="Hapus pencarian klien"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">
+          Menampilkan <span className="font-semibold text-foreground">{totalItems}</span>{" "}
+          klien{searchQuery ? ` untuk "${searchQuery}"` : ""}.
+        </p>
       </div>
 
       {showForm && (
@@ -421,79 +462,90 @@ const KlienPage = () => {
               </tr>
             </thead>
             <tbody>
-              {paginatedData.map((k, index) => {
-                const rowNumber = startIndex + index + 1;
-                return (
-                  <tr
-                    key={k.id}
-                    className="border-b border-border hover:bg-muted/30"
+              {paginatedData.length > 0 ? (
+                paginatedData.map((k, index) => {
+                  const rowNumber = startIndex + index + 1;
+                  return (
+                    <tr
+                      key={k.id}
+                      className="border-b border-border hover:bg-muted/30"
+                    >
+                      <td className="p-4 font-medium text-foreground">
+                        {rowNumber}
+                      </td>
+                      <td className="p-4 font-medium text-foreground">{k.nama}</td>
+                      <td className="p-4 text-muted-foreground">
+                        {displayValue(k.jenisKelamin)}
+                      </td>
+                      <td className="p-4">
+                        <span
+                          className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${
+                            k.type === "BKD"
+                              ? "bg-navy/10 text-navy"
+                              : "bg-gold/20 text-gold"
+                          }`}
+                        >
+                          {k.type}
+                        </span>
+                      </td>
+                      <td className="p-4 text-muted-foreground">
+                        {displayValue(k.tindakPidana)}
+                      </td>
+                      <td className="p-4 text-muted-foreground">
+                        {displayValue(k.program)}
+                      </td>
+                      <td className="p-4 text-muted-foreground">
+                        {displayValue(k.lamaPidana)}
+                      </td>
+                      <td className="p-4 text-muted-foreground">
+                        {formatDateToDmy(k.ekspirasiAkhir) || "-"}
+                      </td>
+                      <td className="p-4 text-muted-foreground">
+                        {displayValue(k.kelurahan)}
+                      </td>
+                      <td className="p-4 text-muted-foreground">
+                        {displayValue(k.kecamatan)}
+                      </td>
+                      <td className="p-4 text-muted-foreground">
+                        {displayValue(k.kabupaten)}
+                      </td>
+                      <td className="p-4 text-muted-foreground">
+                        {displayValue(k.keterangan)}
+                      </td>
+                      <td className="p-4 text-right">
+                        <button
+                          onClick={() => handleEdit(k)}
+                          className="p-1.5 rounded hover:bg-navy/10 text-navy mr-1"
+                        >
+                          <Edit size={16} />
+                        </button>
+                        <ConfirmActionDialog
+                          title="Konfirmasi Hapus"
+                          description="Apakah Anda yakin ingin menghapus data klien ini?"
+                          onConfirm={() => handleDelete(k.id)}
+                          trigger={
+                            <button
+                              type="button"
+                              className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          }
+                        />
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td
+                    colSpan={13}
+                    className="p-6 text-center text-sm text-muted-foreground"
                   >
-                    <td className="p-4 font-medium text-foreground">
-                      {rowNumber}
-                    </td>
-                    <td className="p-4 font-medium text-foreground">{k.nama}</td>
-                    <td className="p-4 text-muted-foreground">
-                      {displayValue(k.jenisKelamin)}
-                    </td>
-                    <td className="p-4">
-                      <span
-                        className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${
-                          k.type === "BKD"
-                            ? "bg-navy/10 text-navy"
-                            : "bg-gold/20 text-gold"
-                        }`}
-                      >
-                        {k.type}
-                      </span>
-                    </td>
-                    <td className="p-4 text-muted-foreground">
-                      {displayValue(k.tindakPidana)}
-                    </td>
-                    <td className="p-4 text-muted-foreground">
-                      {displayValue(k.program)}
-                    </td>
-                    <td className="p-4 text-muted-foreground">
-                      {displayValue(k.lamaPidana)}
-                    </td>
-          <td className="p-4 text-muted-foreground">
-            {formatDateToDmy(k.ekspirasiAkhir) || "-"}
-          </td>
-                    <td className="p-4 text-muted-foreground">
-                      {displayValue(k.kelurahan)}
-                    </td>
-                    <td className="p-4 text-muted-foreground">
-                      {displayValue(k.kecamatan)}
-                    </td>
-                    <td className="p-4 text-muted-foreground">
-                      {displayValue(k.kabupaten)}
-                    </td>
-                    <td className="p-4 text-muted-foreground">
-                      {displayValue(k.keterangan)}
-                    </td>
-                    <td className="p-4 text-right">
-                      <button
-                        onClick={() => handleEdit(k)}
-                        className="p-1.5 rounded hover:bg-navy/10 text-navy mr-1"
-                      >
-                        <Edit size={16} />
-                      </button>
-                      <ConfirmActionDialog
-                        title="Konfirmasi Hapus"
-                        description="Apakah Anda yakin ingin menghapus data klien ini?"
-                        onConfirm={() => handleDelete(k.id)}
-                        trigger={
-                          <button
-                            type="button"
-                            className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        }
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
+                    Data klien tidak ditemukan.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -503,7 +555,7 @@ const KlienPage = () => {
           <div className="text-xs text-muted-foreground">
             Menampilkan{" "}
             <span className="font-medium">
-              {isShowAll ? 1 : startIndex + 1}
+              {totalItems === 0 ? 0 : isShowAll ? 1 : startIndex + 1}
             </span>{" "}
             sampai{" "}
             <span className="font-medium">

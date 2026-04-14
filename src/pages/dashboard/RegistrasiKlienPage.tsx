@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { apiClient } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { CheckCircle, XCircle } from "lucide-react";
+import { CheckCircle, Search, X, XCircle } from "lucide-react";
 import { formatDateToDmy } from "@/lib/date";
 import {
   AlertDialog,
@@ -15,6 +15,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import ImageLightbox from "@/components/dashboard/ImageLightbox";
+import { Input } from "@/components/ui/input";
 
 type RegistrasiItem = {
   id: number;
@@ -71,6 +72,7 @@ type RegistrasiDiterimaItem = RegistrasiItem & {
 };
 
 type RegistrasiTab = "online" | "diterima";
+type RegistrasiKategoriFilter = "ALL" | "BKD" | "BKA";
 
 const ACTIONS_COLUMN_KEY = "actions" as const;
 
@@ -185,10 +187,27 @@ const imageSizeClass = "h-20 w-20 rounded-lg border border-border overflow-hidde
 const actionIconButtonClass =
   "flex items-center justify-center p-1.5 rounded transition";
 
+const mapRegistrasiKategoriToFilter = (kategori: string) => {
+  const normalized = String(kategori || "").trim().toUpperCase();
+
+  if (normalized === "DEWASA" || normalized === "BKD") {
+    return "BKD";
+  }
+
+  if (normalized === "ANAK" || normalized === "BKA") {
+    return "BKA";
+  }
+
+  return "ALL";
+};
+
 const RegistrasiKlienPage = () => {
   const [registrasiOnline, setRegistrasiOnline] = useState<RegistrasiItem[]>([]);
   const [registrasiDiterima, setRegistrasiDiterima] = useState<RegistrasiDiterimaItem[]>([]);
   const [activeTab, setActiveTab] = useState<RegistrasiTab>("online");
+  const [kategoriFilter, setKategoriFilter] =
+    useState<RegistrasiKategoriFilter>("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const { toast } = useToast();
@@ -289,9 +308,20 @@ const RegistrasiKlienPage = () => {
 
   const currentData =
     activeTab === "online" ? registrasiOnline : registrasiDiterima;
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredCurrentData = currentData.filter((item) => {
+    const matchesKategori =
+      kategoriFilter === "ALL" ||
+      mapRegistrasiKategoriToFilter(item.kategori_klien) === kategoriFilter;
+    const matchesSearch = item.nama_lengkap
+      .toLowerCase()
+      .includes(normalizedSearch);
+
+    return matchesKategori && matchesSearch;
+  });
   const currentColumns =
     activeTab === "online" ? ONLINE_TABLE_COLUMNS : ACCEPTED_TABLE_COLUMNS;
-  const rowCount = currentData.length;
+  const rowCount = filteredCurrentData.length;
   const summary = useMemo(
     () => ({
       total: rowCount,
@@ -346,6 +376,23 @@ const RegistrasiKlienPage = () => {
           ))}
         </div>
 
+        <div className="flex gap-2">
+          {(["ALL", "BKD", "BKA"] as const).map((filter) => (
+            <button
+              key={filter}
+              type="button"
+              onClick={() => setKategoriFilter(filter)}
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                kategoriFilter === filter
+                  ? "bg-navy text-primary-foreground"
+                  : "bg-muted text-foreground hover:bg-muted/80"
+              }`}
+            >
+              {filter === "ALL" ? "Semua" : filter}
+            </button>
+          ))}
+        </div>
+
         <div className="flex items-center justify-between">
           <div>
             <p className="text-lg font-semibold text-foreground">
@@ -358,6 +405,48 @@ const RegistrasiKlienPage = () => {
           {(loading || actionLoading) && (
             <span className="text-xs font-semibold text-navy">Memuat...</span>
           )}
+        </div>
+
+        <div className="rounded-2xl border border-border bg-gradient-to-r from-background to-muted/30 p-4 shadow-sm">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-foreground">
+                Pencarian Registrasi
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Cari data registrasi berdasarkan nama klien pada tab aktif.
+              </p>
+            </div>
+            <div className="flex w-full items-center gap-2 rounded-xl border border-border bg-background px-3 shadow-sm lg:max-w-md">
+              <Search size={16} className="text-muted-foreground" />
+              <Input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari nama klien..."
+                className="border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="rounded-full p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                  aria-label="Hapus pencarian registrasi"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Menampilkan <span className="font-semibold text-foreground">{rowCount}</span>{" "}
+            data pada tab{" "}
+            <span className="font-semibold text-foreground">
+              {activeTab === "online" ? "Registrasi Online" : "Registrasi Diterima"}
+            </span>
+            {kategoriFilter !== "ALL" ? ` dengan filter ${kategoriFilter}` : ""}
+            {searchQuery ? ` untuk "${searchQuery}"` : ""}.
+          </p>
         </div>
 
         <div
@@ -376,16 +465,18 @@ const RegistrasiKlienPage = () => {
               </tr>
             </thead>
             <tbody>
-                  {currentData.length === 0 && !loading ? (
+                  {filteredCurrentData.length === 0 && !loading ? (
                     <tr>
                       <td colSpan={currentColumns.length + 1} className="py-6 px-5 text-center text-sm text-muted-foreground">
-                        {activeTab === "online"
-                          ? "Belum ada registrasi online masuk."
-                          : "Belum ada riwayat registrasi diterima."}
+                        {searchQuery.trim()
+                          ? "Data registrasi klien tidak ditemukan."
+                          : activeTab === "online"
+                            ? "Belum ada registrasi online masuk."
+                            : "Belum ada riwayat registrasi diterima."}
                       </td>
                     </tr>
               ) : (
-                currentData.map((row, rowIndex) => (
+                filteredCurrentData.map((row, rowIndex) => (
                   <tr
                     key={
                       activeTab === "online"

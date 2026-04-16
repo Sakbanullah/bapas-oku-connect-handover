@@ -90,13 +90,11 @@ router.delete("/:id", async (req, res) => {
       user: actorFromReq(req),
       action: "DELETE",
       module: "KLIEN",
-      description: `Menghapus klien: ${existing.nama || `#${req.params.id}`}${deleteResult.deletedAcceptedRegistrations ? ` (arsip registrasi terhapus: ${deleteResult.deletedAcceptedRegistrations})` : ""}`,
+      description: `Menghapus klien: ${existing.nama || `#${req.params.id}`}`,
     });
     res.json({
-      message: deleteResult.deletedAcceptedRegistrations
-        ? "Klien dan data registrasi diterima terkait berhasil dihapus"
-        : "Klien berhasil dihapus",
-      deletedAcceptedRegistrations: deleteResult.deletedAcceptedRegistrations,
+      message: "Klien berhasil dihapus",
+      deletedKlien: deleteResult.deletedKlien,
     });
   } catch (error) {
     res.status(500).json({ error: error.message });

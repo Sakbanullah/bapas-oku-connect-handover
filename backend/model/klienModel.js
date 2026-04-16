@@ -1,16 +1,226 @@
 const db = require("../db");
+
 const dbPromise = db.promise();
-const ACCEPTED_REGISTRATION_TABLE = "registrasi_klien_diterima";
+
+const KLIEN_TABLE_COLUMNS = [
+  ["source_registrasi_id", "INT DEFAULT NULL"],
+  ["accepted_by", "VARCHAR(255) DEFAULT NULL"],
+  ["accepted_at", "DATETIME DEFAULT NULL"],
+  ["email", "VARCHAR(192) DEFAULT NULL"],
+  ["tanggal_diterima", "DATE DEFAULT NULL"],
+  ["residivis", "ENUM('YA','TIDAK') DEFAULT 'TIDAK'"],
+  ["tempat_lahir", "VARCHAR(255) DEFAULT NULL"],
+  ["tanggal_lahir", "DATE DEFAULT NULL"],
+  ["pendidikan", "VARCHAR(128) DEFAULT NULL"],
+  ["pekerjaan_semula", "VARCHAR(255) DEFAULT NULL"],
+  ["agama", "ENUM('ISLAM','KRISTEN_PROTESTAN','KATOLIK','HINDU','BUDHA') DEFAULT NULL"],
+  ["nomor_hp_klien", "VARCHAR(32) DEFAULT NULL"],
+  ["nama_ayah", "VARCHAR(255) DEFAULT NULL"],
+  ["nomor_hp_penjamin", "VARCHAR(32) DEFAULT NULL"],
+  ["nomor_register", "VARCHAR(64) DEFAULT NULL"],
+  ["nomor_sk", "VARCHAR(64) DEFAULT NULL"],
+  ["tanggal_sk", "DATE DEFAULT NULL"],
+  [
+    "upt_asal",
+    "ENUM('LAPAS KELAS II B MUARA DUA','LAPAS KELAS II B MARTAPURA','RUTAN KELAS II BATURAJA') DEFAULT NULL",
+  ],
+  ["masa_pembimbingan", "ENUM('AWAL','LANJUTAN','PENGAKHIRAN') DEFAULT NULL"],
+  ["tanggal_pembimbingan_awal", "DATE DEFAULT NULL"],
+  ["tanggal_pembimbingan_lanjutan", "DATE DEFAULT NULL"],
+  ["tanggal_pembimbingan_akhir", "DATE DEFAULT NULL"],
+  ["perkara", "VARCHAR(255) DEFAULT NULL"],
+  ["masa_pidana", "VARCHAR(128) DEFAULT NULL"],
+  ["tanggal_ditahan", "DATE DEFAULT NULL"],
+  ["dua_per_tiga_mp", "VARCHAR(64) DEFAULT NULL"],
+  ["ekspirasi", "DATE DEFAULT NULL"],
+  ["jenis_laporan", "ENUM('ASIMILAI','ASMILIASI RUMAH','PB','CMB','CB') DEFAULT NULL"],
+  ["nama_pk", "VARCHAR(255) DEFAULT NULL"],
+  ["foto_tampak_depan", "VARCHAR(255) DEFAULT NULL"],
+  ["foto_tampak_kanan", "VARCHAR(255) DEFAULT NULL"],
+  ["foto_tampak_kiri", "VARCHAR(255) DEFAULT NULL"],
+  ["foto_ciri_khusus", "VARCHAR(255) DEFAULT NULL"],
+  ["foto_cacat_tubuh", "VARCHAR(255) DEFAULT NULL"],
+  ["keterangan_lain", "TEXT"],
+  [
+    "updated_at",
+    "DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+  ],
+];
+
+const FIELD_MAPPINGS = [
+  { column: "source_registrasi_id", keys: ["source_registrasi_id", "sourceRegistrasiId"] },
+  { column: "accepted_by", keys: ["accepted_by", "acceptedBy"] },
+  { column: "accepted_at", keys: ["accepted_at", "acceptedAt"] },
+  { column: "email", keys: ["email"] },
+  { column: "tanggal_diterima", keys: ["tanggal_diterima", "tanggalDiterima"] },
+  { column: "nama", keys: ["nama", "nama_lengkap", "namaLengkap"] },
+  { column: "residivis", keys: ["residivis"] },
+  { column: "tempat_lahir", keys: ["tempat_lahir", "tempatLahir"] },
+  { column: "tanggal_lahir", keys: ["tanggal_lahir", "tanggalLahir"] },
+  { column: "pendidikan", keys: ["pendidikan"] },
+  { column: "pekerjaan_semula", keys: ["pekerjaan_semula", "pekerjaanSemula"] },
+  {
+    column: "type",
+    keys: ["type", "kategori_klien", "kategoriKlien"],
+    transform: (value) => {
+      const normalized = String(value || "").trim().toUpperCase();
+
+      if (normalized === "DEWASA") return "BKD";
+      if (normalized === "ANAK") return "BKA";
+      if (normalized === "BKD" || normalized === "BKA") return normalized;
+
+      return value;
+    },
+  },
+  {
+    column: "jenis_kelamin",
+    keys: ["jenis_kelamin", "jenisKelamin"],
+    transform: (value) => {
+      const normalized = String(value || "").trim().toUpperCase();
+
+      if (normalized === "LAKI-LAKI") return "L";
+      if (normalized === "PEREMPUAN") return "P";
+      if (normalized === "L" || normalized === "P") return normalized;
+
+      return value;
+    },
+  },
+  { column: "agama", keys: ["agama"] },
+  { column: "kelurahan", keys: ["kelurahan"] },
+  { column: "kecamatan", keys: ["kecamatan"] },
+  { column: "kabupaten", keys: ["kabupaten"] },
+  { column: "nomor_hp_klien", keys: ["nomor_hp_klien", "nomorHpKlien"] },
+  { column: "nama_ayah", keys: ["nama_ayah", "namaAyah"] },
+  {
+    column: "nomor_hp_penjamin",
+    keys: ["nomor_hp_penjamin", "nomorHpPenjamin"],
+  },
+  { column: "nomor_register", keys: ["nomor_register", "nomorRegister"] },
+  { column: "nomor_sk", keys: ["nomor_sk", "nomorSk"] },
+  { column: "tanggal_sk", keys: ["tanggal_sk", "tanggalSk"] },
+  { column: "upt_asal", keys: ["upt_asal", "uptAsal"] },
+  {
+    column: "masa_pembimbingan",
+    keys: ["masa_pembimbingan", "masaPembimbingan"],
+  },
+  {
+    column: "tanggal_pembimbingan_awal",
+    keys: ["tanggal_pembimbingan_awal", "tanggalPembimbinganAwal"],
+  },
+  {
+    column: "tanggal_pembimbingan_lanjutan",
+    keys: ["tanggal_pembimbingan_lanjutan", "tanggalPembimbinganLanjutan"],
+  },
+  {
+    column: "tanggal_pembimbingan_akhir",
+    keys: ["tanggal_pembimbingan_akhir", "tanggalPembimbinganAkhir"],
+  },
+  { column: "perkara", keys: ["perkara", "tindakPidana", "tindak_pidana"] },
+  {
+    column: "tindak_pidana",
+    keys: ["tindakPidana", "tindak_pidana", "perkara"],
+  },
+  { column: "masa_pidana", keys: ["masa_pidana", "masaPidana", "lamaPidana", "lama_pidana"] },
+  {
+    column: "lama_pidana",
+    keys: ["lamaPidana", "lama_pidana", "masa_pidana", "masaPidana"],
+  },
+  { column: "tanggal_ditahan", keys: ["tanggal_ditahan", "tanggalDitahan"] },
+  { column: "dua_per_tiga_mp", keys: ["dua_per_tiga_mp", "duaPerTigaMp"] },
+  { column: "ekspirasi", keys: ["ekspirasi", "ekspirasiAkhir", "ekspirasi_akhir"] },
+  {
+    column: "ekspirasi_akhir",
+    keys: ["ekspirasiAkhir", "ekspirasi_akhir", "ekspirasi"],
+  },
+  { column: "jenis_laporan", keys: ["jenis_laporan", "jenisLaporan", "program"] },
+  { column: "program", keys: ["program", "jenis_laporan", "jenisLaporan"] },
+  { column: "nama_pk", keys: ["nama_pk", "namaPk"] },
+  { column: "foto_tampak_depan", keys: ["foto_tampak_depan", "fotoTampakDepan"] },
+  { column: "foto_tampak_kanan", keys: ["foto_tampak_kanan", "fotoTampakKanan"] },
+  { column: "foto_tampak_kiri", keys: ["foto_tampak_kiri", "fotoTampakKiri"] },
+  { column: "foto_ciri_khusus", keys: ["foto_ciri_khusus", "fotoCiriKhusus"] },
+  { column: "foto_cacat_tubuh", keys: ["foto_cacat_tubuh", "fotoCacatTubuh"] },
+  { column: "keterangan_lain", keys: ["keterangan_lain", "keteranganLain", "keterangan"] },
+  { column: "keterangan", keys: ["keterangan", "keterangan_lain", "keteranganLain"] },
+];
+
+let ensureSchemaPromise = null;
+
+const normalizeValue = (value) => {
+  if (value === undefined) return undefined;
+  if (value === "") return null;
+  return value;
+};
+
+const getFirstDefinedValue = (data, keys) => {
+  for (const key of keys) {
+    if (Object.prototype.hasOwnProperty.call(data, key) && data[key] !== undefined) {
+      return data[key];
+    }
+  }
+
+  return undefined;
+};
+
+const buildPayload = (data = {}) =>
+  FIELD_MAPPINGS.reduce((payload, mapping) => {
+    const rawValue = getFirstDefinedValue(data, mapping.keys);
+
+    if (rawValue === undefined) {
+      return payload;
+    }
+
+    const transformedValue = mapping.transform
+      ? mapping.transform(rawValue, data)
+      : rawValue;
+
+    payload[mapping.column] = normalizeValue(transformedValue);
+    return payload;
+  }, {});
+
+const ensureSchema = async () => {
+  if (!ensureSchemaPromise) {
+    ensureSchemaPromise = (async () => {
+      const [rows] = await dbPromise.query(
+        `
+          SELECT COLUMN_NAME
+          FROM INFORMATION_SCHEMA.COLUMNS
+          WHERE TABLE_SCHEMA = DATABASE()
+            AND TABLE_NAME = 'klien'
+        `,
+      );
+
+      const existingColumns = new Set(rows.map((row) => row.COLUMN_NAME));
+
+      for (const [column, definition] of KLIEN_TABLE_COLUMNS) {
+        if (existingColumns.has(column)) {
+          continue;
+        }
+
+        await dbPromise.query(`ALTER TABLE klien ADD COLUMN ${column} ${definition}`);
+      }
+    })().catch((error) => {
+      ensureSchemaPromise = null;
+      throw error;
+    });
+  }
+
+  await ensureSchemaPromise;
+};
 
 const Klien = {
+  ensureSchema,
+
   getAll: async () => {
-    const [rows] = await dbPromise.query(
-      "SELECT id, nama, jenis_kelamin, type, tindak_pidana, program, lama_pidana, ekspirasi_akhir, kelurahan, kecamatan, kabupaten, keterangan FROM klien ORDER BY id DESC",
-    );
+    await ensureSchema();
+
+    const [rows] = await dbPromise.query("SELECT * FROM klien ORDER BY id DESC");
     return rows;
   },
 
   getById: async (id) => {
+    await ensureSchema();
+
     const [rows] = await dbPromise.query(
       "SELECT * FROM klien WHERE id = ? LIMIT 1",
       [id],
@@ -19,134 +229,47 @@ const Klien = {
   },
 
   create: async (data) => {
-    const {
-      nama,
-      jenisKelamin,
-      type,
-      tindakPidana,
-      program,
-      lamaPidana,
-      ekspirasiAkhir,
-      kelurahan,
-      kecamatan,
-      kabupaten,
-      keterangan,
-    } = data;
+    await ensureSchema();
+
+    const payload = buildPayload(data);
+    const columns = Object.keys(payload);
+
+    if (columns.length === 0) {
+      throw new Error("Data klien kosong");
+    }
 
     const [result] = await dbPromise.query(
-      `INSERT INTO klien 
-       (nama, jenis_kelamin, type, tindak_pidana, program, lama_pidana, ekspirasi_akhir, kelurahan, kecamatan, kabupaten, keterangan, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-      [
-        nama,
-        jenisKelamin,
-        type,
-        tindakPidana,
-        program,
-        lamaPidana,
-        ekspirasiAkhir,
-        kelurahan,
-        kecamatan,
-        kabupaten,
-        keterangan,
-      ],
+      `INSERT INTO klien (${columns.join(", ")}, created_at) VALUES (${columns
+        .map(() => "?")
+        .join(", ")}, NOW())`,
+      [...columns.map((column) => payload[column])],
     );
 
     return result.insertId;
   },
 
   update: async (id, data) => {
-    const fields = [];
-    const values = [];
+    await ensureSchema();
 
-    if (data.nama !== undefined) {
-      fields.push("nama = ?");
-      values.push(data.nama);
-    }
-    if (data.jenisKelamin !== undefined) {
-      fields.push("jenis_kelamin = ?");
-      values.push(data.jenisKelamin);
-    }
-    if (data.type !== undefined) {
-      fields.push("type = ?");
-      values.push(data.type);
-    }
-    if (data.tindakPidana !== undefined) {
-      fields.push("tindak_pidana = ?");
-      values.push(data.tindakPidana);
-    }
-    if (data.program !== undefined) {
-      fields.push("program = ?");
-      values.push(data.program);
-    }
-    if (data.lamaPidana !== undefined) {
-      fields.push("lama_pidana = ?");
-      values.push(data.lamaPidana);
-    }
-    if (data.ekspirasiAkhir !== undefined) {
-      fields.push("ekspirasi_akhir = ?");
-      values.push(data.ekspirasiAkhir);
-    }
-    if (data.kelurahan !== undefined) {
-      fields.push("kelurahan = ?");
-      values.push(data.kelurahan);
-    }
-    if (data.kecamatan !== undefined) {
-      fields.push("kecamatan = ?");
-      values.push(data.kecamatan);
-    }
-    if (data.kabupaten !== undefined) {
-      fields.push("kabupaten = ?");
-      values.push(data.kabupaten);
-    }
-    if (data.keterangan !== undefined) {
-      fields.push("keterangan = ?");
-      values.push(data.keterangan);
-    }
+    const payload = buildPayload(data);
+    const columns = Object.keys(payload);
 
-    if (fields.length === 0) return;
+    if (columns.length === 0) return;
 
-    values.push(id);
-
-    const sql = `UPDATE klien SET ${fields.join(", ")} WHERE id = ?`;
-    await dbPromise.query(sql, values);
+    await dbPromise.query(
+      `UPDATE klien SET ${columns.map((column) => `${column} = ?`).join(", ")} WHERE id = ?`,
+      [...columns.map((column) => payload[column]), id],
+    );
   },
 
   delete: async (id) => {
-    await dbPromise.beginTransaction();
+    await ensureSchema();
 
-    try {
-      const [klienDeleteResult] = await dbPromise.query(
-        "DELETE FROM klien WHERE id = ?",
-        [id],
-      );
+    const [result] = await dbPromise.query("DELETE FROM klien WHERE id = ?", [id]);
 
-      let deletedAcceptedRegistrations = 0;
-
-      if (klienDeleteResult.affectedRows > 0) {
-        const [acceptedTableRows] = await dbPromise.query(
-          `SHOW TABLES LIKE '${ACCEPTED_REGISTRATION_TABLE}'`,
-        );
-
-        if (acceptedTableRows.length > 0) {
-          const [acceptedDeleteResult] = await dbPromise.query(
-            `DELETE FROM ${ACCEPTED_REGISTRATION_TABLE} WHERE klien_id = ?`,
-            [id],
-          );
-          deletedAcceptedRegistrations = acceptedDeleteResult.affectedRows || 0;
-        }
-      }
-
-      await dbPromise.commit();
-
-      return {
-        deletedKlien: klienDeleteResult.affectedRows || 0,
-        deletedAcceptedRegistrations,
-      };
-    } catch (error) {
-      await dbPromise.rollback();
-      throw error;
-    }
+    return {
+      deletedKlien: result.affectedRows || 0,
+    };
   },
 };
 

@@ -58,7 +58,7 @@ const DashboardSidebar = ({ isCollapsed }: SidebarProps) => {
         {
           to: "/dashboard/registrasi-klien",
           icon: FileText,
-          label: "Registrasi Klien",
+          label: "Permintaan Registrasi",
           roles: ["admin"],
         },
         {

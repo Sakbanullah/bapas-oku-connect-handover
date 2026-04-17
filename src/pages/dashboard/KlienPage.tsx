@@ -10,6 +10,10 @@ import {
   MapPin,
   FileText,
   Scale,
+  Eye,
+  Camera,
+  Upload,
+  Image as ImageIcon,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiClient as axios } from "@/lib/api";
@@ -52,12 +56,17 @@ type KlienForm = {
   jenisLaporan: string;
   namaPk: string;
   keteranganLain: string;
+  fotoTampakDepan?: File | null;
+  fotoTampakKanan?: File | null;
+  fotoTampakKiri?: File | null;
+  fotoCiriKhusus?: File | null;
+  fotoCacatTubuh?: File | null;
 };
 
 type TableColumn = {
-  key: keyof Klien;
+  key: string;
   label: string;
-  type?: "date" | "datetime" | "image" | "badge" | "text";
+  type?: "date" | "datetime" | "image" | "badge" | "text" | "custom";
 };
 
 type PegawaiItem = {
@@ -115,11 +124,13 @@ type KlienApiResponse = {
   kecamatan?: string | null;
   kabupaten?: string | null;
   keterangan?: string | null;
+  wajib_lapor_done?: number | null;
 };
 
 const TABLE_COLUMNS: TableColumn[] = [
   { key: "nama", label: "Nama Lengkap" },
   { key: "type", label: "Kategori Klien", type: "badge" },
+  { key: "wajib_lapor_summary", label: "Wajib Lapor", type: "custom" },
   { key: "email", label: "Email" },
   { key: "tanggalDiterima", label: "Tanggal Diterima", type: "date" },
   { key: "residivis", label: "Residivis" },
@@ -204,6 +215,11 @@ const createEmptyForm = (): KlienForm => ({
   jenisLaporan: "",
   namaPk: "",
   keteranganLain: "",
+  fotoTampakDepan: null,
+  fotoTampakKanan: null,
+  fotoTampakKiri: null,
+  fotoCiriKhusus: null,
+  fotoCacatTubuh: null,
 });
 
 const fieldClass =
@@ -249,6 +265,87 @@ const formatJenisKelamin = (value?: string | null) => {
   return formatEnumText(value);
 };
 
+const FileInput = ({
+  label,
+  onChange,
+  currentImage,
+}: {
+  label: string;
+  onChange: (file: File | null) => void;
+  currentImage?: string | null;
+}) => {
+  const [preview, setPreview] = useState<string | null>(null);
+
+  return (
+    <div className="space-y-3">
+      <p className="text-sm font-semibold text-foreground">{label}</p>
+      <div className="flex items-center gap-4">
+        {(preview || currentImage) && (
+          <div className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-xl border border-border bg-muted">
+            <img
+              src={
+                preview ||
+                (currentImage?.startsWith("http")
+                  ? currentImage
+                  : currentImage?.startsWith("uploads")
+                    ? `http://localhost:5000/${currentImage}`
+                    : `/api/${currentImage}`)
+              }
+              alt={label}
+              className="h-full w-full object-cover"
+            />
+          </div>
+        )}
+        <label className="flex group min-h-[80px] flex-1 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-border/60 bg-muted/5 py-3 transition-all hover:border-navy/40 hover:bg-navy/5">
+          <div className="flex items-center gap-2">
+            <Camera
+              size={18}
+              className="text-muted-foreground group-hover:text-navy transition-colors"
+            />
+            <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground">
+              {preview ? "Ganti Foto" : "Unggah Foto"}
+            </span>
+          </div>
+          <input
+            type="file"
+            className="hidden"
+            accept="image/*"
+            onChange={(e) => {
+              const file = e.target.files?.[0] || null;
+              onChange(file);
+              if (file) {
+                const reader = new FileReader();
+                reader.onloadend = () => setPreview(reader.result as string);
+                reader.readAsDataURL(file);
+              }
+            }}
+          />
+        </label>
+      </div>
+    </div>
+  );
+};
+
+const calculateTargetWajibLapor = (
+  start: string | undefined,
+  end: string | undefined,
+) => {
+  if (!start || !end) return "-";
+  try {
+    const startDate = new Date(start);
+    const endDate = new Date(end);
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) return "-";
+
+    const diffMonths =
+      (endDate.getFullYear() - startDate.getFullYear()) * 12 +
+      (endDate.getMonth() - startDate.getMonth());
+
+    return Math.max(0, diffMonths);
+  } catch {
+    return "-";
+  }
+};
+
 const getErrorMessage = (error: unknown) =>
   error instanceof Error ? error.message : "Terjadi kesalahan";
 
@@ -277,7 +374,9 @@ const normalizeKlien = (item: KlienApiResponse): Klien => ({
   uptAsal: item.upt_asal ?? "",
   masaPembimbingan: item.masa_pembimbingan ?? "",
   tanggalPembimbinganAwal: formatDateValue(item.tanggal_pembimbingan_awal),
-  tanggalPembimbinganLanjutan: formatDateValue(item.tanggal_pembimbingan_lanjutan),
+  tanggalPembimbinganLanjutan: formatDateValue(
+    item.tanggal_pembimbingan_lanjutan,
+  ),
   tanggalPembimbinganAkhir: formatDateValue(item.tanggal_pembimbingan_akhir),
   perkara: item.perkara ?? item.tindak_pidana ?? "",
   masaPidana: item.masa_pidana ?? item.lama_pidana ?? "",
@@ -300,6 +399,7 @@ const normalizeKlien = (item: KlienApiResponse): Klien => ({
   kecamatan: item.kecamatan ?? "",
   kabupaten: item.kabupaten ?? "",
   keterangan: item.keterangan ?? item.keterangan_lain ?? "",
+  wajib_lapor_done: item.wajib_lapor_done ?? 0,
 });
 
 const KlienPage = () => {
@@ -311,6 +411,7 @@ const KlienPage = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [editing, setEditing] = useState<Klien | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [formTab, setFormTab] = useState("biodata");
   const [form, setForm] = useState<KlienForm>(createEmptyForm());
   const [lightboxImage, setLightboxImage] = useState<{
     src: string;
@@ -319,11 +420,18 @@ const KlienPage = () => {
   const { toast } = useToast();
 
   const API_URL = "/api/klien";
-  const baseUrl =
-    (axios.defaults.baseURL || "http://localhost:5000").replace(/\/$/, "");
+  const baseUrl = (axios.defaults.baseURL || "http://localhost:5000").replace(
+    /\/$/,
+    "",
+  );
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
+
+  const [selectedKlienForHistory, setSelectedKlienForHistory] =
+    useState<Klien | null>(null);
+  const [history, setHistory] = useState<any[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
@@ -341,6 +449,22 @@ const KlienPage = () => {
   useEffect(() => {
     void fetchData();
   }, [fetchData]);
+
+  const fetchHistory = async (clientId: string) => {
+    setHistoryLoading(true);
+    try {
+      const res = await axios.get(`/api/wajib-lapor/history/${clientId}`);
+      setHistory(res.data);
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: "Gagal memuat histori wajib lapor",
+        variant: "destructive",
+      });
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -392,20 +516,35 @@ const KlienPage = () => {
     }
 
     try {
-      const payload = {
-        ...form,
-        tindakPidana: form.perkara || null,
-        program: form.jenisLaporan || null,
-        lamaPidana: form.masaPidana || null,
-        ekspirasiAkhir: form.ekspirasi || null,
-        keterangan: form.keteranganLain || null,
+      const formData = new FormData();
+
+      // Append all text fields
+      Object.entries(form).forEach(([key, value]) => {
+        if (value instanceof File) {
+          formData.append(key, value);
+        } else if (value !== null && value !== undefined) {
+          formData.append(key, String(value));
+        }
+      });
+
+      // Special mappings (consistent with previous logic)
+      formData.append("tindakPidana", form.perkara || "");
+      formData.append("program", form.jenisLaporan || "");
+      formData.append("lamaPidana", form.masaPidana || "");
+      formData.append("ekspirasiAkhir", form.ekspirasi || "");
+      formData.append("keterangan", form.keteranganLain || "");
+
+      const config = {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
       };
 
       if (editing) {
-        await axios.put(`${API_URL}/${editing.id}`, payload);
+        await axios.put(`${API_URL}/${editing.id}`, formData, config);
         toast({ title: "Berhasil", description: "Klien diperbarui" });
       } else {
-        await axios.post(API_URL, payload);
+        await axios.post(API_URL, formData, config);
         toast({ title: "Berhasil", description: "Klien ditambahkan" });
       }
 
@@ -481,6 +620,7 @@ const KlienPage = () => {
     setForm(createEmptyForm());
     setEditing(null);
     setShowForm(false);
+    setFormTab("biodata");
   };
 
   const totalItems = filtered.length;
@@ -499,6 +639,45 @@ const KlienPage = () => {
 
   const renderCell = (item: Klien, column: TableColumn) => {
     const value = item[column.key];
+
+    if (column.key === "wajib_lapor_summary") {
+      const target = calculateTargetWajibLapor(
+        item.tanggalPembimbinganAwal,
+        item.tanggalPembimbinganAkhir,
+      );
+      const done = item.wajib_lapor_done || 0;
+
+      return (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-navy bg-navy/5 px-2 py-0.5 rounded">
+              {done} / {target}
+            </span>
+            <button
+              onClick={() => {
+                setSelectedKlienForHistory(item);
+                fetchHistory(item.id);
+              }}
+              className="group flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-background shadow-sm transition-all hover:border-navy/30 hover:bg-navy/5"
+              title="Lihat Histori Wajib Lapor"
+            >
+              <Eye
+                size={14}
+                className="text-muted-foreground transition-colors group-hover:text-navy"
+              />
+            </button>
+          </div>
+          <div className="h-1 w-24 overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full bg-navy transition-all"
+              style={{
+                width: `${Math.min(100, (done / (typeof target === "number" ? target : 1)) * 100)}%`,
+              }}
+            />
+          </div>
+        </div>
+      );
+    }
 
     if (column.type === "badge") {
       return (
@@ -568,8 +747,8 @@ const KlienPage = () => {
         <div className="space-y-1">
           <h1 className="text-2xl font-bold text-foreground">Kelola Klien</h1>
           <p className="text-sm text-muted-foreground">
-            Semua data klien yang sudah di-ACC dari registrasi online kini tampil
-            penuh di halaman ini.
+            Semua data klien yang sudah di-ACC dari registrasi online kini
+            tampil penuh di halaman ini.
           </p>
         </div>
         <button
@@ -650,8 +829,8 @@ const KlienPage = () => {
                     {editing ? "Perbarui Profil Klien" : "Tambah Profil Klien"}
                   </h3>
                   <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
-                    Form ini dibagi per bagian agar data panjang tetap mudah dibaca
-                    dan diisi dengan susunan yang lebih rapi.
+                    Form ini dibagi per bagian agar data panjang tetap mudah
+                    dibaca dan diisi dengan susunan yang lebih rapi.
                   </p>
                 </div>
               </div>
@@ -684,498 +863,608 @@ const KlienPage = () => {
             </div>
           </div>
 
-          <div className="space-y-5 p-6">
-            <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
-            <div className="col-span-full flex items-center gap-3 rounded-[22px] border border-border bg-gradient-to-r from-navy/5 via-background to-background px-4 py-4 shadow-sm">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-navy text-primary-foreground">
-                <User size={18} />
-              </div>
-              <div>
-                <p className="text-base font-semibold text-foreground">Identitas Utama</p>
-                <p className="text-sm text-muted-foreground">
-                  Data inti klien yang paling sering tampil dan dicek pada tabel.
-                </p>
-              </div>
-            </div>
-            <FieldBlock label="Nama Lengkap">
-              <input
-                value={form.nama}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, nama: e.target.value }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Kategori Klien">
-              <select
-                value={form.type}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    type: e.target.value as Klien["type"],
-                  }))
-                }
-                className={fieldClass}
+          {/* Tab Navigation */}
+          <div className="flex flex-wrap gap-2 border-b border-border bg-muted/30 px-6 py-3">
+            {[
+              { id: "biodata", label: "Biodata & Identitas", icon: User },
+              { id: "kontak", label: "Kontak & Wilayah", icon: MapPin },
+              { id: "hukum", label: "Hukum & Pembimbingan", icon: Scale },
+              { id: "foto", label: "Foto Dokumentasi", icon: Camera },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setFormTab(tab.id)}
+                className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all ${
+                  formTab === tab.id
+                    ? "bg-navy text-primary-foreground shadow-md shadow-navy/20"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
               >
-                <option value="BKD">BKD (Dewasa)</option>
-                <option value="BKA">BKA (Anak)</option>
-              </select>
-            </FieldBlock>
-
-            <FieldBlock label="Email">
-              <input
-                type="email"
-                value={form.email}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, email: e.target.value }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Tanggal Diterima">
-              <input
-                type="date"
-                value={form.tanggalDiterima}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    tanggalDiterima: e.target.value,
-                  }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Residivis">
-              <select
-                value={form.residivis}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, residivis: e.target.value }))
-                }
-                className={fieldClass}
-              >
-                <option value="TIDAK">TIDAK</option>
-                <option value="YA">YA</option>
-              </select>
-            </FieldBlock>
-
-            <FieldBlock label="Jenis Kelamin">
-              <select
-                value={form.jenisKelamin}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, jenisKelamin: e.target.value }))
-                }
-                className={fieldClass}
-              >
-                <option value="">Pilih Jenis Kelamin</option>
-                <option value="L">Laki-laki</option>
-                <option value="P">Perempuan</option>
-              </select>
-            </FieldBlock>
-
-            <FieldBlock label="Tempat Lahir">
-              <input
-                value={form.tempatLahir}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, tempatLahir: e.target.value }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Tanggal Lahir">
-              <input
-                type="date"
-                value={form.tanggalLahir}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, tanggalLahir: e.target.value }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Agama">
-              <select
-                value={form.agama}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, agama: e.target.value }))
-                }
-                className={fieldClass}
-              >
-                <option value="">Pilih Agama</option>
-                <option value="ISLAM">Islam</option>
-                <option value="KRISTEN_PROTESTAN">Kristen Protestan</option>
-                <option value="KATOLIK">Katolik</option>
-                <option value="HINDU">Hindu</option>
-                <option value="BUDHA">Budha</option>
-              </select>
-            </FieldBlock>
-
-            <FieldBlock label="Pendidikan">
-              <input
-                value={form.pendidikan}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, pendidikan: e.target.value }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Pekerjaan Semula">
-              <input
-                value={form.pekerjaanSemula}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    pekerjaanSemula: e.target.value,
-                  }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <div className="col-span-full mt-2 flex items-center gap-3 rounded-[22px] border border-border bg-gradient-to-r from-emerald-500/5 via-background to-background px-4 py-4 shadow-sm">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-600 text-white">
-                <MapPin size={18} />
-              </div>
-              <div>
-                <p className="text-base font-semibold text-foreground">Kontak Dan Wilayah</p>
-                <p className="text-sm text-muted-foreground">
-                  Informasi komunikasi, keluarga, dan domisili klien.
-                </p>
-              </div>
-            </div>
-
-            <FieldBlock label="Nomor HP Klien">
-              <input
-                value={form.nomorHpKlien}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    nomorHpKlien: e.target.value,
-                  }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Nama Ayah">
-              <input
-                value={form.namaAyah}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, namaAyah: e.target.value }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Nomor HP Penjamin">
-              <input
-                value={form.nomorHpPenjamin}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    nomorHpPenjamin: e.target.value,
-                  }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Kelurahan">
-              <input
-                value={form.kelurahan}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, kelurahan: e.target.value }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Kecamatan">
-              <input
-                value={form.kecamatan}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, kecamatan: e.target.value }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Kabupaten">
-              <input
-                value={form.kabupaten}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, kabupaten: e.target.value }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <div className="col-span-full mt-2 flex items-center gap-3 rounded-[22px] border border-border bg-gradient-to-r from-amber-500/5 via-background to-background px-4 py-4 shadow-sm">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-500 text-amber-950">
-                <FileText size={18} />
-              </div>
-              <div>
-                <p className="text-base font-semibold text-foreground">Dokumen Dan Pembimbingan</p>
-                <p className="text-sm text-muted-foreground">
-                  Nomor administrasi, asal UPT, dan jadwal pembimbingan.
-                </p>
-              </div>
-            </div>
-
-            <FieldBlock label="Nomor Register">
-              <input
-                value={form.nomorRegister}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    nomorRegister: e.target.value,
-                  }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Nomor SK">
-              <input
-                value={form.nomorSk}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, nomorSk: e.target.value }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Tanggal SK">
-              <input
-                type="date"
-                value={form.tanggalSk}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, tanggalSk: e.target.value }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="UPT Asal">
-              <select
-                value={form.uptAsal}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, uptAsal: e.target.value }))
-                }
-                className={fieldClass}
-              >
-                <option value="">Pilih UPT Asal</option>
-                <option value="LAPAS KELAS II B MUARA DUA">
-                  LAPAS KELAS II B MUARA DUA
-                </option>
-                <option value="LAPAS KELAS II B MARTAPURA">
-                  LAPAS KELAS II B MARTAPURA
-                </option>
-                <option value="RUTAN KELAS II BATURAJA">
-                  RUTAN KELAS II BATURAJA
-                </option>
-              </select>
-            </FieldBlock>
-
-            <FieldBlock label="Masa Pembimbingan">
-              <select
-                value={form.masaPembimbingan}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    masaPembimbingan: e.target.value,
-                  }))
-                }
-                className={fieldClass}
-              >
-                <option value="">Pilih Masa Pembimbingan</option>
-                <option value="AWAL">AWAL</option>
-                <option value="LANJUTAN">LANJUTAN</option>
-                <option value="PENGAKHIRAN">PENGAKHIRAN</option>
-              </select>
-            </FieldBlock>
-
-            <FieldBlock label="Tanggal Pembimbingan Awal">
-              <input
-                type="date"
-                value={form.tanggalPembimbinganAwal}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    tanggalPembimbinganAwal: e.target.value,
-                  }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Tanggal Pembimbingan Lanjutan">
-              <input
-                type="date"
-                value={form.tanggalPembimbinganLanjutan}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    tanggalPembimbinganLanjutan: e.target.value,
-                  }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Tanggal Pembimbingan Akhir">
-              <input
-                type="date"
-                value={form.tanggalPembimbinganAkhir}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    tanggalPembimbinganAkhir: e.target.value,
-                  }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <div className="col-span-full mt-2 flex items-center gap-3 rounded-[22px] border border-border bg-gradient-to-r from-rose-500/5 via-background to-background px-4 py-4 shadow-sm">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-600 text-white">
-                <Scale size={18} />
-              </div>
-              <div>
-                <p className="text-base font-semibold text-foreground">Perkara Dan Catatan</p>
-                <p className="text-sm text-muted-foreground">
-                  Detail pidana, laporan, dan keterangan tambahan klien.
-                </p>
-              </div>
-            </div>
-
-            <FieldBlock label="Perkara">
-              <input
-                value={form.perkara}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, perkara: e.target.value }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Masa Pidana">
-              <input
-                value={form.masaPidana}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, masaPidana: e.target.value }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Tanggal Ditahan">
-              <input
-                type="date"
-                value={form.tanggalDitahan}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    tanggalDitahan: e.target.value,
-                  }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="2/3 MP">
-              <input
-                value={form.duaPerTigaMp}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    duaPerTigaMp: e.target.value,
-                  }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Ekspirasi">
-              <input
-                type="date"
-                value={form.ekspirasi}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, ekspirasi: e.target.value }))
-                }
-                className={fieldClass}
-              />
-            </FieldBlock>
-
-            <FieldBlock label="Jenis Laporan">
-              <select
-                value={form.jenisLaporan}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    jenisLaporan: e.target.value,
-                  }))
-                }
-                className={fieldClass}
-              >
-                <option value="">Pilih Jenis Laporan</option>
-                <option value="ASIMILAI">ASIMILAI</option>
-                <option value="ASMILIASI RUMAH">ASMILIASI RUMAH</option>
-                <option value="PB">PB</option>
-                <option value="CMB">CMB</option>
-                <option value="CB">CB</option>
-              </select>
-            </FieldBlock>
-
-            <FieldBlock label="Nama PK">
-              <select
-                value={form.namaPk}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, namaPk: e.target.value }))
-                }
-                disabled={pkLoading}
-                className={fieldClass}
-              >
-                <option value="">
-                  {pkLoading ? "Memuat daftar PK..." : "Pilih nama PK"}
-                </option>
-                {form.namaPk &&
-                  !pkOptions.some((pk) => pk.nama === form.namaPk) && (
-                    <option value={form.namaPk}>{form.namaPk}</option>
-                  )}
-                {pkOptions.map((pk) => (
-                  <option key={pk.id} value={pk.nama}>
-                    {pk.nama}
-                    {pk.jabatan ? ` (${pk.jabatan})` : ""}
-                  </option>
-                ))}
-              </select>
-              {pkError && (
-                <p className="text-xs text-destructive">
-                  Gagal memuat daftar PK.
-                </p>
-              )}
-            </FieldBlock>
-
-            <FieldBlock label="Keterangan Lain" className="md:col-span-2 2xl:col-span-3">
-              <textarea
-                value={form.keteranganLain}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    keteranganLain: e.target.value,
-                  }))
-                }
-                rows={4}
-                className={textareaClass}
-              />
-            </FieldBlock>
+                <tab.icon size={16} />
+                {tab.label}
+              </button>
+            ))}
           </div>
 
+          <div className="p-8">
+            <div className="grid gap-6 md:grid-cols-2 2xl:grid-cols-3">
+              {/* SECTION: BIODATA */}
+              {formTab === "biodata" && (
+                <>
+                  <div className="col-span-full flex items-center gap-3 rounded-[22px] border border-border bg-gradient-to-r from-navy/5 via-background to-background px-4 py-4 shadow-sm">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-navy text-primary-foreground">
+                      <User size={18} />
+                    </div>
+                    <div>
+                      <p className="text-base font-semibold text-foreground">
+                        Identitas & Biodata
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Data identitas inti, kelahiran, dan informasi personal
+                        klien.
+                      </p>
+                    </div>
+                  </div>
+                  <FieldBlock label="Nama Lengkap">
+                    <input
+                      value={form.nama}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, nama: e.target.value }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+                  <FieldBlock label="Kategori Klien">
+                    <select
+                      value={form.type}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          type: e.target.value as Klien["type"],
+                        }))
+                      }
+                      className={fieldClass}
+                    >
+                      <option value="BKD">BKD (Dewasa)</option>
+                      <option value="BKA">BKA (Anak)</option>
+                    </select>
+                  </FieldBlock>
+                  <FieldBlock label="Email">
+                    <input
+                      type="email"
+                      value={form.email}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, email: e.target.value }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+                  <FieldBlock label="Tanggal Diterima">
+                    <input
+                      type="date"
+                      value={form.tanggalDiterima}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          tanggalDiterima: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+                  <FieldBlock label="Residivis">
+                    <select
+                      value={form.residivis}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          residivis: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    >
+                      <option value="TIDAK">TIDAK</option>
+                      <option value="YA">YA</option>
+                    </select>
+                  </FieldBlock>
+                  <FieldBlock label="Jenis Kelamin">
+                    <select
+                      value={form.jenisKelamin}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          jenisKelamin: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    >
+                      <option value="">Pilih Jenis Kelamin</option>
+                      <option value="L">Laki-laki</option>
+                      <option value="P">Perempuan</option>
+                    </select>
+                  </FieldBlock>
+                  <FieldBlock label="Tempat Lahir">
+                    <input
+                      value={form.tempatLahir}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          tempatLahir: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+                  <FieldBlock label="Tanggal Lahir">
+                    <input
+                      type="date"
+                      value={form.tanggalLahir}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          tanggalLahir: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+                  <FieldBlock label="Agama">
+                    <select
+                      value={form.agama}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, agama: e.target.value }))
+                      }
+                      className={fieldClass}
+                    >
+                      <option value="">Pilih Agama</option>
+                      <option value="ISLAM">Islam</option>
+                      <option value="KRISTEN_PROTESTAN">
+                        Kristen Protestan
+                      </option>
+                      <option value="KATOLIK">Katolik</option>
+                      <option value="HINDU">Hindu</option>
+                      <option value="BUDHA">Budha</option>
+                    </select>
+                  </FieldBlock>
+                  <FieldBlock label="Pendidikan">
+                    <input
+                      value={form.pendidikan}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          pendidikan: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+                  <FieldBlock label="Pekerjaan Semula">
+                    <input
+                      value={form.pekerjaanSemula}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          pekerjaanSemula: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+                </>
+              )}
+
+              {/* SECTION: KONTAK & WILAYAH */}
+              {formTab === "kontak" && (
+                <>
+                  <div className="col-span-full flex items-center gap-3 rounded-[22px] border border-border bg-gradient-to-r from-emerald-500/5 via-background to-background px-4 py-4 shadow-sm">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-600 text-white">
+                      <MapPin size={18} />
+                    </div>
+                    <div>
+                      <p className="text-base font-semibold text-foreground">
+                        Kontak Dan Wilayah
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Informasi komunikasi, keluarga, dan domisili klien.
+                      </p>
+                    </div>
+                  </div>
+
+                  <FieldBlock label="Nomor HP Klien">
+                    <input
+                      value={form.nomorHpKlien}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          nomorHpKlien: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Nama Ayah">
+                    <input
+                      value={form.namaAyah}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          namaAyah: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Nomor HP Penjamin">
+                    <input
+                      value={form.nomorHpPenjamin}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          nomorHpPenjamin: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Kelurahan">
+                    <input
+                      value={form.kelurahan}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          kelurahan: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Kecamatan">
+                    <input
+                      value={form.kecamatan}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          kecamatan: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Kabupaten">
+                    <input
+                      value={form.kabupaten}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          kabupaten: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+                </>
+              )}
+
+              <div className="col-span-full mt-2 flex items-center gap-3 rounded-[22px] border border-border bg-gradient-to-r from-amber-500/5 via-background to-background px-4 py-4 shadow-sm">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-500 text-amber-950">
+                  <FileText size={18} />
+                </div>
+                <div>
+                  <p className="text-base font-semibold text-foreground">
+                    Dokumen Dan Pembimbingan
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Nomor administrasi, asal UPT, dan jadwal pembimbingan.
+                  </p>
+                </div>
+              </div>
+
+              {/* SECTION: HUKUM & PEMBIMMBINGAN */}
+              {formTab === "hukum" && (
+                <>
+                  <div className="col-span-full flex items-center gap-3 rounded-[22px] border border-border bg-gradient-to-r from-amber-500/5 via-background to-background px-4 py-4 shadow-sm">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-500 text-amber-950">
+                      <FileText size={18} />
+                    </div>
+                    <div>
+                      <p className="text-base font-semibold text-foreground">
+                        Hukum & Pembimbingan
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Detail pidana, jadwal pembimbingan, dan administrasi
+                        hukum klien.
+                      </p>
+                    </div>
+                  </div>
+
+                  <FieldBlock label="Nomor Register">
+                    <input
+                      value={form.nomorRegister}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          nomorRegister: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Nomor SK">
+                    <input
+                      value={form.nomorSk}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          nomorSk: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Tanggal SK">
+                    <input
+                      type="date"
+                      value={form.tanggalSk}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          tanggalSk: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Asal UPT">
+                    <select
+                      value={form.uptAsal}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          uptAsal: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    >
+                      <option value="">Pilih UPT</option>
+                      <option value="LAPAS KELAS II B MUARA DUA">
+                        LAPAS KELAS II B MUARA DUA
+                      </option>
+                      <option value="LAPAS KELAS II B MARTAPURA">
+                        LAPAS KELAS II B MARTAPURA
+                      </option>
+                      <option value="RUTAN KELAS II BATURAJA">
+                        RUTAN KELAS II BATURAJA
+                      </option>
+                    </select>
+                  </FieldBlock>
+
+                  <FieldBlock label="Masa Pembimbingan">
+                    <select
+                      value={form.masaPembimbingan}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          masaPembimbingan: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    >
+                      <option value="">Pilih Masa</option>
+                      <option value="AWAL">AWAL</option>
+                      <option value="LANJUTAN">LANJUTAN</option>
+                      <option value="PENGAKHIRAN">PENGAKHIRAN</option>
+                    </select>
+                  </FieldBlock>
+
+                  <FieldBlock label="Pembimbingan Awal">
+                    <input
+                      type="date"
+                      value={form.tanggalPembimbinganAwal}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          tanggalPembimbinganAwal: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Pembimbingan Akhir">
+                    <input
+                      type="date"
+                      value={form.tanggalPembimbinganAkhir}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          tanggalPembimbinganAkhir: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Perkara">
+                    <input
+                      value={form.perkara}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          perkara: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Masa Pidana">
+                    <input
+                      value={form.masaPidana}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          masaPidana: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Tanggal Ditahan">
+                    <input
+                      type="date"
+                      value={form.tanggalDitahan}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          tanggalDitahan: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Ekspirasi">
+                    <input
+                      type="date"
+                      value={form.ekspirasi}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          ekspirasi: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Jenis Laporan">
+                    <select
+                      value={form.jenisLaporan}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          jenisLaporan: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    >
+                      <option value="">Pilih Laporan</option>
+                      <option value="ASIMILAI">ASIMILAI</option>
+                      <option value="ASMILIASI RUMAH">ASMILIASI RUMAH</option>
+                      <option value="PB">PB</option>
+                      <option value="CMB">CMB</option>
+                      <option value="CB">CB</option>
+                    </select>
+                  </FieldBlock>
+
+                  <FieldBlock label="Nama PK">
+                    <select
+                      value={form.namaPk}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, namaPk: e.target.value }))
+                      }
+                      disabled={pkLoading}
+                      className={fieldClass}
+                    >
+                      <option value="">
+                        {pkLoading ? "Memuat..." : "Pilih PK"}
+                      </option>
+                      {form.namaPk &&
+                        !pkOptions.some((p) => p.nama === form.namaPk) && (
+                          <option value={form.namaPk}>{form.namaPk}</option>
+                        )}
+                      {pkOptions.map((pk) => (
+                        <option key={pk.id} value={pk.nama}>
+                          {pk.nama}
+                        </option>
+                      ))}
+                    </select>
+                  </FieldBlock>
+
+                  <FieldBlock
+                    label="Keterangan Lain"
+                    className="md:col-span-2 2xl:col-span-3"
+                  >
+                    <textarea
+                      value={form.keteranganLain}
+                      onChange={(e) =>
+                        setForm((p) => ({
+                          ...p,
+                          keteranganLain: e.target.value,
+                        }))
+                      }
+                      rows={4}
+                      className={textareaClass}
+                    />
+                  </FieldBlock>
+                </>
+              )}
+
+              {/* SECTION: FOTO DOKUMENTASI */}
+              {formTab === "foto" && (
+                <>
+                  <div className="col-span-full flex items-center gap-3 rounded-[22px] border border-border bg-gradient-to-r from-blue-500/5 via-background to-background px-4 py-4 shadow-sm">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white">
+                      <ImageIcon size={18} />
+                    </div>
+                    <div>
+                      <p className="text-base font-semibold text-foreground">
+                        Foto Dokumentasi Klien
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Unggah foto terbaru klien sebagai identitas visual
+                        instansi.
+                      </p>
+                    </div>
+                  </div>
+
+                  <FileInput
+                    label="Tampak Depan"
+                    currentImage={editing?.fotoTampakDepan}
+                    onChange={(file) =>
+                      setForm((p) => ({ ...p, fotoTampakDepan: file }))
+                    }
+                  />
+                  <FileInput
+                    label="Tampak Kanan"
+                    currentImage={editing?.fotoTampakKanan}
+                    onChange={(file) =>
+                      setForm((p) => ({ ...p, fotoTampakKanan: file }))
+                    }
+                  />
+                  <FileInput
+                    label="Tampak Kiri"
+                    currentImage={editing?.fotoTampakKiri}
+                    onChange={(file) =>
+                      setForm((p) => ({ ...p, fotoTampakKiri: file }))
+                    }
+                  />
+                  <FileInput
+                    label="Ciri Khusus"
+                    currentImage={editing?.fotoCiriKhusus}
+                    onChange={(file) =>
+                      setForm((p) => ({ ...p, fotoCiriKhusus: file }))
+                    }
+                  />
+                  <FileInput
+                    label="Cacat Tubuh"
+                    currentImage={editing?.fotoCacatTubuh}
+                    onChange={(file) =>
+                      setForm((p) => ({ ...p, fotoCacatTubuh: file }))
+                    }
+                  />
+                </>
+              )}
+            </div>
           </div>
 
           <div className="flex flex-col gap-3 border-t border-border bg-muted/20 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
@@ -1361,6 +1650,116 @@ const KlienPage = () => {
         onClose={() => setLightboxImage(null)}
         ariaLabel="Preview foto klien"
       />
+
+      {/* Histori Wajib Lapor Dialog */}
+      {selectedKlienForHistory && (
+        <div
+          className="fixed inset-0 z-[101] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setSelectedKlienForHistory(null)}
+        >
+          <div
+            className="w-full max-w-2xl overflow-hidden rounded-2xl bg-card shadow-2xl ring-1 ring-navy/10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between bg-muted/30 p-5">
+              <div>
+                <h3 className="text-lg font-bold text-foreground">
+                  Histori Wajib Lapor
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Klien: {selectedKlienForHistory.nama} (
+                  {selectedKlienForHistory.nomorSk})
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedKlienForHistory(null)}
+                className="rounded-lg p-2 hover:bg-muted/80 transition-colors"
+              >
+                <X size={20} className="text-muted-foreground" />
+              </button>
+            </div>
+            <div className="h-px w-full bg-border/40" />
+
+            <div className="max-h-[60vh] overflow-y-auto p-0">
+              {historyLoading ? (
+                <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+                  <div className="h-8 w-8 animate-spin rounded-full border-2 border-navy border-t-transparent mb-3" />
+                  <p className="text-sm font-medium">Memuat histori...</p>
+                </div>
+              ) : history.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+                  <FileText size={48} className="mb-3 opacity-20" />
+                  <p className="text-sm">
+                    Belum ada histori wajib lapor yang disetujui.
+                  </p>
+                </div>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-muted/30 text-xs uppercase text-muted-foreground">
+                      <th className="px-6 py-4 text-left font-semibold">Ke-</th>
+                      <th className="px-6 py-4 text-left font-semibold">
+                        Tanggal Lapor
+                      </th>
+                      <th className="px-6 py-4 text-left font-semibold">
+                        Tanggal ACC
+                      </th>
+                      <th className="px-6 py-4 text-right font-semibold">
+                        Status
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/40">
+                    {history.map((h, i) => (
+                      <tr key={h.id} className="hover:bg-muted/10">
+                        <td className="px-6 py-4 font-bold text-navy">
+                          {history.length - i}
+                        </td>
+                        <td className="px-6 py-4 text-muted-foreground">
+                          {formatDateToDmy(h.report_date)}
+                        </td>
+                        <td className="px-6 py-4 text-muted-foreground">
+                          {formatDateToDmy(h.acc_date)}
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-600 ring-1 ring-inset ring-emerald-500/20">
+                            ACCEPTED
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            <div className="h-px w-full bg-border/40" />
+            <div className="bg-muted/20 p-5">
+              <div className="flex items-center justify-between rounded-xl bg-background p-4 shadow-sm ring-1 ring-navy/5">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-navy/10 text-navy font-bold">
+                    {history.length}
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-foreground">
+                      Total Rekapitulasi
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Jumlah wajib lapor yang telah diselesaikan.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setSelectedKlienForHistory(null)}
+                  className="rounded-xl bg-navy px-5 py-2 text-sm font-bold text-primary-foreground shadow-sm transition hover:bg-navy/90"
+                >
+                  Tutup Tampilan
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

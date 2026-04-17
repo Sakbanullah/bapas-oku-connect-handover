@@ -8,12 +8,18 @@ const KLIEN_TABLE_COLUMNS = [
   ["accepted_at", "DATETIME DEFAULT NULL"],
   ["email", "VARCHAR(192) DEFAULT NULL"],
   ["tanggal_diterima", "DATE DEFAULT NULL"],
+  ["nama", "VARCHAR(255) DEFAULT NULL"],
   ["residivis", "ENUM('YA','TIDAK') DEFAULT 'TIDAK'"],
   ["tempat_lahir", "VARCHAR(255) DEFAULT NULL"],
   ["tanggal_lahir", "DATE DEFAULT NULL"],
   ["pendidikan", "VARCHAR(128) DEFAULT NULL"],
   ["pekerjaan_semula", "VARCHAR(255) DEFAULT NULL"],
+  ["jenis_kelamin", "ENUM('L','P') DEFAULT 'L'"],
+  ["type", "ENUM('BKD','BKA') DEFAULT 'BKD'"],
   ["agama", "ENUM('ISLAM','KRISTEN_PROTESTAN','KATOLIK','HINDU','BUDHA') DEFAULT NULL"],
+  ["kelurahan", "VARCHAR(255) DEFAULT NULL"],
+  ["kecamatan", "VARCHAR(255) DEFAULT NULL"],
+  ["kabupaten", "VARCHAR(255) DEFAULT NULL"],
   ["nomor_hp_klien", "VARCHAR(32) DEFAULT NULL"],
   ["nama_ayah", "VARCHAR(255) DEFAULT NULL"],
   ["nomor_hp_penjamin", "VARCHAR(32) DEFAULT NULL"],
@@ -29,11 +35,15 @@ const KLIEN_TABLE_COLUMNS = [
   ["tanggal_pembimbingan_lanjutan", "DATE DEFAULT NULL"],
   ["tanggal_pembimbingan_akhir", "DATE DEFAULT NULL"],
   ["perkara", "VARCHAR(255) DEFAULT NULL"],
+  ["tindak_pidana", "VARCHAR(255) DEFAULT NULL"],
   ["masa_pidana", "VARCHAR(128) DEFAULT NULL"],
+  ["lama_pidana", "VARCHAR(128) DEFAULT NULL"],
   ["tanggal_ditahan", "DATE DEFAULT NULL"],
   ["dua_per_tiga_mp", "VARCHAR(64) DEFAULT NULL"],
   ["ekspirasi", "DATE DEFAULT NULL"],
+  ["ekspirasi_akhir", "DATE DEFAULT NULL"],
   ["jenis_laporan", "ENUM('ASIMILAI','ASMILIASI RUMAH','PB','CMB','CB') DEFAULT NULL"],
+  ["program", "VARCHAR(255) DEFAULT NULL"],
   ["nama_pk", "VARCHAR(255) DEFAULT NULL"],
   ["foto_tampak_depan", "VARCHAR(255) DEFAULT NULL"],
   ["foto_tampak_kanan", "VARCHAR(255) DEFAULT NULL"],
@@ -41,6 +51,7 @@ const KLIEN_TABLE_COLUMNS = [
   ["foto_ciri_khusus", "VARCHAR(255) DEFAULT NULL"],
   ["foto_cacat_tubuh", "VARCHAR(255) DEFAULT NULL"],
   ["keterangan_lain", "TEXT"],
+  ["keterangan", "TEXT"],
   [
     "updated_at",
     "DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
@@ -214,7 +225,12 @@ const Klien = {
   getAll: async () => {
     await ensureSchema();
 
-    const [rows] = await dbPromise.query("SELECT * FROM klien ORDER BY id DESC");
+    const [rows] = await dbPromise.query(`
+      SELECT k.*, 
+      (SELECT COUNT(*) FROM wajib_lapor_history h WHERE h.client_id = k.id) as wajib_lapor_done 
+      FROM klien k 
+      ORDER BY k.id DESC
+    `);
     return rows;
   },
 
@@ -222,7 +238,9 @@ const Klien = {
     await ensureSchema();
 
     const [rows] = await dbPromise.query(
-      "SELECT * FROM klien WHERE id = ? LIMIT 1",
+      `SELECT k.*, 
+       (SELECT COUNT(*) FROM wajib_lapor_history h WHERE h.client_id = k.id) as wajib_lapor_done 
+       FROM klien k WHERE k.id = ? LIMIT 1`,
       [id],
     );
     return rows[0];

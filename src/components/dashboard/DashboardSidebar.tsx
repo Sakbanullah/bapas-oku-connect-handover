@@ -62,6 +62,12 @@ const DashboardSidebar = ({ isCollapsed }: SidebarProps) => {
           roles: ["admin"],
         },
         {
+          to: "/dashboard/wajib-lapor",
+          icon: FileText,
+          label: "Wajib Lapor",
+          roles: ["admin"],
+        },
+        {
           to: "/dashboard/berita",
           icon: Newspaper,
           label: "Berita",

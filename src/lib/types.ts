@@ -84,6 +84,7 @@ export interface Klien {
   kecamatan: string;
   kabupaten: string;
   keterangan: string;
+  wajib_lapor_done?: number;
 }
 
 export interface Job {

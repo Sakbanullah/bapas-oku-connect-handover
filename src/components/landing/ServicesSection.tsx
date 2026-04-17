@@ -18,7 +18,13 @@ const services: Service[] = [
     route: "/registrasi-klien",
     ariaLabel: "Pergi ke halaman registrasi klien online",
   },
-  { icon: <Users size={32} />, title: "Pembimbingan Klien", desc: "Bimbingan dan pengawasan terhadap klien dewasa dan anak dalam proses reintegrasi." },
+  {
+    icon: <Users size={32} />,
+    title: "Wajib Lapor",
+    desc: "Bimbingan dan pengawasan terhadap klien dewasa dan anak dalam proses reintegrasi.",
+    route: "/wajib-lapor",
+    ariaLabel: "Pergi ke halaman wajib lapor online",
+  },
   { icon: <Scale size={32} />, title: "Pendampingan Hukum", desc: "Pendampingan dalam proses diversi dan sidang peradilan anak." },
 ];
 

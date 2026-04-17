@@ -65,108 +65,64 @@ type RegistrasiKategoriFilter = "ALL" | "BKD" | "BKA";
 
 const TABLE_COLUMNS = [
   { key: "email", label: "Email" },
-  { key: "tanggal_diterima", label: "Tanggal Diterima" },
+  { key: "tanggal_diterima", label: "Tanggal Diterima", type: "date" },
   { key: "nama_lengkap", label: "Nama Lengkap" },
+  { key: "kategori_klien", label: "Kategori", type: "badge" },
   { key: "residivis", label: "Residivis" },
   { key: "tempat_lahir", label: "Tempat Lahir" },
-  { key: "tanggal_lahir", label: "Tanggal Lahir" },
+  { key: "tanggal_lahir", label: "Tanggal Lahir", type: "date" },
   { key: "pendidikan", label: "Pendidikan" },
   { key: "pekerjaan_semula", label: "Pekerjaan Semula" },
-  { key: "kategori_klien", label: "Kategori Klien" },
-  { key: "jenis_kelamin", label: "Jenis Kelamin" },
+  { key: "jenis_kelamin", label: "JK" },
   { key: "agama", label: "Agama" },
   { key: "kelurahan", label: "Kelurahan" },
   { key: "kecamatan", label: "Kecamatan" },
   { key: "kabupaten", label: "Kabupaten" },
-  { key: "nomor_hp_klien", label: "Nomor HP Klien" },
+  { key: "nomor_hp_klien", label: "HP Klien" },
   { key: "nama_ayah", label: "Nama Ayah" },
-  { key: "nomor_hp_penjamin", label: "Nomor HP Penjamin" },
+  { key: "nomor_hp_penjamin", label: "HP Penjamin" },
   { key: "nomor_register", label: "Nomor Register" },
   { key: "nomor_sk", label: "Nomor SK" },
-  { key: "tanggal_sk", label: "Tanggal SK" },
+  { key: "tanggal_sk", label: "Tanggal SK", type: "date" },
   { key: "upt_asal", label: "UPT Asal" },
-  { key: "masa_pembimbingan", label: "Masa Pembimbingan" },
-  { key: "tanggal_pembimbingan_awal", label: "Tanggal Awal" },
-  { key: "tanggal_pembimbingan_lanjutan", label: "Tanggal Lanjutan" },
-  { key: "tanggal_pembimbingan_akhir", label: "Tanggal Akhir" },
+  { key: "masa_pembimbingan", label: "Masa Bimbingan" },
   { key: "perkara", label: "Perkara" },
   { key: "masa_pidana", label: "Masa Pidana" },
-  { key: "tanggal_ditahan", label: "Tanggal Ditahan" },
+  { key: "tanggal_ditahan", label: "Tanggal Ditahan", type: "date" },
   { key: "dua_per_tiga_mp", label: "2/3 MP" },
-  { key: "ekspirasi", label: "Ekspirasi" },
+  { key: "ekspirasi", label: "Ekspirasi", type: "date" },
   { key: "jenis_laporan", label: "Jenis Laporan" },
   { key: "nama_pk", label: "Nama PK" },
-  { key: "foto_tampak_depan", label: "Foto Depan" },
-  { key: "foto_tampak_kanan", label: "Foto Kanan" },
-  { key: "foto_tampak_kiri", label: "Foto Kiri" },
-  { key: "foto_ciri_khusus", label: "Foto Ciri Khusus" },
-  { key: "foto_cacat_tubuh", label: "Foto Cacat Tubuh" },
-  { key: "keterangan_lain", label: "Keterangan Lain" },
+  { key: "foto_tampak_depan", label: "Foto Depan", type: "image" },
+  { key: "foto_tampak_kanan", label: "Foto Kanan", type: "image" },
+  { key: "foto_tampak_kiri", label: "Foto Kiri", type: "image" },
+  { key: "foto_ciri_khusus", label: "Foto Ciri Khusus", type: "image" },
+  { key: "foto_cacat_tubuh", label: "Foto Cacat Tubuh", type: "image" },
+  { key: "keterangan_lain", label: "Keterangan" },
 ] as const;
-
-const FILE_COLUMNS = new Set([
-  "foto_tampak_depan",
-  "foto_tampak_kanan",
-  "foto_tampak_kiri",
-  "foto_ciri_khusus",
-  "foto_cacat_tubuh",
-]);
-
-const DATE_COLUMNS = new Set([
-  "tanggal_diterima",
-  "tanggal_lahir",
-  "tanggal_sk",
-  "tanggal_pembimbingan_awal",
-  "tanggal_pembimbingan_lanjutan",
-  "tanggal_pembimbingan_akhir",
-  "tanggal_ditahan",
-  "ekspirasi",
-]);
-
-const formatCellValue = (columnKey: string, value: string | null | undefined) => {
-  if (!value) {
-    return "-";
-  }
-
-  if (DATE_COLUMNS.has(columnKey)) {
-    return formatDateToDmy(value) ?? value;
-  }
-
-  return value;
-};
-
-const formatImageUrl = (value: string, baseUrl: string) =>
-  `${baseUrl}/${value.replace(/\\/g, "/")}`;
 
 const mapRegistrasiKategoriToFilter = (kategori: string) => {
   const normalized = String(kategori || "").trim().toUpperCase();
-
-  if (normalized === "DEWASA" || normalized === "BKD") {
-    return "BKD";
-  }
-
-  if (normalized === "ANAK" || normalized === "BKA") {
-    return "BKA";
-  }
-
+  if (normalized === "DEWASA" || normalized === "BKD") return "BKD";
+  if (normalized === "ANAK" || normalized === "BKA") return "BKA";
   return "ALL";
 };
 
 const RegistrasiKlienPage = () => {
   const [registrasiOnline, setRegistrasiOnline] = useState<RegistrasiItem[]>([]);
-  const [kategoriFilter, setKategoriFilter] =
-    useState<RegistrasiKategoriFilter>("ALL");
+  const [filter, setFilter] = useState<RegistrasiKategoriFilter>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   const [lightboxImage, setLightboxImage] = useState<{
     src: string;
     alt: string;
   } | null>(null);
   const { toast } = useToast();
 
-  const baseUrl =
-    (apiClient.defaults.baseURL || "http://localhost:5000").replace(/\/$/, "");
+  const baseUrl = (apiClient.defaults.baseURL || "http://localhost:5000").replace(/\/$/, "");
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -175,11 +131,10 @@ const RegistrasiKlienPage = () => {
       setRegistrasiOnline(res.data);
     } catch (error) {
       toast({
-        title: "Gagal memuat data registrasi",
+        title: "Gagal memuat data",
         description: "Silakan coba lagi nanti.",
         variant: "destructive",
       });
-      console.error("Registrasi klien fetch error:", error);
     } finally {
       setLoading(false);
     }
@@ -191,16 +146,15 @@ const RegistrasiKlienPage = () => {
       await apiClient.post("/api/registrasi-klien/terima", { id: item.id });
       toast({
         title: "Berhasil",
-        description: `Registrasi ${item.nama_lengkap} diterima. Data lengkapnya sekarang tampil di menu Klien.`,
+        description: `Registrasi ${item.nama_lengkap} diterima.`,
       });
       await fetchData();
     } catch (error) {
       toast({
-        title: "Gagal menerima registrasi",
-        description: "Silakan coba lagi.",
+        title: "Gagal",
+        description: "Gagal menerima registrasi.",
         variant: "destructive",
       });
-      console.error("Terima registrasi error:", error);
     } finally {
       setActionLoading(false);
     }
@@ -212,16 +166,15 @@ const RegistrasiKlienPage = () => {
       await apiClient.delete(`/api/registrasi-klien/tolak/${item.id}`);
       toast({
         title: "Berhasil",
-        description: `Registrasi ${item.nama_lengkap} ditolak dan dihapus.`,
+        description: `Registrasi ${item.nama_lengkap} ditolak.`,
       });
       await fetchData();
     } catch (error) {
       toast({
-        title: "Gagal menolak registrasi",
-        description: "Silakan coba lagi.",
+        title: "Gagal",
+        description: "Gagal menolak registrasi.",
         variant: "destructive",
       });
-      console.error("Tolak registrasi error:", error);
     } finally {
       setActionLoading(false);
     }
@@ -231,259 +184,195 @@ const RegistrasiKlienPage = () => {
     void fetchData();
   }, [fetchData]);
 
-  const normalizedSearch = searchQuery.trim().toLowerCase();
-  const filteredCurrentData = registrasiOnline.filter((item) => {
-    const matchesKategori =
-      kategoriFilter === "ALL" ||
-      mapRegistrasiKategoriToFilter(item.kategori_klien) === kategoriFilter;
-    const matchesSearch = item.nama_lengkap
-      .toLowerCase()
-      .includes(normalizedSearch);
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filter, searchQuery]);
 
-    return matchesKategori && matchesSearch;
-  });
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filtered = registrasiOnline
+    .filter((item) => {
+      if (filter === "ALL") return true;
+      return mapRegistrasiKategoriToFilter(item.kategori_klien) === filter;
+    })
+    .filter((item) =>
+      item.nama_lengkap.toLowerCase().includes(normalizedSearch)
+    );
+
+  const totalItems = filtered.length;
+  const isShowAll = itemsPerPage === -1;
+  const totalPages = isShowAll ? 1 : Math.ceil(totalItems / itemsPerPage);
+  const startIndex = isShowAll ? 0 : (currentPage - 1) * itemsPerPage;
+  const paginatedData = isShowAll
+    ? filtered
+    : filtered.slice(startIndex, startIndex + itemsPerPage);
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
+  };
+
+  const formatImageUrl = (value: string) => `${baseUrl}/${value.replace(/\\/g, "/")}`;
 
   return (
-    <div className="min-w-0 max-w-full space-y-6 overflow-x-hidden">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold text-foreground">
-          Permintaan Registrasi Klien
-        </h1>
-        <p className="text-sm text-muted-foreground max-w-3xl">
-          Halaman ini hanya menampilkan antrean registrasi online yang belum diproses.
-          Data yang sudah diterima akan langsung masuk penuh ke menu Klien.
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold text-foreground">Kelola Registrasi Klien</h1>
+          <p className="text-sm text-muted-foreground">
+            Halaman ini menampilkan antrean registrasi online yang belum diproses.
+            Data yang diterima akan langsung masuk ke menu Klien.
+          </p>
+        </div>
+      </div>
+
+      <div className="flex gap-2">
+        {(["ALL", "BKD", "BKA"] as const).map((f) => (
+          <button
+            key={f}
+            onClick={() => setFilter(f)}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              filter === f
+                ? "bg-navy text-primary-foreground"
+                : "bg-muted text-foreground hover:bg-muted/80"
+            }`}
+          >
+            {f === "ALL" ? "Semua" : f}
+          </button>
+        ))}
+      </div>
+
+      <div className="rounded-2xl border border-border bg-gradient-to-r from-background to-muted/30 p-4 shadow-sm">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-foreground">
+              Pencarian Registrasi
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Gunakan nama klien untuk mempersempit antrean yang tampil.
+            </p>
+          </div>
+          <div className="flex w-full items-center gap-2 rounded-xl border border-border bg-background px-3 shadow-sm sm:max-w-md">
+            <Search size={16} className="text-muted-foreground" />
+            <Input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari nama klien..."
+              className="border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="rounded-full p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                aria-label="Hapus pencarian klien"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">
+          Menampilkan{" "}
+          <span className="font-semibold text-foreground">{totalItems}</span>{" "}
+          antrean{searchQuery ? ` untuk "${searchQuery}"` : ""}.
         </p>
       </div>
 
-      <div className="grid min-w-0 gap-4 md:grid-cols-2">
-        <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
-          <p className="text-sm text-muted-foreground">Total antrean tampil</p>
-          <p className="text-2xl font-bold text-foreground">
-            {filteredCurrentData.length}
-          </p>
-        </div>
-        <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
-          <p className="text-sm text-muted-foreground">Total registrasi masuk</p>
-          <p className="text-2xl font-bold text-foreground">
-            {registrasiOnline.length}
-          </p>
-        </div>
-      </div>
-
-      <div className="min-w-0 max-w-full overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm space-y-4">
-        <div className="flex gap-2">
-          {(["ALL", "BKD", "BKA"] as const).map((filter) => (
-            <button
-              key={filter}
-              type="button"
-              onClick={() => setKategoriFilter(filter)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                kategoriFilter === filter
-                  ? "bg-navy text-primary-foreground"
-                  : "bg-muted text-foreground hover:bg-muted/80"
-              }`}
-            >
-              {filter === "ALL" ? "Semua" : filter}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-lg font-semibold text-foreground">
-              Daftar Registrasi Masuk
-            </p>
-            <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-              Tabel
-            </p>
-          </div>
-          {(loading || actionLoading) && (
-            <span className="text-xs font-semibold text-navy">Memuat...</span>
-          )}
-        </div>
-
-        <div className="rounded-2xl border border-border bg-gradient-to-r from-background to-muted/30 p-4 shadow-sm">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="space-y-1">
-              <p className="text-sm font-semibold text-foreground">
-                Pencarian Registrasi
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Cari permintaan registrasi berdasarkan nama klien.
-              </p>
-            </div>
-            <div className="flex w-full items-center gap-2 rounded-xl border border-border bg-background px-3 shadow-sm lg:max-w-md">
-              <Search size={16} className="text-muted-foreground" />
-              <Input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari nama klien..."
-                className="border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="rounded-full p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-                  aria-label="Hapus pencarian registrasi"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-          </div>
-          <p className="mt-3 text-xs text-muted-foreground">
-            Menampilkan{" "}
-            <span className="font-semibold text-foreground">
-              {filteredCurrentData.length}
-            </span>{" "}
-            antrean registrasi
-            {kategoriFilter !== "ALL" ? ` dengan filter ${kategoriFilter}` : ""}
-            {searchQuery ? ` untuk "${searchQuery}"` : ""}.
-          </p>
-        </div>
-
-        <div className="w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden">
-          <table className="w-full min-w-[5000px] text-left text-sm">
-            <thead className="text-xs uppercase text-muted-foreground">
-              <tr>
-                <th className="py-2 px-5 font-semibold text-foreground">No</th>
-                {TABLE_COLUMNS.map((column) => (
-                  <th
-                    key={column.key}
-                    className="py-2 px-5 font-semibold text-foreground"
-                  >
-                    {column.label}
+      <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
+        <div className="w-full overflow-x-auto">
+          <table className="w-full min-w-[5000px] text-sm">
+            <thead>
+              <tr className="border-b border-border bg-muted/50">
+                <th className="text-left px-6 py-5 font-medium text-muted-foreground">
+                  NO
+                </th>
+                {TABLE_COLUMNS.map((col: any) => (
+                  <th key={col.key} className="text-left px-6 py-5 font-medium text-muted-foreground whitespace-nowrap">
+                    {col.label}
                   </th>
                 ))}
-                <th className="py-2 px-5 font-semibold text-foreground">Aksi</th>
+                <th className="text-right px-6 py-5 font-medium text-muted-foreground whitespace-nowrap">
+                  Aksi
+                </th>
               </tr>
             </thead>
             <tbody>
-              {filteredCurrentData.length === 0 && !loading ? (
+              {paginatedData.length === 0 && !loading ? (
                 <tr>
-                  <td
-                    colSpan={TABLE_COLUMNS.length + 2}
-                    className="py-6 px-5 text-center text-sm text-muted-foreground"
-                  >
-                    {searchQuery.trim()
-                      ? "Data registrasi klien tidak ditemukan."
-                      : "Belum ada registrasi online masuk."}
+                  <td colSpan={TABLE_COLUMNS.length + 2} className="p-6 text-center text-sm text-muted-foreground">
+                    Tidak ada antrean registrasi.
                   </td>
                 </tr>
               ) : (
-                filteredCurrentData.map((row, rowIndex) => (
-                  <tr
-                    key={row.id}
-                    className="border-t border-border even:bg-background"
-                  >
-                    <td className="py-2 px-5 text-sm text-muted-foreground">
-                      {rowIndex + 1}
-                    </td>
-                    {TABLE_COLUMNS.map((column) => {
-                      const value = row[column.key];
-
-                      if (FILE_COLUMNS.has(column.key)) {
-                        if (!value) {
-                          return (
-                            <td key={column.key} className="py-2 px-5 text-sm">
-                              -
-                            </td>
-                          );
-                        }
-
-                        return (
-                          <td key={column.key} className="py-2 px-5">
+                paginatedData.map((item, index) => (
+                  <tr key={item.id} className="border-b border-border hover:bg-muted/30">
+                    <td className="px-6 py-6 font-medium text-foreground align-top">{startIndex + index + 1}</td>
+                    {TABLE_COLUMNS.map((col: any) => (
+                      <td key={col.key} className="px-6 py-6 text-muted-foreground align-top min-w-[150px]">
+                        {col.type === "badge" ? (
+                          <span
+                            className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${
+                              mapRegistrasiKategoriToFilter(item.kategori_klien) === "BKD"
+                                ? "bg-navy/10 text-navy"
+                                : "bg-gold/20 text-gold"
+                            }`}
+                          >
+                            {mapRegistrasiKategoriToFilter(item.kategori_klien)}
+                          </span>
+                        ) : col.type === "image" ? (
+                          item[col.key as keyof RegistrasiItem] ? (
                             <button
-                              type="button"
-                              onClick={() =>
-                                setLightboxImage({
-                                  src: formatImageUrl(String(value), baseUrl),
-                                  alt: `${column.label} ${row.nama_lengkap}`,
-                                })
-                              }
+                              onClick={() => setLightboxImage({ src: formatImageUrl(item[col.key as keyof RegistrasiItem] as string), alt: `${col.label} ${item.nama_lengkap}` })}
                               className="block"
                             >
-                              <figure className="h-20 w-20 rounded-lg border border-border overflow-hidden bg-background shadow-sm">
-                                <img
-                                  src={formatImageUrl(String(value), baseUrl)}
-                                  alt={`${column.label} ${row.nama_lengkap}`}
-                                  className="h-full w-full object-cover transition duration-200 hover:scale-110"
-                                />
+                              <figure className="h-20 w-20 overflow-hidden rounded-lg border border-border bg-background shadow-sm">
+                                <img src={formatImageUrl(item[col.key as keyof RegistrasiItem] as string)} alt={`${col.label} ${item.nama_lengkap}`} className="h-full w-full object-cover transition duration-200 hover:scale-110" />
                               </figure>
                             </button>
-                          </td>
-                        );
-                      }
-
-                      return (
-                        <td key={column.key} className="py-2 px-5 text-sm">
-                          {formatCellValue(
-                            column.key,
-                            value !== null && value !== undefined
-                              ? String(value)
-                              : null,
-                          )}
-                        </td>
-                      );
-                    })}
-                    <td className="py-2 px-5 text-sm">
-                      <div className="flex gap-2">
+                          ) : "-"
+                        ) : col.type === "date" ? (
+                          formatDateToDmy(item[col.key as keyof RegistrasiItem] as string)
+                        ) : (
+                          item[col.key as keyof RegistrasiItem] || "-"
+                        )}
+                      </td>
+                    ))}
+                    <td className="px-6 py-6 text-right align-top whitespace-nowrap">
+                      <div className="flex justify-end gap-2">
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
-                            <button
-                              type="button"
-                              className="flex items-center justify-center p-1.5 rounded transition text-green-600 hover:bg-green-50"
-                              aria-label={`Terima registrasi ${row.nama_lengkap}`}
-                              disabled={actionLoading}
-                            >
-                              <CheckCircle size={16} />
-                              <span className="sr-only">Terima registrasi</span>
+                            <button className="p-1.5 rounded hover:bg-green-50 text-green-600" disabled={actionLoading}>
+                              <CheckCircle size={18} />
                             </button>
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
-                              <AlertDialogTitle>Konfirmasi Terima</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Apakah Anda yakin ingin menerima data ini? Data
-                                lengkap klien akan dipindahkan ke menu Klien.
-                              </AlertDialogDescription>
+                              <AlertDialogTitle>Terima Registrasi?</AlertDialogTitle>
+                              <AlertDialogDescription>Data akan dipindahkan ke menu Klien.</AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                               <AlertDialogCancel>Batal</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => handleTerima(row)}>
-                                Ya
-                              </AlertDialogAction>
+                              <AlertDialogAction onClick={() => handleTerima(item)}>Ya, Terima</AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
                         </AlertDialog>
 
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
-                            <button
-                              type="button"
-                              className="flex items-center justify-center p-1.5 rounded transition text-red-600 hover:bg-red-50"
-                              aria-label={`Tolak registrasi ${row.nama_lengkap}`}
-                              disabled={actionLoading}
-                            >
-                              <XCircle size={16} />
-                              <span className="sr-only">Tolak registrasi</span>
+                            <button className="p-1.5 rounded hover:bg-destructive/10 text-destructive" disabled={actionLoading}>
+                              <XCircle size={18} />
                             </button>
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
-                              <AlertDialogTitle>Konfirmasi Tolak</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Apakah Anda yakin ingin menolak data ini? Data akan
-                                dihapus secara permanen.
-                              </AlertDialogDescription>
+                              <AlertDialogTitle>Tolak Registrasi?</AlertDialogTitle>
+                              <AlertDialogDescription>Data akan dihapus secara permanen.</AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                               <AlertDialogCancel>Batal</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => handleTolak(row)}>
-                                Ya
-                              </AlertDialogAction>
+                              <AlertDialogAction onClick={() => handleTolak(item)}>Ya, Tolak</AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
                         </AlertDialog>
@@ -495,12 +384,67 @@ const RegistrasiKlienPage = () => {
             </tbody>
           </table>
         </div>
+
+        <div className="p-4 border-t border-border bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="text-xs text-muted-foreground">
+            Menampilkan{" "}
+            <span className="font-medium">
+              {totalItems === 0 ? 0 : startIndex + 1}
+            </span>{" "}
+            sampai{" "}
+            <span className="font-medium">
+              {isShowAll ? totalItems : Math.min(startIndex + itemsPerPage, totalItems)}
+            </span>{" "}
+            dari <span className="font-medium">{totalItems}</span> data
+          </div>
+
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-muted-foreground font-medium whitespace-nowrap">Tampilkan:</label>
+              <select
+                value={itemsPerPage}
+                onChange={(e) => {
+                  setItemsPerPage(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                className="h-8 rounded-md border border-input bg-background px-2 text-[11px] font-medium"
+              >
+                <option value={10}>10 Baris</option>
+                <option value={20}>20 Baris</option>
+                <option value={50}>50 Baris</option>
+                <option value={-1}>Semua</option>
+              </select>
+            </div>
+
+            {!isShowAll && totalPages > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="px-2 py-1 text-xs font-medium rounded border border-border bg-background hover:bg-muted disabled:opacity-50 transition-colors"
+                >
+                  Prev
+                </button>
+                <div className="px-3 text-xs font-bold text-navy">
+                  {currentPage} / {totalPages}
+                </div>
+                <button
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="px-2 py-1 text-xs font-medium rounded border border-border bg-background hover:bg-muted disabled:opacity-50 transition-colors"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       <ImageLightbox
         image={lightboxImage}
         onClose={() => setLightboxImage(null)}
-        ariaLabel="Preview foto registrasi"
+        ariaLabel="Preview foto registrasi klien"
       />
     </div>
   );

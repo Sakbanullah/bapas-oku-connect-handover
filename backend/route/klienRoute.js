@@ -3,6 +3,18 @@ const router = express.Router();
 const Klien = require("../model/klienModel");
 const ActivityLog = require("../model/activityLogModel");
 
+const multer = require("multer");
+const fs = require("fs");
+const upload = multer({ dest: "uploads/" });
+
+const cpUpload = upload.fields([
+  { name: "fotoTampakDepan", maxCount: 1 },
+  { name: "fotoTampakKanan", maxCount: 1 },
+  { name: "fotoTampakKiri", maxCount: 1 },
+  { name: "fotoCiriKhusus", maxCount: 1 },
+  { name: "fotoCacatTubuh", maxCount: 1 },
+]);
+
 const actorFromReq = (req) =>
   req.body?.userName ||
   req.body?.user ||
@@ -43,14 +55,23 @@ router.get("/:id", async (req, res) => {
 });
 
 // POST
-router.post("/", async (req, res) => {
+router.post("/", cpUpload, async (req, res) => {
   try {
-    const insertId = await Klien.create(req.body);
+    const body = { ...req.body };
+    if (req.files) {
+      if (req.files.fotoTampakDepan) body.fotoTampakDepan = req.files.fotoTampakDepan[0].path;
+      if (req.files.fotoTampakKanan) body.fotoTampakKanan = req.files.fotoTampakKanan[0].path;
+      if (req.files.fotoTampakKiri) body.fotoTampakKiri = req.files.fotoTampakKiri[0].path;
+      if (req.files.fotoCiriKhusus) body.fotoCiriKhusus = req.files.fotoCiriKhusus[0].path;
+      if (req.files.fotoCacatTubuh) body.fotoCacatTubuh = req.files.fotoCacatTubuh[0].path;
+    }
+
+    const insertId = await Klien.create(body);
     await writeLog({
       user: actorFromReq(req),
       action: "CREATE",
       module: "KLIEN",
-      description: `Menambah klien: ${req.body.nama || `#${insertId}`}`,
+      description: `Menambah klien: ${body.nama || `#${insertId}`}`,
     });
     res.status(201).json({
       message: "Klien berhasil ditambahkan",
@@ -62,14 +83,23 @@ router.post("/", async (req, res) => {
 });
 
 // PUT
-router.put("/:id", async (req, res) => {
+router.put("/:id", cpUpload, async (req, res) => {
   try {
-    await Klien.update(req.params.id, req.body);
+    const body = { ...req.body };
+    if (req.files) {
+      if (req.files.fotoTampakDepan) body.fotoTampakDepan = req.files.fotoTampakDepan[0].path;
+      if (req.files.fotoTampakKanan) body.fotoTampakKanan = req.files.fotoTampakKanan[0].path;
+      if (req.files.fotoTampakKiri) body.fotoTampakKiri = req.files.fotoTampakKiri[0].path;
+      if (req.files.fotoCiriKhusus) body.fotoCiriKhusus = req.files.fotoCiriKhusus[0].path;
+      if (req.files.fotoCacatTubuh) body.fotoCacatTubuh = req.files.fotoCacatTubuh[0].path;
+    }
+
+    await Klien.update(req.params.id, body);
     await writeLog({
       user: actorFromReq(req),
       action: "UPDATE",
       module: "KLIEN",
-      description: `Memperbarui klien #${req.params.id}${req.body.nama ? ` (${req.body.nama})` : ""}`,
+      description: `Memperbarui klien #${req.params.id}${body.nama ? ` (${body.nama})` : ""}`,
     });
     res.json({ message: "Klien berhasil diperbarui" });
   } catch (error) {

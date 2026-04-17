@@ -23,40 +23,56 @@ const DashboardHeader = ({ isCollapsed, setIsCollapsed }: HeaderProps) => {
   };
 
   return (
-    <header className="h-16 bg-card border-b border-border flex items-center justify-between px-6 shrink-0">
-      <div className="flex items-center gap-4">
+    <header className="h-20 bg-card border-b border-border flex items-center justify-between px-6 shrink-0 shadow-sm relative z-10">
+      <div className="flex items-center gap-5">
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="p-2 rounded-lg hover:bg-muted text-muted-foreground transition-colors"
+          className="p-2 rounded-xl hover:bg-muted text-muted-foreground transition-all hover:scale-105"
           title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
         >
-          {isCollapsed ? <Menu size={20} /> : <ChevronLeft size={20} />}
+          {isCollapsed ? <Menu size={22} /> : <ChevronLeft size={22} />}
         </button>
-        <h2 className="font-bold text-foreground">Sistem Informasi Bapas</h2>
+        
+        <div className="flex items-center gap-4">
+          <img 
+            src="/img/logonavbar.png" 
+            alt="Logo Bapas" 
+            className="h-12 w-auto object-contain hidden xs:block" 
+          />
+          <div className="h-10 w-[1px] bg-border hidden sm:block mx-1" />
+          <div className="hidden lg:block">
+            <h2 className="font-extrabold text-navy leading-tight">SISTEM INFORMASI</h2>
+            <p className="text-[10px] font-bold text-muted-foreground tracking-[0.2em] uppercase">Bapas Kelas II OKU Induk</p>
+          </div>
+        </div>
       </div>
-      <div className="flex items-center gap-4">
+
+      <div className="flex items-center gap-6">
         <Link
           to="/dashboard/profile"
-          className="flex items-center gap-4 hover:opacity-80 transition-opacity"
+          className="flex items-center gap-3.5 group"
         >
-          <div className="text-right">
-            <p className="text-sm font-semibold text-foreground">
-              {user?.name}
+          <div className="text-right hidden sm:block">
+            <p className="text-sm font-bold text-foreground group-hover:text-navy transition-colors">
+              {user?.name || "User Bapas"}
             </p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
               {roleName[user?.role || "admin"]}
             </p>
           </div>
-          <div className="w-9 h-9 rounded-full bg-navy/10 flex items-center justify-center">
-            <User size={18} className="text-navy" />
+          <div className="w-10 h-10 rounded-2xl bg-navy/5 flex items-center justify-center border border-navy/10 group-hover:bg-navy group-hover:text-white transition-all shadow-sm">
+            <User size={20} className="transition-colors" />
           </div>
         </Link>
+        
+        <div className="h-8 w-[1px] bg-border mx-1" />
+        
         <button
           onClick={handleLogout}
-          className="p-2 rounded-lg hover:bg-destructive/10 text-destructive transition-colors"
+          className="p-2.5 rounded-xl hover:bg-destructive/10 text-destructive transition-all hover:scale-105"
           title="Logout"
         >
-          <LogOut size={18} />
+          <LogOut size={20} />
         </button>
       </div>
     </header>

@@ -24,7 +24,9 @@ import KodeTipePage from "./pages/dashboard/KodeTipePage";
 import ExportPage from "./pages/dashboard/ExportPage";
 import ProfilePage from "./pages/dashboard/ProfilePage";
 import RegistrasiKlienPage from "./pages/dashboard/RegistrasiKlienPage";
+import WajibLaporDashboardPage from "./pages/dashboard/WajibLaporPage";
 import RegistrationPage from "./pages/RegistrationPage";
+import WajibLaporPage from "./pages/WajibLaporPage";
 import SambutanPage from "./pages/profile/SambutanPage";
 import StrukturOrganisasiPage from "./pages/profile/StrukturOrganisasiPage";
 import VisiMisiPage from "./pages/profile/VisiMisiPage";
@@ -48,6 +50,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/registrasi-klien" element={<RegistrationPage />} />
+            <Route path="/wajib-lapor" element={<WajibLaporPage />} />
             <Route path="/portal-auth-bapas" element={<Login />} />
             <Route path="/berita" element={<BeritaList />} />
             <Route path="/berita/:id" element={<BeritaDetail />} />
@@ -77,6 +80,7 @@ const App = () => (
             <Route path="buku-surat" element={<BukuSuratPage />} />
             <Route path="kode-tipe" element={<KodeTipePage />} />
             <Route path="registrasi-klien" element={<RegistrasiKlienPage />} />
+            <Route path="wajib-lapor" element={<WajibLaporDashboardPage />} />
             <Route path="profile" element={<ProfilePage />} />
               <Route path="export" element={<ExportPage />} />
               <Route path="activity-log" element={<ActivityLogPage />} />

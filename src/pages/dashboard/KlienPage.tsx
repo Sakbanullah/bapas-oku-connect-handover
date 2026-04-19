@@ -430,6 +430,8 @@ const KlienPage = () => {
 
   const [selectedKlienForHistory, setSelectedKlienForHistory] =
     useState<Klien | null>(null);
+  const [selectedHistoryDetail, setSelectedHistoryDetail] =
+    useState<any | null>(null);
   const [history, setHistory] = useState<any[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
 
@@ -1651,6 +1653,105 @@ const KlienPage = () => {
         ariaLabel="Preview foto klien"
       />
 
+      {/* Histori Wajib Lapor Detail Dialog */}
+      {selectedHistoryDetail && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 p-4 backdrop-blur-md"
+          onClick={() => setSelectedHistoryDetail(null)}
+        >
+          <div
+            className="w-full max-w-xl overflow-hidden rounded-2xl bg-card shadow-[0_32px_64px_-12px_rgba(0,0,0,0.5)] ring-1 ring-navy/20"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between bg-gradient-to-r from-navy to-navy-light p-5 text-primary-foreground">
+              <div>
+                <h3 className="text-lg font-bold">Detail Form Wajib Lapor</h3>
+                <p className="text-xs opacity-80">
+                  Data yang diisi klien pada saat pelaporan
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedHistoryDetail(null)}
+                className="rounded-lg p-2 hover:bg-white/10 transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="max-h-[70vh] overflow-y-auto p-6 space-y-6">
+              <div className="grid gap-6 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Nama Lengkap Lapor</p>
+                  <p className="text-sm font-semibold text-foreground">{selectedHistoryDetail.nama_lengkap || "-"}</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Kategori Klien</p>
+                  <p className="text-sm font-semibold text-foreground">{selectedHistoryDetail.kategori_klien || "-"}</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Jenis Kelamin</p>
+                  <p className="text-sm font-semibold text-foreground">{selectedHistoryDetail.jenis_kelamin || "-"}</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Nomor SK</p>
+                  <p className="text-sm font-semibold text-foreground">{selectedHistoryDetail.nomor_sk || "-"}</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Status Klien</p>
+                  <p className="text-sm font-semibold text-foreground">{selectedHistoryDetail.status_klien || "-"}</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Lokasi Bimbingan</p>
+                  <p className="text-sm font-semibold text-foreground">{selectedHistoryDetail.tempat_bimbingan || "-"}</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">No. HP Klien</p>
+                  <p className="text-sm font-semibold text-foreground">{selectedHistoryDetail.nomor_hp_klien || "-"}</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">No. HP Penjamin</p>
+                  <p className="text-sm font-semibold text-foreground">{selectedHistoryDetail.nomor_hp_penjamin || "-"}</p>
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Nama Pembimbing Kemasyarakatan (PK)</p>
+                  <p className="text-sm font-semibold text-foreground">{selectedHistoryDetail.nama_pk || "-"}</p>
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Alamat Domisili</p>
+                  <p className="text-sm text-foreground bg-muted/30 p-3 rounded-lg border border-border/50">{selectedHistoryDetail.alamat_domisili || "-"}</p>
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Pertanyaan / Keluhan</p>
+                  <p className="text-sm text-foreground bg-muted/30 p-3 rounded-lg border border-border/50 italic">
+                    "{selectedHistoryDetail.pertanyaan_keluhan || "Tidak ada pertanyaan atau keluhan yang disampaikan."}"
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-3 pt-4 border-t border-border">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Waktu Pengajuan Lapor:</span>
+                  <span className="font-bold text-navy">{formatDateTimeValue(selectedHistoryDetail.report_date)}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Waktu Disetujui (ACC):</span>
+                  <span className="font-bold text-emerald-600">{formatDateTimeValue(selectedHistoryDetail.acc_date)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-muted/10 px-6 py-4 flex justify-end gap-3 border-t border-border">
+              <button
+                onClick={() => setSelectedHistoryDetail(null)}
+                className="rounded-xl bg-navy px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-navy/20 transition hover:bg-navy-light active:scale-95"
+              >
+                Tutup Detail
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Histori Wajib Lapor Dialog */}
       {selectedKlienForHistory && (
         <div
@@ -1705,7 +1806,7 @@ const KlienPage = () => {
                         Tanggal ACC
                       </th>
                       <th className="px-6 py-4 text-right font-semibold">
-                        Status
+                        Aksi
                       </th>
                     </tr>
                   </thead>
@@ -1722,9 +1823,21 @@ const KlienPage = () => {
                           {formatDateToDmy(h.acc_date)}
                         </td>
                         <td className="px-6 py-4 text-right">
-                          <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-600 ring-1 ring-inset ring-emerald-500/20">
-                            ACCEPTED
-                          </span>
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              onClick={() => setSelectedHistoryDetail(h)}
+                              className="group flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-background shadow-sm transition-all hover:border-navy/30 hover:bg-navy/5"
+                              title="Lihat Detail Form"
+                            >
+                              <Eye
+                                size={14}
+                                className="text-muted-foreground transition-colors group-hover:text-navy"
+                              />
+                            </button>
+                            <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-600 ring-1 ring-inset ring-emerald-500/20">
+                              ACCEPTED
+                            </span>
+                          </div>
                         </td>
                       </tr>
                     ))}

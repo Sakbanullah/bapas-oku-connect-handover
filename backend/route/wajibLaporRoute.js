@@ -86,10 +86,25 @@ router.post("/acc/:id", authMiddleware, async (req, res) => {
 
     const client = clientRows[0];
 
-    // 3. Simpan ke history
+    // 3. Simpan ke history dengan data lengkap
     await dbPromise.query(
-      `INSERT INTO wajib_lapor_history (client_id, report_date) VALUES (?, ?)`,
-      [client.id, report.created_at]
+      `INSERT INTO wajib_lapor_history SET ?`,
+      {
+        client_id: client.id,
+        nama_lengkap: report.nama_lengkap,
+        kategori_klien: report.kategori_klien,
+        jenis_kelamin: report.jenis_kelamin,
+        nomor_sk: report.nomor_sk,
+        tempat_bimbingan: report.tempat_bimbingan,
+        status_klien: report.status_klien,
+        alamat_domisili: report.alamat_domisili,
+        nomor_hp_klien: report.nomor_hp_klien,
+        nomor_hp_penjamin: report.nomor_hp_penjamin,
+        nama_pk: report.nama_pk,
+        pertanyaan_keluhan: report.pertanyaan_keluhan,
+        report_date: report.created_at,
+        acc_date: new Date()
+      }
     );
 
     // 4. Hapus laporan asli (karenasudahdi-acc dan datanya sudah dipindah)

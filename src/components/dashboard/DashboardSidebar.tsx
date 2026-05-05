@@ -15,6 +15,7 @@ import {
   Activity,
   Shield,
   Image,
+  NotebookText,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -65,6 +66,12 @@ const DashboardSidebar = ({ isCollapsed }: SidebarProps) => {
           to: "/dashboard/wajib-lapor",
           icon: FileText,
           label: "Wajib Lapor",
+          roles: ["admin"],
+        },
+        {
+          to: "/dashboard/buku-tamu",
+          icon: NotebookText,
+          label: "Buku Tamu",
           roles: ["admin"],
         },
         {

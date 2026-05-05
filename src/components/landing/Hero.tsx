@@ -26,7 +26,7 @@ const Hero = () => (
         kementerian imigrasi dan pemasyarakatan Republik Indonesia - Kantor Wilayah Sumatera Selatan
       </p>
       <a
-        href="#statistik"
+        href="#layanan"
         className="inline-flex items-center gap-2 bg-gold text-navy-dark px-6 py-3 rounded-lg font-semibold hover:bg-gold-light transition-colors"
       >
         Jelajahi <ArrowDown size={18} />

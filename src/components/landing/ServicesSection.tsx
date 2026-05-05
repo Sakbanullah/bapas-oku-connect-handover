@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { FileText, Users, Scale } from "lucide-react";
+import { BookOpenText, FileText, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 
 type Service = {
@@ -11,6 +11,13 @@ type Service = {
 };
 
 const services: Service[] = [
+  {
+    icon: <BookOpenText size={32} />,
+    title: "Buku Tamu",
+    desc: "Isi daftar tamu Bapas OKU Induk secara online.",
+    route: "/buku-tamu",
+    ariaLabel: "Pergi ke halaman buku tamu",
+  },
   {
     icon: <FileText size={32} />,
     title: "Registrasi Klien Online",
@@ -25,7 +32,6 @@ const services: Service[] = [
     route: "/wajib-lapor",
     ariaLabel: "Pergi ke halaman wajib lapor online",
   },
-  { icon: <Scale size={32} />, title: "Pendampingan Hukum", desc: "Pendampingan dalam proses diversi dan sidang peradilan anak." },
 ];
 
 const ServiceCard = ({ service }: { service: Service }) => {

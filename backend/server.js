@@ -23,6 +23,7 @@ const activityLogRoute = require("./route/activityLogRoute");
 const jobMonitoringRoute = require("./route/jobMonitoringRoute");
 const registrasiKlienRoute = require("./route/registrasiKlienRoute");
 const wajibLaporRoute = require("./route/wajibLaporRoute");
+const bukuTamuRoute = require("./route/bukuTamuRoute");
 
 dotenv.config();
 const app = express();
@@ -73,6 +74,7 @@ app.use("/api/berita", protectModification, beritaRoute);
 app.use("/api/survey-carousel", protectModification, surveyCarouselRoute);
 app.use("/api/registrasi-klien", registrasiKlienRoute);
 app.use("/api/wajib-lapor", wajibLaporRoute);
+app.use("/api/buku-tamu", bukuTamuRoute);
 
 // Auth bypass
 app.use("/api/auth", authRoute);

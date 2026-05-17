@@ -1,10 +1,16 @@
 const express = require("express");
+const multer = require("multer");
 const db = require("../db");
 const authMiddleware = require("../middleware/authMiddleware");
 const ActivityLog = require("../model/activityLogModel");
+const WajibLapor = require("../model/wajibLaporModel");
 
 const router = express.Router();
 const dbPromise = db.promise();
+const upload = multer({
+  dest: "uploads/",
+  limits: { fileSize: 5 * 1024 * 1024 },
+});
 
 const actorFromReq = (req) => req.user?.name || req.user?.username || "System";
 
@@ -19,9 +25,32 @@ const writeLog = async (data) => {
 /* =========================
    CREATE WAJIB LAPOR (PUBLIC)
 ========================= */
-router.post("/", async (req, res) => {
+router.post("/", upload.single("foto"), async (req, res) => {
   try {
-    const payload = req.body;
+    await WajibLapor.ensureSchema();
+
+    const payload = {
+      nama: req.body.nama,
+      wilayah: req.body.wilayah || null,
+      asal: req.body.asal || null,
+      tempat_tinggal: req.body.tempat_tinggal || null,
+      no_tlpn: req.body.no_tlpn || null,
+      kegiatan_hari_ini: req.body.kegiatan_hari_ini || null,
+      foto: req.file?.path || null,
+    };
+
+    if (
+      !payload.nama ||
+      !payload.wilayah ||
+      !payload.asal ||
+      !payload.tempat_tinggal ||
+      !payload.no_tlpn ||
+      !payload.kegiatan_hari_ini ||
+      !payload.foto
+    ) {
+      return res.status(400).json({ message: "Semua field wajib lapor harus diisi" });
+    }
+
     const [result] = await dbPromise.query(
       `INSERT INTO wajib_lapor SET ?`,
       payload
@@ -42,105 +71,15 @@ router.post("/", async (req, res) => {
 ========================= */
 router.get("/", authMiddleware, async (req, res) => {
   try {
+    await WajibLapor.ensureSchema();
     const [rows] = await dbPromise.query(
-      `SELECT * FROM wajib_lapor ORDER BY id DESC`
+      `SELECT id, nama, wilayah, asal, tempat_tinggal, no_tlpn, kegiatan_hari_ini, foto, created_at
+       FROM wajib_lapor
+       ORDER BY id DESC`
     );
     res.json(rows);
   } catch (error) {
     console.error("Gagal ambil data wajib lapor:", error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
-/* =========================
-   ACC WAJIB LAPOR
-========================= */
-router.post("/acc/:id", authMiddleware, async (req, res) => {
-  try {
-    const { id } = req.params;
-
-    // 1. Ambil data laporan
-    const [reportRows] = await dbPromise.query(
-      `SELECT * FROM wajib_lapor WHERE id = ?`,
-      [id]
-    );
-
-    if (reportRows.length === 0) {
-      return res.status(404).json({ message: "Laporan tidak ditemukan" });
-    }
-
-    const report = reportRows[0];
-
-    // 2. Cari klien berdasarkan nomor_sk
-    const [clientRows] = await dbPromise.query(
-      `SELECT id, nama FROM klien WHERE nomor_sk = ?`,
-      [report.nomor_sk]
-    );
-
-    if (clientRows.length === 0) {
-      return res.status(404).json({ 
-        message: "Klien dengan Nomor SK tersebut tidak ditemukan. ACC tidak dapat dilakukan.",
-        nomor_sk: report.nomor_sk
-      });
-    }
-
-    const client = clientRows[0];
-
-    // 3. Simpan ke history dengan data lengkap
-    await dbPromise.query(
-      `INSERT INTO wajib_lapor_history SET ?`,
-      {
-        client_id: client.id,
-        nama_lengkap: report.nama_lengkap,
-        kategori_klien: report.kategori_klien,
-        jenis_kelamin: report.jenis_kelamin,
-        nomor_sk: report.nomor_sk,
-        tempat_bimbingan: report.tempat_bimbingan,
-        status_klien: report.status_klien,
-        alamat_domisili: report.alamat_domisili,
-        nomor_hp_klien: report.nomor_hp_klien,
-        nomor_hp_penjamin: report.nomor_hp_penjamin,
-        nama_pk: report.nama_pk,
-        pertanyaan_keluhan: report.pertanyaan_keluhan,
-        report_date: report.created_at,
-        acc_date: new Date()
-      }
-    );
-
-    // 4. Hapus laporan asli (karenasudahdi-acc dan datanya sudah dipindah)
-    await dbPromise.query(
-      `DELETE FROM wajib_lapor WHERE id = ?`,
-      [id]
-    );
-
-    // 5. Log aktivitas
-    await writeLog({
-      user: actorFromReq(req),
-      action: "APPROVE",
-      module: "WAJIB_LAPOR",
-      description: `Menyetujui (ACC) wajib lapor klien: ${client.nama} (SK: ${report.nomor_sk})`,
-    });
-
-    res.json({ message: "Wajib lapor berhasil disetujui dan masuk ke histori klien." });
-  } catch (error) {
-    console.error("Error ACC wajib lapor:", error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
-/* =========================
-   GET HISTORY BY CLIENT ID
-========================= */
-router.get("/history/:clientId", authMiddleware, async (req, res) => {
-  try {
-    const { clientId } = req.params;
-    const [rows] = await dbPromise.query(
-      `SELECT * FROM wajib_lapor_history WHERE client_id = ? ORDER BY report_date DESC`,
-      [clientId]
-    );
-    res.json(rows);
-  } catch (error) {
-    console.error("Gagal ambil history wajib lapor:", error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -151,9 +90,10 @@ router.get("/history/:clientId", authMiddleware, async (req, res) => {
 router.delete("/:id", authMiddleware, async (req, res) => {
   try {
     const { id } = req.params;
+    await WajibLapor.ensureSchema();
 
     const [rows] = await dbPromise.query(
-      `SELECT id, nama_lengkap FROM wajib_lapor WHERE id = ?`,
+      `SELECT id, nama FROM wajib_lapor WHERE id = ?`,
       [id]
     );
 
@@ -170,7 +110,7 @@ router.delete("/:id", authMiddleware, async (req, res) => {
       user: actorFromReq(req),
       action: "DELETE",
       module: "WAJIB_LAPOR",
-      description: `Menghapus data wajib lapor klien: ${rows[0]?.nama_lengkap || `#${id}`}`,
+      description: `Menghapus data wajib lapor klien: ${rows[0]?.nama || `#${id}`}`,
     });
 
     res.json({ message: "Data wajib lapor berhasil dihapus" });

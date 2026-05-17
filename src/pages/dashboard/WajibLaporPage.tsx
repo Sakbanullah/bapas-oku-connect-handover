@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiClient } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { Search, Trash2, X, CheckCircle } from "lucide-react";
+import { Search, Trash2, X } from "lucide-react";
 import { formatDateToDmy } from "@/lib/date";
 import {
   AlertDialog,
@@ -15,47 +15,59 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
+import ImageLightbox from "@/components/dashboard/ImageLightbox";
 
 type WajibLaporItem = {
   id: number;
-  nama_lengkap: string;
-  kategori_klien: string;
-  jenis_kelamin: string;
-  nomor_sk: string;
-  tempat_bimbingan: string;
-  status_klien: string;
-  alamat_domisili: string;
-  nomor_hp_klien: string;
-  nomor_hp_penjamin: string;
-  nama_pk: string;
-  pertanyaan_keluhan: string;
+  nama: string;
+  wilayah: string;
+  asal: string;
+  tempat_tinggal: string;
+  no_tlpn: string;
+  kegiatan_hari_ini: string;
+  foto: string;
   created_at: string;
 };
 
 const TABLE_COLUMNS = [
-  { key: "nama_lengkap", label: "Nama Lengkap" },
-  { key: "kategori_klien", label: "Kategori", type: "badge" },
-  { key: "jenis_kelamin", label: "Jenis Kelamin" },
-  { key: "nomor_sk", label: "Nomor SK" },
-  { key: "status_klien", label: "Status Klien" },
-  { key: "tempat_bimbingan", label: "Lokasi Bimbingan" },
-  { key: "nomor_hp_klien", label: "No. HP Klien" },
-  { key: "nomor_hp_penjamin", label: "No. HP Penjamin" },
-  { key: "nama_pk", label: "Pembimbing Kemasyarakatan" },
-  { key: "alamat_domisili", label: "Alamat Domisili" },
-  { key: "pertanyaan_keluhan", label: "Pertanyaan/Keluhan" },
+  { key: "nama", label: "Nama" },
+  { key: "wilayah", label: "Wilayah" },
+  { key: "asal", label: "Asal" },
+  { key: "tempat_tinggal", label: "Tmpt Tinggal" },
+  { key: "no_tlpn", label: "No. Tlpn" },
+  { key: "kegiatan_hari_ini", label: "Kegiatan Hari Ini" },
+  { key: "foto", label: "Foto" },
   { key: "created_at", label: "Waktu Lapor", type: "date" },
 ] as const;
 
+const columnCellClass: Record<(typeof TABLE_COLUMNS)[number]["key"], string> = {
+  nama: "min-w-[180px]",
+  wilayah: "min-w-[160px]",
+  asal: "min-w-[200px]",
+  tempat_tinggal: "min-w-[260px]",
+  no_tlpn: "min-w-[140px]",
+  kegiatan_hari_ini: "min-w-[420px]",
+  foto: "min-w-[120px]",
+  created_at: "min-w-[140px]",
+};
+
 const WajibLaporPage = () => {
   const [data, setData] = useState<WajibLaporItem[]>([]);
-  const [filter, setFilter] = useState<"ALL" | "BKD" | "BKA">("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [previewImage, setPreviewImage] = useState<{
+    src: string;
+    alt: string;
+  } | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const { toast } = useToast();
+
+  const getImageUrl = (foto?: string) => {
+    if (!foto) return "";
+    return "/" + foto.replace(/\\/g, "/");
+  };
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -72,26 +84,6 @@ const WajibLaporPage = () => {
       setLoading(false);
     }
   }, [toast]);
-
-  const handleAcc = async (id: number) => {
-    setActionLoading(true);
-    try {
-      await apiClient.post(`/api/wajib-lapor/acc/${id}`);
-      toast({
-        title: "Laporan Disetujui",
-        description: "Data telah dipindahkan ke histori klien.",
-      });
-      await fetchData();
-    } catch (error: any) {
-      toast({
-        title: "Gagal menyetujui",
-        description: error.response?.data?.message || "Silakan coba lagi.",
-        variant: "destructive",
-      });
-    } finally {
-      setActionLoading(false);
-    }
-  };
 
   const handleDelete = async (id: number) => {
     setActionLoading(true);
@@ -119,16 +111,12 @@ const WajibLaporPage = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [filter, searchQuery]);
+  }, [searchQuery]);
 
   const normalizedSearch = searchQuery.trim().toLowerCase();
   const filtered = data
-    .filter((item) => {
-      if (filter === "ALL") return true;
-      return item.kategori_klien === filter;
-    })
     .filter((item) =>
-      item.nama_lengkap.toLowerCase().includes(normalizedSearch)
+      item.nama.toLowerCase().includes(normalizedSearch)
     );
 
   const totalItems = filtered.length;
@@ -151,25 +139,9 @@ const WajibLaporPage = () => {
         <div className="space-y-1">
           <h1 className="text-2xl font-bold text-foreground">Kelola Wajib Lapor Klien</h1>
           <p className="text-sm text-muted-foreground">
-            Berikut adalah daftar klien yang telah melakukan wajib lapor secara online.
+            Berikut adalah daftar data wajib lapor yang masuk secara online.
           </p>
         </div>
-      </div>
-
-      <div className="flex gap-2">
-        {(["ALL", "BKD", "BKA"] as const).map((f) => (
-          <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-              filter === f
-                ? "bg-navy text-primary-foreground"
-                : "bg-muted text-foreground hover:bg-muted/80"
-            }`}
-          >
-            {f === "ALL" ? "Semua" : f}
-          </button>
-        ))}
       </div>
 
       <div className="rounded-2xl border border-border bg-gradient-to-r from-background to-muted/30 p-4 shadow-sm">
@@ -179,7 +151,7 @@ const WajibLaporPage = () => {
               Pencarian Laporan
             </p>
             <p className="text-xs text-muted-foreground">
-              Gunakan nama klien untuk mempersempit data yang tampil.
+              Gunakan nama untuk mempersempit data yang tampil.
             </p>
           </div>
           <div className="flex w-full items-center gap-2 rounded-xl border border-border bg-background px-3 shadow-sm sm:max-w-md">
@@ -188,7 +160,7 @@ const WajibLaporPage = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari nama klien..."
+              placeholder="Cari nama..."
               className="border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
             />
             {searchQuery && (
@@ -196,7 +168,7 @@ const WajibLaporPage = () => {
                 type="button"
                 onClick={() => setSearchQuery("")}
                 className="rounded-full p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-                aria-label="Hapus pencarian klien"
+                aria-label="Hapus pencarian nama"
               >
                 <X size={14} />
               </button>
@@ -212,14 +184,17 @@ const WajibLaporPage = () => {
 
       <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
         <div className="w-full overflow-x-auto">
-          <table className="w-full min-w-[2000px] text-sm">
+          <table className="w-full min-w-[1540px] table-fixed text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/50">
-                <th className="text-left px-6 py-5 font-medium text-muted-foreground">
+                <th className="w-[64px] px-4 py-5 text-left font-medium text-muted-foreground">
                   NO
                 </th>
                 {TABLE_COLUMNS.map((col) => (
-                  <th key={col.key} className="text-left px-6 py-5 font-medium text-muted-foreground whitespace-nowrap">
+                  <th
+                    key={col.key}
+                    className={`px-6 py-5 text-left font-medium text-muted-foreground whitespace-nowrap ${columnCellClass[col.key]}`}
+                  >
                     {col.label}
                   </th>
                 ))}
@@ -238,56 +213,48 @@ const WajibLaporPage = () => {
               ) : (
                 paginatedData.map((item, index) => (
                   <tr key={item.id} className="border-b border-border hover:bg-muted/30">
-                    <td className="px-6 py-6 font-medium text-foreground align-top">{startIndex + index + 1}</td>
+                    <td className="w-[64px] px-4 py-6 font-medium text-foreground align-top">
+                      {startIndex + index + 1}
+                    </td>
                     {TABLE_COLUMNS.map((col) => (
-                      <td key={col.key} className="px-6 py-6 text-muted-foreground align-top">
-                        {col.key === "kategori_klien" ? (
-                          <span
-                            className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase ${
-                              item.kategori_klien === "BKD"
-                                ? "bg-navy/10 text-navy"
-                                : "bg-gold/20 text-gold"
-                            }`}
-                          >
-                            {item.kategori_klien || "BKD"}
+                      <td
+                        key={col.key}
+                        className={`px-6 py-6 align-top text-muted-foreground ${columnCellClass[col.key]}`}
+                      >
+                        {col.key === "created_at" ? (
+                          <span className="block whitespace-nowrap text-navy font-semibold">
+                            {formatDateToDmy(item[col.key])}
                           </span>
-                        ) : col.key === "jenis_kelamin" ? (
-                          <span className="font-medium text-foreground">
-                            {item.jenis_kelamin === "L" ? "Laki-laki" : item.jenis_kelamin === "P" ? "Perempuan" : item.jenis_kelamin}
-                          </span>
-                        ) : col.key === "created_at" ? (
-                          <span className="text-navy font-semibold">{formatDateToDmy(item[col.key])}</span>
+                        ) : col.key === "foto" ? (
+                          item.foto ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPreviewImage({
+                                  src: getImageUrl(item.foto),
+                                  alt: `Foto wajib lapor ${item.nama}`,
+                                })
+                              }
+                              className="group block overflow-hidden rounded-xl border border-border bg-muted/30 text-left transition hover:border-navy/40 hover:bg-muted/50"
+                            >
+                              <img
+                                src={getImageUrl(item.foto)}
+                                alt={`Foto wajib lapor ${item.nama}`}
+                                className="h-28 w-20 object-cover transition duration-200 group-hover:scale-105"
+                              />
+                            </button>
+                          ) : (
+                            <span>-</span>
+                          )
                         ) : (
-                          <span className="block max-w-xs">{item[col.key as keyof WajibLaporItem] || "-"}</span>
+                          <span className="block whitespace-normal break-words leading-6">
+                            {item[col.key as keyof WajibLaporItem] || "-"}
+                          </span>
                         )}
                       </td>
                     ))}
-                    <td className="px-6 py-6 text-right align-top whitespace-nowrap">
+                    <td className="px-6 py-6 text-right align-top whitespace-nowrap min-w-[88px]">
                       <div className="flex justify-end gap-2">
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <button
-                              className="p-1.5 rounded hover:bg-green-50 text-green-600"
-                              disabled={actionLoading}
-                              title="Setujui Laporan"
-                            >
-                              <CheckCircle size={18} />
-                            </button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Setujui Wajib Lapor?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Laporan ini akan dipindahkan ke histori klien dan akan tercatat sebagai satu kali wajib lapor.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Batal</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => handleAcc(item.id)}>Setujui</AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
                             <button className="p-1.5 rounded hover:bg-destructive/10 text-destructive" disabled={actionLoading} title="Hapus Laporan">
@@ -369,6 +336,12 @@ const WajibLaporPage = () => {
           </div>
         </div>
       </div>
+
+      <ImageLightbox
+        image={previewImage}
+        onClose={() => setPreviewImage(null)}
+        ariaLabel="Preview foto wajib lapor"
+      />
     </div>
   );
 };

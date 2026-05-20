@@ -34,9 +34,7 @@ type KlienForm = {
   jenisKelamin: string;
   type: Klien["type"];
   agama: string;
-  kelurahan: string;
-  kecamatan: string;
-  kabupaten: string;
+  alamatLengkap: string;
   nomorHpKlien: string;
   namaAyah: string;
   nomorHpPenjamin: string;
@@ -67,6 +65,8 @@ type TableColumn = {
   key: string;
   label: string;
   type?: "date" | "datetime" | "image" | "badge" | "text" | "custom";
+  headerClassName?: string;
+  cellClassName?: string;
 };
 
 type PegawaiItem = {
@@ -120,9 +120,7 @@ type KlienApiResponse = {
   program?: string | null;
   lama_pidana?: string | null;
   ekspirasi_akhir?: string | null;
-  kelurahan?: string | null;
-  kecamatan?: string | null;
-  kabupaten?: string | null;
+  alamat_lengkap?: string | null;
   keterangan?: string | null;
   wajib_lapor_done?: number | null;
 };
@@ -130,7 +128,6 @@ type KlienApiResponse = {
 const TABLE_COLUMNS: TableColumn[] = [
   { key: "nama", label: "Nama Lengkap" },
   { key: "type", label: "Kategori Klien", type: "badge" },
-  { key: "wajib_lapor_summary", label: "Wajib Lapor", type: "custom" },
   { key: "email", label: "Email" },
   { key: "tanggalDiterima", label: "Tanggal Diterima", type: "date" },
   { key: "residivis", label: "Residivis" },
@@ -140,9 +137,12 @@ const TABLE_COLUMNS: TableColumn[] = [
   { key: "pekerjaanSemula", label: "Pekerjaan Semula" },
   { key: "jenisKelamin", label: "Jenis Kelamin" },
   { key: "agama", label: "Agama" },
-  { key: "kelurahan", label: "Kelurahan" },
-  { key: "kecamatan", label: "Kecamatan" },
-  { key: "kabupaten", label: "Kabupaten" },
+  {
+    key: "alamatLengkap",
+    label: "Alamat Lengkap",
+    headerClassName: "min-w-[360px]",
+    cellClassName: "min-w-[360px]",
+  },
   { key: "nomorHpKlien", label: "Nomor HP Klien" },
   { key: "namaAyah", label: "Nama Ayah" },
   { key: "nomorHpPenjamin", label: "Nomor HP Penjamin" },
@@ -194,9 +194,7 @@ const createEmptyForm = (): KlienForm => ({
   jenisKelamin: "",
   type: "BKD",
   agama: "",
-  kelurahan: "",
-  kecamatan: "",
-  kabupaten: "",
+  alamatLengkap: "",
   nomorHpKlien: "",
   namaAyah: "",
   nomorHpPenjamin: "",
@@ -341,7 +339,7 @@ const calculateTargetWajibLapor = (
       (endDate.getFullYear() - startDate.getFullYear()) * 12 +
       (endDate.getMonth() - startDate.getMonth());
 
-    return Math.max(0, diffMonths);
+    return Math.max(0, diffMonths + 1);
   } catch {
     return "-";
   }
@@ -396,9 +394,7 @@ const normalizeKlien = (item: KlienApiResponse): Klien => ({
   program: item.program ?? item.jenis_laporan ?? "",
   lamaPidana: item.lama_pidana ?? item.masa_pidana ?? "",
   ekspirasiAkhir: formatDateValue(item.ekspirasi_akhir ?? item.ekspirasi),
-  kelurahan: item.kelurahan ?? "",
-  kecamatan: item.kecamatan ?? "",
-  kabupaten: item.kabupaten ?? "",
+  alamatLengkap: item.alamat_lengkap ?? "",
   keterangan: item.keterangan ?? item.keterangan_lain ?? "",
   wajib_lapor_done: item.wajib_lapor_done ?? 0,
 });
@@ -634,9 +630,7 @@ const KlienPage = () => {
       jenisKelamin: k.jenisKelamin,
       type: k.type,
       agama: k.agama || "",
-      kelurahan: k.kelurahan,
-      kecamatan: k.kecamatan,
-      kabupaten: k.kabupaten,
+      alamatLengkap: k.alamatLengkap,
       nomorHpKlien: k.nomorHpKlien || "",
       namaAyah: k.namaAyah || "",
       nomorHpPenjamin: k.nomorHpPenjamin || "",
@@ -725,11 +719,11 @@ const KlienPage = () => {
 
     if (column.key === "berkasPendaftaran") {
       return (
-        <div className="flex min-w-[170px] items-center gap-2">
+        <div className="flex min-w-[190px] flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => void handlePreviewBerkasPendaftaran(item.id)}
-            className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground shadow-sm transition hover:border-navy/30 hover:bg-navy/5"
+            className="inline-flex items-center gap-1 rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground shadow-sm transition hover:border-navy/30 hover:bg-navy/5"
           >
             <Eye size={14} />
             Lihat PDF
@@ -737,7 +731,7 @@ const KlienPage = () => {
           <button
             type="button"
             onClick={() => void handleDownloadBerkasPendaftaran(item.id)}
-            className="inline-flex items-center gap-1 rounded-lg bg-navy px-3 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition hover:bg-navy-light"
+            className="inline-flex items-center gap-1 rounded-xl bg-navy px-3 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition hover:bg-navy-light"
           >
             <Download size={14} />
             Download
@@ -762,7 +756,11 @@ const KlienPage = () => {
 
     if (column.type === "image") {
       if (!value) {
-        return "-";
+        return (
+          <div className="flex h-20 w-20 items-center justify-center rounded-xl border border-dashed border-border bg-muted/30 text-[11px] font-medium text-muted-foreground">
+            Tidak ada
+          </div>
+        );
       }
 
       const src = `${baseUrl}/${String(value).replace(/\\/g, "/")}`;
@@ -776,13 +774,13 @@ const KlienPage = () => {
               alt: `${column.label} ${item.nama}`,
             })
           }
-          className="block"
+          className="group block"
         >
-          <figure className="h-20 w-20 overflow-hidden rounded-lg border border-border bg-background shadow-sm">
+          <figure className="h-20 w-20 overflow-hidden rounded-xl border border-border bg-background shadow-sm transition group-hover:-translate-y-0.5 group-hover:shadow-md">
             <img
               src={src}
               alt={`${column.label} ${item.nama}`}
-              className="h-full w-full object-cover transition duration-200 hover:scale-110"
+              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
             />
           </figure>
         </button>
@@ -805,7 +803,11 @@ const KlienPage = () => {
       return formatEnumText(String(value || "")) || "-";
     }
 
-    return String(value || "-");
+    return (
+      <div className="max-w-[240px] whitespace-normal break-words text-sm leading-6 text-muted-foreground">
+        {String(value || "-")}
+      </div>
+    );
   };
 
   return (
@@ -1176,42 +1178,17 @@ const KlienPage = () => {
                     />
                   </FieldBlock>
 
-                  <FieldBlock label="Kelurahan">
-                    <input
-                      value={form.kelurahan}
+                  <FieldBlock label="Alamat Lengkap" className="md:col-span-3">
+                    <textarea
+                      value={form.alamatLengkap}
                       onChange={(e) =>
                         setForm((prev) => ({
                           ...prev,
-                          kelurahan: e.target.value,
+                          alamatLengkap: e.target.value,
                         }))
                       }
-                      className={fieldClass}
-                    />
-                  </FieldBlock>
-
-                  <FieldBlock label="Kecamatan">
-                    <input
-                      value={form.kecamatan}
-                      onChange={(e) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          kecamatan: e.target.value,
-                        }))
-                      }
-                      className={fieldClass}
-                    />
-                  </FieldBlock>
-
-                  <FieldBlock label="Kabupaten">
-                    <input
-                      value={form.kabupaten}
-                      onChange={(e) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          kabupaten: e.target.value,
-                        }))
-                      }
-                      className={fieldClass}
+                      className={textareaClass}
+                      rows={3}
                     />
                   </FieldBlock>
                 </>
@@ -1572,23 +1549,23 @@ const KlienPage = () => {
         </div>
       )}
 
-      <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="w-full overflow-x-auto">
           <table className="w-full min-w-[5200px] text-sm">
             <thead>
-              <tr className="border-b border-border bg-muted/50">
-                <th className="text-left px-6 py-5 font-medium text-muted-foreground">
+              <tr className="border-b border-border bg-muted/40">
+                <th className="px-4 py-4 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   NO
                 </th>
                 {TABLE_COLUMNS.map((column) => (
                   <th
                     key={column.key}
-                    className="text-left px-6 py-5 font-medium text-muted-foreground whitespace-nowrap"
+                    className={`whitespace-nowrap px-4 py-4 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground ${column.headerClassName || ""}`}
                   >
                     {column.label}
                   </th>
                 ))}
-                <th className="text-right px-6 py-5 font-medium text-muted-foreground whitespace-nowrap">
+                <th className="whitespace-nowrap px-4 py-4 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Aksi
                 </th>
               </tr>
@@ -1601,39 +1578,43 @@ const KlienPage = () => {
                   return (
                     <tr
                       key={k.id}
-                      className="border-b border-border hover:bg-muted/30"
+                      className="border-b border-border/80 align-top transition-colors hover:bg-muted/20"
                     >
-                      <td className="px-6 py-6 font-medium text-foreground align-top">
+                      <td className="px-4 py-5 align-top font-semibold text-foreground">
                         {rowNumber}
                       </td>
                       {TABLE_COLUMNS.map((column) => (
                         <td
                           key={column.key}
-                          className="px-6 py-6 text-muted-foreground align-top leading-7 min-w-[150px]"
+                          className={`min-w-[150px] px-4 py-5 align-top leading-6 text-muted-foreground ${column.cellClassName || ""}`}
                         >
                           {renderCell(k, column)}
                         </td>
                       ))}
-                      <td className="px-6 py-6 text-right align-top whitespace-nowrap">
-                        <button
-                          onClick={() => handleEdit(k)}
-                          className="p-1.5 rounded hover:bg-navy/10 text-navy mr-1"
-                        >
-                          <Edit size={16} />
-                        </button>
-                        <ConfirmActionDialog
-                          title="Konfirmasi Hapus"
-                          description="Apakah Anda yakin ingin menghapus data klien ini?"
-                          onConfirm={() => handleDelete(k.id)}
-                          trigger={
-                            <button
-                              type="button"
-                              className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
-                            >
-                              <Trash2 size={16} />
-                            </button>
-                          }
-                        />
+                      <td className="whitespace-nowrap px-4 py-5 text-right align-top">
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            onClick={() => handleEdit(k)}
+                            className="rounded-lg p-2 text-navy transition hover:bg-navy/10"
+                            aria-label={`Edit klien ${k.nama}`}
+                          >
+                            <Edit size={16} />
+                          </button>
+                          <ConfirmActionDialog
+                            title="Konfirmasi Hapus"
+                            description="Apakah Anda yakin ingin menghapus data klien ini?"
+                            onConfirm={() => handleDelete(k.id)}
+                            trigger={
+                              <button
+                                type="button"
+                                className="rounded-lg p-2 text-destructive transition hover:bg-destructive/10"
+                                aria-label={`Hapus klien ${k.nama}`}
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            }
+                          />
+                        </div>
                       </td>
                     </tr>
                   );

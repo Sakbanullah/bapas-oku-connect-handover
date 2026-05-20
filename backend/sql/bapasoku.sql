@@ -138,9 +138,7 @@ CREATE TABLE `klien` (
   `dua_per_tiga_mp` varchar(64) DEFAULT NULL,
   `ekspirasi_akhir` date DEFAULT NULL,
   `ekspirasi` date DEFAULT NULL,
-  `kelurahan` varchar(255) DEFAULT NULL,
-  `kecamatan` varchar(255) DEFAULT NULL,
-  `kabupaten` varchar(255) DEFAULT NULL,
+  `alamat_lengkap` text,
   `nomor_hp_klien` varchar(32) DEFAULT NULL,
   `nama_ayah` varchar(255) DEFAULT NULL,
   `nomor_hp_penjamin` varchar(32) DEFAULT NULL,
@@ -166,8 +164,8 @@ CREATE TABLE `klien` (
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Dumping data for table `klien`
-INSERT INTO `klien` (`id`, `nama`, `jenis_kelamin`, `type`, `tindak_pidana`, `program`, `lama_pidana`, `ekspirasi_akhir`, `kelurahan`, `kecamatan`, `kabupaten`, `keterangan`, `created_at`) VALUES (1, 'dayat', 'L', 'BKD', 'Pencurian', 'PK Bimbingan Pengawasan', '1 Tahun 6 Bulan', '2027-08-15', 'Cikini', 'Menteng', 'Jakarta Pusat', 'Sedang dalam pengawasan', '2026-02-27 03:17:38');
-INSERT INTO `klien` (`id`, `nama`, `jenis_kelamin`, `type`, `tindak_pidana`, `program`, `lama_pidana`, `ekspirasi_akhir`, `kelurahan`, `kecamatan`, `kabupaten`, `keterangan`, `created_at`) VALUES (2, 'dennyyy', 'P', 'BKA', 'Perusakan', 'Rehabilitasi Anak', '6 Bulan', '2026-11-20', 'Bojong', 'Tajurhalang', 'Bogor', 'Perlu laporan keluarga', '2026-02-27 03:38:19');
+INSERT INTO `klien` (`id`, `nama`, `jenis_kelamin`, `type`, `tindak_pidana`, `program`, `lama_pidana`, `ekspirasi_akhir`, `alamat_lengkap`, `keterangan`, `created_at`) VALUES (1, 'dayat', 'L', 'BKD', 'Pencurian', 'PK Bimbingan Pengawasan', '1 Tahun 6 Bulan', '2027-08-15', 'Cikini, Menteng, Jakarta Pusat', 'Sedang dalam pengawasan', '2026-02-27 03:17:38');
+INSERT INTO `klien` (`id`, `nama`, `jenis_kelamin`, `type`, `tindak_pidana`, `program`, `lama_pidana`, `ekspirasi_akhir`, `alamat_lengkap`, `keterangan`, `created_at`) VALUES (2, 'dennyyy', 'P', 'BKA', 'Perusakan', 'Rehabilitasi Anak', '6 Bulan', '2026-11-20', 'Bojong, Tajurhalang, Bogor', 'Perlu laporan keluarga', '2026-02-27 03:38:19');
 
 -- Table structure for table `pegawai`
 DROP TABLE IF EXISTS `pegawai`;
@@ -531,9 +529,7 @@ CREATE TABLE IF NOT EXISTS `registrasi_klien_diterima` (
   `kategori_klien` ENUM('DEWASA','ANAK') NOT NULL,
   `jenis_kelamin` ENUM('LAKI-LAKI','PEREMPUAN','LAINNYA') NOT NULL,
   `agama` ENUM('ISLAM','KRISTEN_PROTESTAN','KATOLIK','HINDU','BUDHA') NOT NULL,
-  `kelurahan` VARCHAR(128) NOT NULL,
-  `kecamatan` VARCHAR(128) NOT NULL,
-  `kabupaten` VARCHAR(128) NOT NULL,
+  `alamat_lengkap` TEXT NOT NULL,
   `nomor_hp_klien` VARCHAR(32) NOT NULL,
   `nama_ayah` VARCHAR(255) NOT NULL,
   `nomor_hp_penjamin` VARCHAR(32) NOT NULL,
@@ -584,9 +580,7 @@ CREATE TABLE `registrasi_klien_online` (
   `kategori_klien` ENUM('DEWASA','ANAK') NOT NULL,
   `jenis_kelamin` ENUM('LAKI-LAKI','PEREMPUAN','LAINNYA') NOT NULL,
   `agama` ENUM('ISLAM','KRISTEN_PROTESTAN','KATOLIK','HINDU','BUDHA') NOT NULL,
-  `kelurahan` VARCHAR(128) NOT NULL,
-  `kecamatan` VARCHAR(128) NOT NULL,
-  `kabupaten` VARCHAR(128) NOT NULL,
+  `alamat_lengkap` TEXT NOT NULL,
   `nomor_hp_klien` VARCHAR(32) NOT NULL,
   `nama_ayah` VARCHAR(255) NOT NULL,
   `nomor_hp_penjamin` VARCHAR(32) NOT NULL,

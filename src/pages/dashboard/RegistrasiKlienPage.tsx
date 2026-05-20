@@ -30,9 +30,7 @@ type RegistrasiItem = {
   kategori_klien: string;
   jenis_kelamin: string;
   agama: string;
-  kelurahan: string;
-  kecamatan: string;
-  kabupaten: string;
+  alamat_lengkap: string;
   nomor_hp_klien: string;
   nama_ayah: string;
   nomor_hp_penjamin: string;
@@ -75,9 +73,7 @@ const TABLE_COLUMNS = [
   { key: "pekerjaan_semula", label: "Pekerjaan Semula" },
   { key: "jenis_kelamin", label: "JK" },
   { key: "agama", label: "Agama" },
-  { key: "kelurahan", label: "Kelurahan" },
-  { key: "kecamatan", label: "Kecamatan" },
-  { key: "kabupaten", label: "Kabupaten" },
+  { key: "alamat_lengkap", label: "Alamat Lengkap" },
   { key: "nomor_hp_klien", label: "HP Klien" },
   { key: "nama_ayah", label: "Nama Ayah" },
   { key: "nomor_hp_penjamin", label: "HP Penjamin" },

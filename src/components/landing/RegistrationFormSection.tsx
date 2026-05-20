@@ -163,7 +163,7 @@ const RegistrationFormSection = () => {
                   type="text"
                   name="nama_lengkap"
                   required
-                  placeholder="Nama lengkap wilayah"
+                  placeholder="Nama lengkap"
                   className={fieldClass}
                 />
               </label>
@@ -212,7 +212,7 @@ const RegistrationFormSection = () => {
               </label>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-2">
               <label className="space-y-2 text-sm text-foreground">
                 <span>Jenis Kelamin*</span>
                 <select name="jenis_kelamin" required className={selectClass}>
@@ -232,32 +232,27 @@ const RegistrationFormSection = () => {
                   <option value="BUDHA">Budha</option>
                 </select>
               </label>
+            </div>
+
+            <div className="grid gap-4">
               <label className="space-y-2 text-sm text-foreground">
-                <span>Kelurahan*</span>
-                <input type="text" name="kelurahan" required className={fieldClass} />
+                <span>Alamat Lengkap*</span>
+                <textarea name="alamat_lengkap" required className={fieldClass} rows={3} />
               </label>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-3">
-              <label className="space-y-2 text-sm text-foreground">
-                <span>Kecamatan*</span>
-                <input type="text" name="kecamatan" required className={fieldClass} />
-              </label>
-              <label className="space-y-2 text-sm text-foreground">
-                <span>Kabupaten*</span>
-                <input type="text" name="kabupaten" required className={fieldClass} />
-              </label>
+            <div className="grid gap-4 md:grid-cols-2">
               <label className="space-y-2 text-sm text-foreground">
                 <span>Nomor HP Klien*</span>
                 <input type="tel" name="nomor_hp_klien" required className={fieldClass} />
               </label>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-3">
               <label className="space-y-2 text-sm text-foreground">
                 <span>Nama Ayah*</span>
                 <input type="text" name="nama_ayah" required className={fieldClass} />
               </label>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
               <label className="space-y-2 text-sm text-foreground">
                 <span>Nomor HP Penjamin/Keluarga*</span>
                 <input type="tel" name="nomor_hp_penjamin" required className={fieldClass} />

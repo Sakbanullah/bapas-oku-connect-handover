@@ -4,6 +4,7 @@ const db = require("../db");
 const authMiddleware = require("../middleware/authMiddleware");
 const ActivityLog = require("../model/activityLogModel");
 const Klien = require("../model/klienModel");
+const RegistrasiKlien = require("../model/registrasiKlienModel");
 
 const router = express.Router();
 const dbPromise = db.promise();
@@ -57,14 +58,28 @@ const toNullable = (value) => {
 ========================= */
 router.post("/", upload.fields(fileFields), async (req, res) => {
   try {
+    await RegistrasiKlien.ensureSchema();
+
+    const alamatLengkap = toNullable(req.body.alamat_lengkap)
+      || [req.body.kelurahan, req.body.kecamatan, req.body.kabupaten]
+        .map((part) => String(part || "").trim())
+        .filter(Boolean)
+        .join(", ")
+      || null;
+
     const payload = {
       ...req.body,
+      alamat_lengkap: alamatLengkap,
       foto_tampak_depan: extractFilePath(req.files, "foto_tampak_depan"),
       foto_tampak_kanan: extractFilePath(req.files, "foto_tampak_kanan"),
       foto_tampak_kiri: extractFilePath(req.files, "foto_tampak_kiri"),
       foto_ciri_khusus: extractFilePath(req.files, "foto_ciri_khusus"),
       foto_cacat_tubuh: extractFilePath(req.files, "foto_cacat_tubuh"),
     };
+
+    delete payload.kelurahan;
+    delete payload.kecamatan;
+    delete payload.kabupaten;
 
     const [result] = await dbPromise.query(
       `INSERT INTO registrasi_klien_online SET ?`,
@@ -86,6 +101,8 @@ router.post("/", upload.fields(fileFields), async (req, res) => {
 ========================= */
 router.get("/", async (req, res) => {
   try {
+    await RegistrasiKlien.ensureSchema();
+
     const [rows] = await dbPromise.query(
       `SELECT * FROM registrasi_klien_online ORDER BY id DESC`
     );
@@ -101,6 +118,8 @@ router.get("/", async (req, res) => {
 ========================= */
 router.get("/:id", async (req, res) => {
   try {
+    await RegistrasiKlien.ensureSchema();
+
     const [rows] = await dbPromise.query(
       `SELECT * FROM registrasi_klien_online WHERE id = ?`,
       [req.params.id]
@@ -123,6 +142,7 @@ router.get("/:id", async (req, res) => {
 router.post("/terima", authMiddleware, async (req, res) => {
   try {
     await Klien.ensureSchema();
+    await RegistrasiKlien.ensureSchema();
     await dbPromise.beginTransaction();
 
     const { id } = req.body;
@@ -170,9 +190,13 @@ router.post("/terima", authMiddleware, async (req, res) => {
       type: mappedType,
       jenis_kelamin: JENIS_KELAMIN_TO_KLIEN[data.jenis_kelamin] || null,
       agama: toNullable(data.agama),
-      kelurahan: toNullable(data.kelurahan),
-      kecamatan: toNullable(data.kecamatan),
-      kabupaten: toNullable(data.kabupaten),
+      alamat_lengkap:
+        toNullable(data.alamat_lengkap)
+        || [data.kelurahan, data.kecamatan, data.kabupaten]
+          .map((part) => String(part || "").trim())
+          .filter(Boolean)
+          .join(", ")
+        || null,
       nomor_hp_klien: toNullable(data.nomor_hp_klien),
       nama_ayah: toNullable(data.nama_ayah),
       nomor_hp_penjamin: toNullable(data.nomor_hp_penjamin),

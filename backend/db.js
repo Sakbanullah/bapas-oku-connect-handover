@@ -10,6 +10,7 @@ const db = mysql.createConnection({
   database: process.env.DB_NAME,
   port: process.env.DB_PORT,
   timezone: "+07:00",
+  dateStrings: true,
 });
 
 db.connect((err) => {

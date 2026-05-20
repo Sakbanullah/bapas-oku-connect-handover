@@ -80,9 +80,7 @@ export interface Klien {
   program: string;
   lamaPidana: string;
   ekspirasiAkhir: string;
-  kelurahan: string;
-  kecamatan: string;
-  kabupaten: string;
+  alamatLengkap: string;
   keterangan: string;
   wajib_lapor_done?: number;
 }

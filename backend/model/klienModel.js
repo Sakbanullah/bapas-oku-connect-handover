@@ -17,9 +17,7 @@ const KLIEN_TABLE_COLUMNS = [
   ["jenis_kelamin", "ENUM('L','P') DEFAULT 'L'"],
   ["type", "ENUM('BKD','BKA') DEFAULT 'BKD'"],
   ["agama", "ENUM('ISLAM','KRISTEN_PROTESTAN','KATOLIK','HINDU','BUDHA') DEFAULT NULL"],
-  ["kelurahan", "VARCHAR(255) DEFAULT NULL"],
-  ["kecamatan", "VARCHAR(255) DEFAULT NULL"],
-  ["kabupaten", "VARCHAR(255) DEFAULT NULL"],
+  ["alamat_lengkap", "TEXT"],
   ["nomor_hp_klien", "VARCHAR(32) DEFAULT NULL"],
   ["nama_ayah", "VARCHAR(255) DEFAULT NULL"],
   ["nomor_hp_penjamin", "VARCHAR(32) DEFAULT NULL"],
@@ -97,9 +95,21 @@ const FIELD_MAPPINGS = [
     },
   },
   { column: "agama", keys: ["agama"] },
-  { column: "kelurahan", keys: ["kelurahan"] },
-  { column: "kecamatan", keys: ["kecamatan"] },
-  { column: "kabupaten", keys: ["kabupaten"] },
+  {
+    column: "alamat_lengkap",
+    keys: ["alamat_lengkap", "alamatLengkap", "alamat"],
+    transform: (value, data) => {
+      if (String(value || "").trim()) {
+        return value;
+      }
+
+      const legacyParts = [data.kelurahan, data.kecamatan, data.kabupaten]
+        .map((part) => String(part || "").trim())
+        .filter(Boolean);
+
+      return legacyParts.join(", ");
+    },
+  },
   { column: "nomor_hp_klien", keys: ["nomor_hp_klien", "nomorHpKlien"] },
   { column: "nama_ayah", keys: ["nama_ayah", "namaAyah"] },
   {
@@ -209,6 +219,26 @@ const ensureSchema = async () => {
         }
 
         await dbPromise.query(`ALTER TABLE klien ADD COLUMN ${column} ${definition}`);
+      }
+
+      const legacyAlamatColumns = ["kelurahan", "kecamatan", "kabupaten"].filter((column) =>
+        existingColumns.has(column),
+      );
+
+      if (!existingColumns.has("alamat_lengkap")) {
+        await dbPromise.query("ALTER TABLE klien ADD COLUMN alamat_lengkap TEXT");
+      }
+
+      if (legacyAlamatColumns.length > 0) {
+        await dbPromise.query(`
+          UPDATE klien
+          SET alamat_lengkap = TRIM(CONCAT_WS(', ', kelurahan, kecamatan, kabupaten))
+          WHERE (alamat_lengkap IS NULL OR alamat_lengkap = '')
+        `);
+
+        for (const legacyColumn of legacyAlamatColumns) {
+          await dbPromise.query(`ALTER TABLE klien DROP COLUMN ${legacyColumn}`);
+        }
       }
     })().catch((error) => {
       ensureSchemaPromise = null;

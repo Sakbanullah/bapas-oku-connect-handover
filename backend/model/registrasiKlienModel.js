@@ -1,8 +1,60 @@
 const db = require("../db");
 const dbPromise = db.promise();
 
+let ensureSchemaPromise = null;
+
+const ensureSchema = async () => {
+  if (!ensureSchemaPromise) {
+    ensureSchemaPromise = (async () => {
+      const [rows] = await dbPromise.query(
+        `
+          SELECT COLUMN_NAME
+          FROM INFORMATION_SCHEMA.COLUMNS
+          WHERE TABLE_SCHEMA = DATABASE()
+            AND TABLE_NAME = 'registrasi_klien_online'
+        `,
+      );
+
+      const existingColumns = new Set(rows.map((row) => row.COLUMN_NAME));
+
+      if (!existingColumns.has("alamat_lengkap")) {
+        await dbPromise.query(
+          "ALTER TABLE registrasi_klien_online ADD COLUMN alamat_lengkap TEXT NULL AFTER agama",
+        );
+      }
+
+      const legacyAlamatColumns = ["kelurahan", "kecamatan", "kabupaten"].filter((column) =>
+        existingColumns.has(column),
+      );
+
+      if (legacyAlamatColumns.length > 0) {
+        await dbPromise.query(`
+          UPDATE registrasi_klien_online
+          SET alamat_lengkap = TRIM(CONCAT_WS(', ', kelurahan, kecamatan, kabupaten))
+          WHERE (alamat_lengkap IS NULL OR alamat_lengkap = '')
+        `);
+
+        for (const legacyColumn of legacyAlamatColumns) {
+          await dbPromise.query(
+            `ALTER TABLE registrasi_klien_online DROP COLUMN ${legacyColumn}`,
+          );
+        }
+      }
+    })().catch((error) => {
+      ensureSchemaPromise = null;
+      throw error;
+    });
+  }
+
+  await ensureSchemaPromise;
+};
+
 const RegistrasiKlien = {
+  ensureSchema,
+
   getAll: async () => {
+    await ensureSchema();
+
     const [rows] = await dbPromise.query(
       "SELECT * FROM registrasi_klien_online ORDER BY created_at DESC",
     );
@@ -10,6 +62,8 @@ const RegistrasiKlien = {
   },
 
   getById: async (id) => {
+    await ensureSchema();
+
     const [rows] = await dbPromise.query(
       "SELECT * FROM registrasi_klien_online WHERE id = ? LIMIT 1",
       [id],
@@ -18,6 +72,8 @@ const RegistrasiKlien = {
   },
 
   create: async (data) => {
+    await ensureSchema();
+
     const columns = [
       "email",
       "tanggal_diterima",
@@ -30,9 +86,7 @@ const RegistrasiKlien = {
       "kategori_klien",
       "jenis_kelamin",
       "agama",
-      "kelurahan",
-      "kecamatan",
-      "kabupaten",
+      "alamat_lengkap",
       "nomor_hp_klien",
       "nama_ayah",
       "nomor_hp_penjamin",

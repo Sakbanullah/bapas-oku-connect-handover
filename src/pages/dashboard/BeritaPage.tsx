@@ -34,9 +34,19 @@ const BeritaPage = () => {
 
   const toDateOnly = (value: string) => {
     if (!value) return "";
+
+    const isoDateMatch = /^(\d{4}-\d{2}-\d{2})/.exec(value);
+    if (isoDateMatch) {
+      return isoDateMatch[1];
+    }
+
     const parsed = new Date(value);
     if (Number.isNaN(parsed.getTime())) return value.slice(0, 10);
-    return parsed.toISOString().split("T")[0];
+
+    const year = parsed.getFullYear();
+    const month = String(parsed.getMonth() + 1).padStart(2, "0");
+    const day = String(parsed.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
   };
 
   // ================= Fetch Data dari API =================
@@ -255,108 +265,130 @@ const BeritaPage = () => {
         </div>
       )}
 
-      <div className="bg-card rounded-xl shadow-sm border border-border overflow-x-auto">
-          <table className="w-full text-sm whitespace-nowrap">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[980px] table-fixed text-sm">
             <thead>
-              <tr className="border-b border-border bg-muted/50">
-                <th className="text-left p-4 font-medium text-muted-foreground">
+              <tr className="border-b border-border bg-muted/40">
+                <th className="w-14 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   No
                 </th>
-                <th className="text-left p-4 font-medium text-muted-foreground">
+                <th className="w-36 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Tanggal
                 </th>
-                <th className="text-left p-4 font-medium text-muted-foreground">
+                <th className="w-[36%] px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Judul
                 </th>
-              <th className="text-left p-4 font-medium text-muted-foreground">
-                Isi
-              </th>
-              <th className="text-left p-4 font-medium text-muted-foreground">
-                <Image size={16} />
-              </th>
-              <th className="text-left p-4 font-medium text-muted-foreground">
-                Views
-              </th>
-              <th className="text-left p-4 font-medium text-muted-foreground">
-                Like
-              </th>
-              <th className="text-left p-4 font-medium text-muted-foreground">
-                Share
-              </th>
-              <th className="text-right p-4 font-medium text-muted-foreground">
-                Aksi
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {paginatedData.map((b, index) => (
-              <tr
-                key={b.id}
-                className="border-b border-border hover:bg-muted/30"
-              >
-                <td className="p-4 font-medium text-foreground">{startIndex + index + 1}</td>
-                <td className="p-4 text-muted-foreground flex items-center gap-1">
-                  <Calendar size={14} /> {formatDateToDmy(b.tanggal) || "-"}
-                </td>
-                <td className="p-4 font-medium text-foreground">{b.judul}</td>
-                <td className="p-4 text-muted-foreground max-w-md truncate">
-                  {b.isi}
-                </td>
-                <td className="p-4">
-                  {b.gambarUrl ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPreviewImage({ src: b.gambarUrl!, alt: b.judul })
-                      }
-                      className="inline-block"
-                    >
-                      <img
-                        src={b.gambarUrl}
-                        alt={b.judul}
-                        className="w-12 h-12 rounded object-cover transition hover:scale-110"
-                      />
-                    </button>
-                  ) : (
-                    <div className="w-12 h-12 rounded bg-muted flex items-center justify-center">
-                      <Image size={16} className="text-muted-foreground" />
-                    </div>
-                  )}
-                </td>
-                <td className="p-4 text-muted-foreground">
-                  {b.viewCount || 0}
-                </td>
-                <td className="p-4 text-muted-foreground">
-                  {b.likeCount || 0}
-                </td>
-                <td className="p-4 text-muted-foreground">
-                  {b.shareCount || 0}
-                </td>
-                <td className="p-4 text-right">
-                  <button
-                    onClick={() => handleEdit(b)}
-                    className="p-1.5 rounded hover:bg-navy/10 text-navy mr-1"
-                  >
-                    <Edit size={16} />
-                  </button>
-                  <ConfirmActionDialog
-                    title="Konfirmasi Hapus"
-                    description="Apakah Anda yakin ingin menghapus berita ini?"
-                    onConfirm={() => handleDelete(b.id)}
-                    trigger={
-                      <button
-                        type="button"
-                        className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    }
-                  />
-                </td>
+                <th className="w-[28%] px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Isi
+                </th>
+                <th className="w-24 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <span className="inline-flex items-center gap-1">
+                    <Image size={14} />
+                    Gambar
+                  </span>
+                </th>
+                <th className="w-16 px-3 py-3 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Views
+                </th>
+                <th className="w-16 px-3 py-3 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Like
+                </th>
+                <th className="w-16 px-3 py-3 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Share
+                </th>
+                <th className="w-24 px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Aksi
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {paginatedData.map((b, index) => (
+                <tr
+                  key={b.id}
+                  className="border-b border-border/80 align-top transition-colors hover:bg-muted/20"
+                >
+                  <td className="px-4 py-4 font-semibold text-foreground">
+                    {startIndex + index + 1}
+                  </td>
+                  <td className="px-4 py-4 text-sm text-muted-foreground">
+                    <div className="inline-flex items-center gap-2 rounded-full bg-muted/60 px-3 py-1">
+                      <Calendar size={14} />
+                      <span>{formatDateToDmy(b.tanggal) || "-"}</span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-4">
+                    <div className="line-clamp-2 whitespace-normal text-sm font-semibold leading-6 text-foreground">
+                      {b.judul}
+                    </div>
+                  </td>
+                  <td className="px-4 py-4">
+                    <div className="line-clamp-3 whitespace-normal break-words text-sm leading-6 text-muted-foreground">
+                      {b.isi}
+                    </div>
+                  </td>
+                  <td className="px-4 py-4">
+                    <div className="flex justify-center">
+                      {b.gambarUrl ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPreviewImage({ src: b.gambarUrl!, alt: b.judul })
+                          }
+                          className="group overflow-hidden rounded-xl border border-border bg-background shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                        >
+                          <img
+                            src={b.gambarUrl}
+                            alt={b.judul}
+                            className="h-14 w-14 object-cover transition duration-300 group-hover:scale-105"
+                          />
+                        </button>
+                      ) : (
+                        <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-dashed border-border bg-muted/40">
+                          <Image size={16} className="text-muted-foreground" />
+                        </div>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-3 py-4 text-center text-sm text-muted-foreground">
+                    {b.viewCount || 0}
+                  </td>
+                  <td className="px-3 py-4 text-center text-sm text-muted-foreground">
+                    {b.likeCount || 0}
+                  </td>
+                  <td className="px-3 py-4 text-center text-sm text-muted-foreground">
+                    {b.shareCount || 0}
+                  </td>
+                  <td className="px-4 py-4">
+                    <div className="flex items-center justify-end gap-1">
+                      <button
+                        onClick={() => handleEdit(b)}
+                        className="rounded-lg p-2 text-navy transition hover:bg-navy/10"
+                        aria-label={`Edit berita ${b.judul}`}
+                      >
+                        <Edit size={16} />
+                      </button>
+                      <ConfirmActionDialog
+                        title="Konfirmasi Hapus"
+                        description="Apakah Anda yakin ingin menghapus berita ini?"
+                        onConfirm={() => handleDelete(b.id)}
+                        trigger={
+                          <button
+                            type="button"
+                            className="rounded-lg p-2 text-destructive transition hover:bg-destructive/10"
+                            aria-label={`Hapus berita ${b.judul}`}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        }
+                      />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
         {/* Pagination Controls */}
         <div className="p-4 border-t border-border bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-4">

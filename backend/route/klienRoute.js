@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const Klien = require("../model/klienModel");
 const ActivityLog = require("../model/activityLogModel");
+const { generateKlienRegistrationPdf } = require("../utils/klienRegistrationPdf");
 
 const multer = require("multer");
 const fs = require("fs");
@@ -51,6 +52,76 @@ router.get("/:id", async (req, res) => {
     res.json(data);
   } catch (error) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+router.get("/:id/berkas-pendaftaran", async (req, res) => {
+  try {
+    const klien = await Klien.getById(req.params.id);
+
+    if (!klien) {
+      return res.status(404).json({ message: "Klien tidak ditemukan" });
+    }
+
+    const { bytes, fileName } = await generateKlienRegistrationPdf(klien);
+
+    const mode = String(req.query.mode || "download").toLowerCase();
+    const dispositionType = mode === "inline" ? "inline" : "attachment";
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader(
+      "Content-Disposition",
+      `${dispositionType}; filename="${encodeURIComponent(fileName)}"`,
+    );
+    return res.send(Buffer.from(bytes));
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+});
+
+router.get("/:id/berkas-pendaftaran/preview", async (req, res) => {
+  try {
+    const klien = await Klien.getById(req.params.id);
+
+    if (!klien) {
+      return res.status(404).send("Klien tidak ditemukan");
+    }
+
+    const { bytes, fileName } = await generateKlienRegistrationPdf(klien);
+    const pdfBase64 = Buffer.from(bytes).toString("base64");
+    const safeTitle = String(fileName).replace(/[<>]/g, "");
+
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    return res.send(`<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${safeTitle}</title>
+    <style>
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: #0f172a;
+      }
+      iframe {
+        border: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        background: white;
+      }
+    </style>
+  </head>
+  <body>
+    <iframe
+      title="${safeTitle}"
+      src="data:application/pdf;base64,${pdfBase64}"
+    ></iframe>
+  </body>
+</html>`);
+  } catch (error) {
+    return res.status(500).send(error.message);
   }
 });
 

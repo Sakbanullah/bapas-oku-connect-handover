@@ -12,8 +12,8 @@ import {
   Scale,
   Eye,
   Camera,
-  Upload,
   Image as ImageIcon,
+  Download,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiClient as axios } from "@/lib/api";
@@ -179,6 +179,7 @@ const TABLE_COLUMNS: TableColumn[] = [
   { key: "fotoCiriKhusus", label: "Foto Ciri Khusus", type: "image" },
   { key: "fotoCacatTubuh", label: "Foto Cacat Tubuh", type: "image" },
   { key: "keteranganLain", label: "Keterangan Lain" },
+  { key: "berkasPendaftaran", label: "Berkas pendaftaran", type: "custom" },
 ];
 
 const createEmptyForm = (): KlienForm => ({
@@ -578,6 +579,47 @@ const KlienPage = () => {
     }
   };
 
+  const getBerkasPendaftaranUrl = (
+    id: string,
+    mode: "inline" | "download" = "download",
+  ) => `${baseUrl}${API_URL}/${id}/berkas-pendaftaran?mode=${mode}`;
+
+  const getBerkasPendaftaranPreviewUrl = (id: string) =>
+    `${baseUrl}${API_URL}/${id}/berkas-pendaftaran/preview`;
+
+  const handlePreviewBerkasPendaftaran = async (id: string) => {
+    try {
+      window.open(
+        getBerkasPendaftaranPreviewUrl(id),
+        "_blank",
+        "noopener,noreferrer",
+      );
+    } catch (err: unknown) {
+      toast({
+        title: "Error",
+        description: getErrorMessage(err),
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDownloadBerkasPendaftaran = async (id: string) => {
+    try {
+      const link = document.createElement("a");
+      link.href = getBerkasPendaftaranUrl(id, "download");
+      link.rel = "noopener noreferrer";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err: unknown) {
+      toast({
+        title: "Error",
+        description: getErrorMessage(err),
+        variant: "destructive",
+      });
+    }
+  };
+
   const handleEdit = (k: Klien) => {
     setEditing(k);
     setForm({
@@ -677,6 +719,29 @@ const KlienPage = () => {
               }}
             />
           </div>
+        </div>
+      );
+    }
+
+    if (column.key === "berkasPendaftaran") {
+      return (
+        <div className="flex min-w-[170px] items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handlePreviewBerkasPendaftaran(item.id)}
+            className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground shadow-sm transition hover:border-navy/30 hover:bg-navy/5"
+          >
+            <Eye size={14} />
+            Lihat PDF
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleDownloadBerkasPendaftaran(item.id)}
+            className="inline-flex items-center gap-1 rounded-lg bg-navy px-3 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition hover:bg-navy-light"
+          >
+            <Download size={14} />
+            Download
+          </button>
         </div>
       );
     }

@@ -1,6 +1,11 @@
 const fs = require("fs");
 const path = require("path");
 const { PDFDocument, StandardFonts, rgb } = require("pdf-lib");
+const {
+  PDFName,
+  PDFRawStream,
+  decodePDFRawStream,
+} = require("pdf-lib/cjs/core");
 
 const TEMPLATE_PATH = path.join(
   __dirname,
@@ -9,44 +14,63 @@ const TEMPLATE_PATH = path.join(
 );
 
 const FALLBACK_VALUE = "-";
-const LINE_HEIGHT = 14;
 const MIN_FONT_SIZE = 8;
-const DETAIL_SECTION = {
-  left: 88,
-  top: 383,
-  width: 405,
-  rowGap: 8,
-  baseLineHeight: 14,
-  sectionPaddingY: 8,
-  backgroundPaddingX: 10,
-  backgroundPaddingY: 10,
-  columns: {
-    number: 26,
-    label: 130,
-    colon: 16,
-    gapAfterColon: 10,
-  },
+const OUTPUT_FONT_SIZE = 12;
+
+const PLACEHOLDER_FIELD_MAP = {
+  Nama_Lengkap_Klien: "nama",
+  Jenis_Kelamin: "jenisKelamin",
+  Nomor_Register: "nomorRegister",
+  Masa_Bimbingan: "masaBimbingan",
+  Alamat: "alamat",
+  Nomor_HP_Klien: "nomorHpKlien",
+  Nama_PK: "namaPk",
+  Tanggal_Lahir: "tanggalLahir",
+  Kategori_Klien: "kategoriKlien",
+  Perkara: "perkara",
+  UPT_Asal: "uptAsal",
+  Pekerjaan: "pekerjaan",
+  Pekerjaan_Semula: "pekerjaan",
 };
-const DETAIL_ROWS = [
-  { number: "1.", label: "Nama", key: "nama", fontSize: 11, maxLines: 3 },
-  { number: "2.", label: "Jenis Kelamin", key: "jenisKelamin", fontSize: 11, maxLines: 2 },
-  { number: "3.", label: "No. Register", key: "nomorRegister", fontSize: 10, maxLines: 2 },
-  { number: "4.", label: "Masa Bimbingan", key: "masaBimbingan", fontSize: 11, maxLines: 2 },
-  { number: "5.", label: "Alamat", key: "alamat", fontSize: 10, maxLines: 4 },
-  { number: "6.", label: "No.Telp /HP", key: "nomorHpKlien", fontSize: 11, maxLines: 2 },
-  { number: "7.", label: "Nama PK", key: "namaPk", fontSize: 11, maxLines: 2 },
-];
-const SIMPLE_TABLE_DEFAULTS = {
-  rowGap: 6,
-  baseLineHeight: 14,
-  backgroundPaddingX: 6,
-  backgroundPaddingY: 6,
-  lineGap: 12,
-  minFontSize: MIN_FONT_SIZE,
-  columns: {
-    label: 110,
-    colon: 16,
-    gapAfterColon: 8,
+
+const PLACEHOLDER_LAYOUTS = {
+  Nama_Lengkap_Klien: { maxLines: 1, widthScale: 2.1 },
+  Jenis_Kelamin: { maxLines: 1, widthScale: 1.9 },
+  Nomor_Register: { maxLines: 1, widthScale: 1.5 },
+  Masa_Bimbingan: { maxLines: 1, widthScale: 1.6 },
+  Alamat: {
+    maxLines: 5,
+    useAvailableWidth: true,
+  },
+  Nomor_HP_Klien: { maxLines: 1, widthScale: 2.1 },
+  Nama_PK: { maxLines: 1, widthScale: 2.0 },
+  Tanggal_Lahir: { maxLines: 1, widthScale: 1.8 },
+  Kategori_Klien: { maxLines: 1, widthScale: 1.7 },
+  Perkara: { maxLines: 4, useAvailableWidth: true },
+  UPT_Asal: { maxLines: 2, useAvailableWidth: true },
+  Pekerjaan: { maxLines: 4, useAvailableWidth: true },
+  Pekerjaan_Semula: { maxLines: 4, useAvailableWidth: true },
+};
+
+const PAGE_PLACEHOLDER_LAYOUTS = {
+  4: {
+    Nama_Lengkap_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Kategori_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+  },
+  6: {
+    Nama_Lengkap_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Tanggal_Lahir: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Perkara: { maxLines: 2, useAvailableWidth: true, rightMargin: 72, lineGap: 12 },
+    UPT_Asal: { maxLines: 2, useAvailableWidth: true, rightMargin: 72, lineGap: 12 },
+    Alamat: { maxLines: 3, useAvailableWidth: true, rightMargin: 72, lineGap: 12 },
+  },
+  7: {
+    Nama_Lengkap_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Tanggal_Lahir: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Jenis_Kelamin: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Pekerjaan_Semula: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Nomor_HP_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Alamat: { maxLines: 3, useAvailableWidth: true, rightMargin: 72, lineGap: 12 },
   },
 };
 
@@ -112,6 +136,12 @@ const sanitizeFileName = (value) =>
     .replace(/\s+/g, " ")
     .trim();
 
+const validateKlienForPdf = (klien = {}) => {
+  if (!String(klien.nama || klien.nama_lengkap || "").trim()) {
+    throw new Error("Nama lengkap klien kosong");
+  }
+};
+
 const splitLongWord = ({ word, font, fontSize, maxWidth }) => {
   const parts = [];
   let current = "";
@@ -167,6 +197,23 @@ const wrapText = ({ text, font, fontSize, maxWidth }) => {
   return lines.length > 0 ? lines : [FALLBACK_VALUE];
 };
 
+const measureWrappedText = ({
+  text,
+  font,
+  preferredSize,
+  maxWidth,
+  maxLines,
+}) => {
+  const fontSize = preferredSize;
+  const lines = wrapText({ text, font, fontSize, maxWidth });
+
+  return {
+    fontSize,
+    lines: lines.slice(0, maxLines),
+    truncated: lines.length > maxLines,
+  };
+};
+
 const buildPdfFieldValues = (klien) => ({
   nama: normalizeText(klien.nama),
   jenisKelamin: formatJenisKelamin(klien.jenis_kelamin),
@@ -182,375 +229,489 @@ const buildPdfFieldValues = (klien) => ({
   pekerjaan: normalizeText(klien.pekerjaan_semula),
 });
 
-const drawText = (page, font, text, config) => {
-  const {
-    x,
-    y,
-    width,
-    size = 11,
-    maxLines = 1,
-    clearHeight = LINE_HEIGHT + 4,
-    clearPadding = 3,
-    clearWidth = null,
-    lineGap = LINE_HEIGHT,
-    minFontSize = MIN_FONT_SIZE,
-  } = config;
+const parsePlaceholderText = (text) => {
+  const match = String(text || "")
+    .replace(/\s+/g, "")
+    .match(/^\$\{([^}]+)\}$/);
+  return match ? match[1] : null;
+};
 
-  const measured = measureWrappedText({
-    text,
-    font,
-    preferredSize: size,
-    maxWidth: width,
-    maxLines,
-    minFontSize,
+const getItemFontSize = (item) =>
+  Math.max(
+    Math.abs(Number(item?.transform?.[0]) || 0),
+    Math.abs(Number(item?.transform?.[3]) || 0),
+    Number(item?.height) || 0,
+    10,
+  );
+
+const getItemX = (item) => Number(item?.transform?.[4] || 0);
+const getItemY = (item) => Number(item?.transform?.[5] || 0);
+const getItemWidth = (item) => Number(item?.width || 0);
+const sameTextLine = (a, b) => Math.abs(getItemY(a) - getItemY(b)) < 3;
+
+const estimateTextOffset = (item, prefix) => {
+  const text = String(item?.str || "");
+  const width = getItemWidth(item);
+
+  if (!text || !prefix) return 0;
+
+  return width * (prefix.length / text.length);
+};
+
+const buildOccurrenceFromItems = (pageIndex, placeholder, items, xOffset = 0) => {
+  const firstItem = items[0];
+  const firstItemX = getItemX(firstItem);
+  const x = Math.min(...items.map(getItemX)) + xOffset;
+  const right = Math.max(...items.map((item) => getItemX(item) + getItemWidth(item)));
+
+  return {
+    pageIndex,
+    placeholder,
+    x,
+    y: getItemY(firstItem),
+    width: Math.max(right - x, getItemWidth(firstItem) - (x - firstItemX)),
+    height: Math.max(...items.map((item) => Number(item?.height || getItemFontSize(item)))),
+    fontSize: Math.max(...items.map(getItemFontSize)),
+  };
+};
+
+const findPlaceholderAtItem = (items, startIndex) => {
+  const firstItem = items[startIndex];
+  const firstText = String(firstItem?.str || "");
+  const startOffset = firstText.indexOf("${");
+
+  if (startOffset < 0) return null;
+
+  const xOffset = estimateTextOffset(firstItem, firstText.slice(0, startOffset));
+  let combined = firstText.slice(startOffset);
+  const occurrenceItems = [firstItem];
+
+  for (let index = startIndex + 1; index < items.length && occurrenceItems.length < 24; index += 1) {
+    const item = items[index];
+
+    if (!sameTextLine(firstItem, item)) break;
+
+    combined += String(item?.str || "");
+    occurrenceItems.push(item);
+
+    if (combined.includes("}")) break;
+  }
+
+  const closingIndex = combined.indexOf("}");
+  if (closingIndex < 0) return null;
+
+  const placeholder = parsePlaceholderText(combined.slice(0, closingIndex + 1));
+  if (!placeholder || !PLACEHOLDER_FIELD_MAP[placeholder]) return null;
+
+  return {
+    placeholder,
+    items: occurrenceItems,
+    consumed: occurrenceItems.length,
+    xOffset,
+  };
+};
+
+const extractPlaceholderOccurrences = async (templateBytes) => {
+  const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const pdf = await pdfjsLib.getDocument({
+    data: new Uint8Array(templateBytes),
+  }).promise;
+  const occurrences = [];
+
+  for (let pageIndex = 0; pageIndex < pdf.numPages; pageIndex += 1) {
+    const sourcePage = await pdf.getPage(pageIndex + 1);
+    const textContent = await sourcePage.getTextContent();
+    const items = textContent.items || [];
+
+    for (let index = 0; index < items.length; index += 1) {
+      const item = items[index];
+      const text = String(item?.str || "");
+
+      const singlePlaceholder = parsePlaceholderText(text);
+      if (singlePlaceholder) {
+        occurrences.push(buildOccurrenceFromItems(pageIndex, singlePlaceholder, [item]));
+        continue;
+      }
+
+      const fragmentedPlaceholder = findPlaceholderAtItem(items, index);
+      if (fragmentedPlaceholder) {
+        occurrences.push(
+          buildOccurrenceFromItems(
+            pageIndex,
+            fragmentedPlaceholder.placeholder,
+            fragmentedPlaceholder.items,
+            fragmentedPlaceholder.xOffset,
+          ),
+        );
+        index += fragmentedPlaceholder.consumed - 1;
+        continue;
+      }
+
+      if (
+        text === "${" &&
+        items[index + 1] &&
+        items[index + 2] &&
+        String(items[index + 2].str || "") === "}"
+      ) {
+        const nameItem = items[index + 1];
+        const placeholder = String(nameItem.str || "").trim();
+
+        occurrences.push(buildOccurrenceFromItems(pageIndex, placeholder, [item, nameItem, items[index + 2]]));
+
+        index += 2;
+      }
+    }
+  }
+
+  return occurrences.filter((entry) => {
+    const isMapped = PLACEHOLDER_FIELD_MAP[entry.placeholder];
+    if (isMapped) {
+      console.log(`[PDF Klien] Placeholder ditemukan: \${${entry.placeholder}} halaman ${entry.pageIndex + 1}`);
+    } else {
+      console.error(`[PDF Klien] Placeholder gagal diganti: \${${entry.placeholder}} tidak memiliki mapping`);
+    }
+    return isMapped;
   });
-  const lineHeight = Math.max(lineGap, measured.fontSize + 3);
-  const renderedHeight = Math.max(clearHeight, measured.lines.length * lineHeight);
+};
+
+const decodePdfLiteralText = (text) =>
+  String(text || "").replace(/\\([\\()nrtbf])/g, (_, escaped) => {
+    const escapes = {
+      n: "\n",
+      r: "\r",
+      t: "\t",
+      b: "\b",
+      f: "\f",
+      "\\": "\\",
+      "(": "(",
+      ")": ")",
+    };
+    return escapes[escaped] || escaped;
+  });
+
+const collectTextLiterals = (content) => {
+  const literals = [];
+
+  for (let index = 0; index < content.length; index += 1) {
+    if (content[index] !== "(") continue;
+
+    const start = index + 1;
+    let end = start;
+    let depth = 1;
+    let escaped = false;
+
+    while (end < content.length) {
+      const char = content[end];
+
+      if (escaped) {
+        escaped = false;
+      } else if (char === "\\") {
+        escaped = true;
+      } else if (char === "(") {
+        depth += 1;
+      } else if (char === ")") {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+
+      end += 1;
+    }
+
+    if (depth === 0) {
+      const raw = content.slice(start, end);
+      literals.push({
+        start,
+        end,
+        raw,
+        text: decodePdfLiteralText(raw),
+      });
+      index = end;
+    }
+  }
+
+  return literals;
+};
+
+const collectTextShowLiterals = (content) => {
+  const literals = [];
+  const textArrayRegex = /\[([\s\S]*?)\]\s*TJ/g;
+  let match;
+
+  while ((match = textArrayRegex.exec(content))) {
+    const arrayBodyStart = match.index + 1;
+    const arrayBody = match[1];
+
+    collectTextLiterals(arrayBody).forEach((literal) => {
+      literals.push({
+        ...literal,
+        start: arrayBodyStart + literal.start,
+        end: arrayBodyStart + literal.end,
+      });
+    });
+  }
+
+  return literals;
+};
+
+const scrubPlaceholderTextInContent = (content) => {
+  const placeholders = [];
+  const scrubSegmentLiterals = (segment, literals) => {
+    const placeholderText = literals
+      .map((literal) => literal.text)
+      .join("")
+      .replace(/\s+/g, "");
+    const placeholder = parsePlaceholderText(placeholderText);
+
+    if (!placeholder || !PLACEHOLDER_FIELD_MAP[placeholder]) {
+      return segment;
+    }
+
+    placeholders.push(placeholder);
+
+    let cleanedSegment = "";
+    let cursor = 0;
+
+    literals.forEach((literal) => {
+      cleanedSegment += segment.slice(cursor, literal.start);
+      cleanedSegment += " ".repeat(literal.raw.length);
+      cursor = literal.end;
+    });
+
+    cleanedSegment += segment.slice(cursor);
+    return cleanedSegment;
+  };
+  const scrubTextArray = (segment) => scrubSegmentLiterals(segment, collectTextLiterals(segment));
+
+  let scrubbed = content.replace(/\[[\s\S]*?\]\s*TJ/g, scrubTextArray);
+  const literals = collectTextShowLiterals(scrubbed);
+  const chars = [];
+
+  literals.forEach((literal, literalIndex) => {
+    for (let charIndex = 0; charIndex < literal.text.length; charIndex += 1) {
+      chars.push({
+        char: literal.text[charIndex],
+        literalIndex,
+        charIndex,
+      });
+    }
+  });
+
+  const compactToOriginal = [];
+  let compactText = "";
+
+  chars.forEach((entry, originalIndex) => {
+    if (/\s/.test(entry.char)) return;
+
+    compactToOriginal.push(originalIndex);
+    compactText += entry.char;
+  });
+
+  const charPositionsToBlank = new Map();
+  let match;
+  const placeholderRegex = /\$\{([^}]+)\}/g;
+
+  while ((match = placeholderRegex.exec(compactText))) {
+    const placeholder = match[1];
+    if (!PLACEHOLDER_FIELD_MAP[placeholder]) continue;
+
+    placeholders.push(placeholder);
+
+    for (let offset = 0; offset < match[0].length; offset += 1) {
+      const originalIndex = compactToOriginal[match.index + offset];
+      const entry = chars[originalIndex];
+      if (!entry) continue;
+
+      const existing = charPositionsToBlank.get(entry.literalIndex) || new Set();
+      existing.add(entry.charIndex);
+      charPositionsToBlank.set(entry.literalIndex, existing);
+    }
+  }
+
+  if (charPositionsToBlank.size > 0) {
+    let cleanedContent = "";
+    let cursor = 0;
+
+    literals.forEach((literal, literalIndex) => {
+      cleanedContent += scrubbed.slice(cursor, literal.start);
+
+      const positions = charPositionsToBlank.get(literalIndex);
+      if (!positions) {
+        cleanedContent += literal.raw;
+      } else {
+        cleanedContent += Array.from(literal.raw)
+          .map((char, charIndex) => (positions.has(charIndex) ? " " : char))
+          .join("");
+      }
+
+      cursor = literal.end;
+    });
+
+    cleanedContent += scrubbed.slice(cursor);
+    scrubbed = cleanedContent;
+  }
+
+  return { content: scrubbed, placeholders };
+};
+
+const scrubPlaceholdersFromPdfStreams = (pdfDoc) => {
+  const replacements = [];
+
+  pdfDoc.context.enumerateIndirectObjects().forEach(([ref, object]) => {
+    if (!(object instanceof PDFRawStream)) return;
+
+    let decoded;
+    try {
+      decoded = Buffer.from(decodePDFRawStream(object).decode()).toString("latin1");
+    } catch (error) {
+      return;
+    }
+
+    const scrubbed = scrubPlaceholderTextInContent(decoded);
+    if (scrubbed.placeholders.length === 0) return;
+
+    const dict = object.dict.clone(pdfDoc.context);
+    dict.set(PDFName.of("Filter"), PDFName.of("FlateDecode"));
+    pdfDoc.context.assign(
+      ref,
+      PDFRawStream.of(dict, Buffer.from(require("zlib").deflateSync(Buffer.from(scrubbed.content, "latin1")))),
+    );
+
+    scrubbed.placeholders.forEach((placeholder) => {
+      replacements.push(placeholder);
+      console.log(`[PDF Klien] Placeholder berhasil diganti: \${${placeholder}}`);
+    });
+  });
+
+  return replacements;
+};
+
+const findUnresolvedPlaceholders = async (pdfBytes) => {
+  const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const pdf = await pdfjsLib.getDocument({
+    data: new Uint8Array(pdfBytes),
+  }).promise;
+  const unresolved = new Set();
+
+  for (let pageIndex = 0; pageIndex < pdf.numPages; pageIndex += 1) {
+    const page = await pdf.getPage(pageIndex + 1);
+    const textContent = await page.getTextContent();
+    const pageText = (textContent.items || [])
+      .map((item) => String(item?.str || ""))
+      .join("");
+
+    Array.from(pageText.matchAll(/\$\{[^}]*\}/g)).forEach((match) => {
+      unresolved.add(match[0]);
+    });
+  }
+
+  return Array.from(unresolved);
+};
+
+const getFieldMaxWidth = (page, occurrence, layout) => {
+  const rightMargin = layout.rightMargin || 36;
+  const availableWidth = Math.max(24, page.getWidth() - occurrence.x - rightMargin);
+  const scaledWidth = Math.max(
+    occurrence.width * (layout.widthScale || 1.8),
+    occurrence.width + 24,
+  );
+
+  return layout.useAvailableWidth
+    ? availableWidth
+    : Math.min(availableWidth, scaledWidth);
+};
+
+const getOccurrenceLayout = (occurrence) => ({
+  ...(PLACEHOLDER_LAYOUTS[occurrence.placeholder] || {}),
+  ...((PAGE_PLACEHOLDER_LAYOUTS[occurrence.pageIndex] || {})[occurrence.placeholder] || {}),
+});
+
+const drawPlaceholderValue = (page, font, occurrence, values) => {
+  const fieldKey = PLACEHOLDER_FIELD_MAP[occurrence.placeholder];
+  const value = values[fieldKey] || FALLBACK_VALUE;
+  const layout = getOccurrenceLayout(occurrence);
+  const preferredSize = OUTPUT_FONT_SIZE;
+  const maxWidth = getFieldMaxWidth(page, occurrence, layout);
+  const measured = measureWrappedText({
+    text: value,
+    font,
+    preferredSize,
+    maxWidth,
+    maxLines: layout.maxLines || 1,
+  });
+  const lineGap = layout.lineGap || Math.max(occurrence.height, measured.fontSize * 1.15);
+  const clearPaddingX = 1.5;
+  const clearPaddingTop = 1.5;
+  const clearPaddingBottom = 2.5;
+  const firstLineY = occurrence.y;
+  const lineCount = Math.max(1, measured.lines.length);
+  const clearBoxHeight =
+    occurrence.height + (lineCount - 1) * lineGap + clearPaddingTop + clearPaddingBottom;
+  const clearBoxWidth = maxWidth + clearPaddingX * 2;
+
+  if (measured.truncated) {
+    console.error(
+      `[PDF Klien] Field ${occurrence.placeholder} terlalu panjang untuk area yang tersedia`,
+    );
+  }
 
   page.drawRectangle({
-    x: x - clearPadding,
-    y: y - renderedHeight + 4,
-    width: (clearWidth || width) + clearPadding * 2,
-    height: renderedHeight,
+    x: occurrence.x - clearPaddingX,
+    y: Math.max(0, firstLineY - (lineCount - 1) * lineGap - clearPaddingBottom),
+    width: clearBoxWidth,
+    height: clearBoxHeight,
     color: rgb(1, 1, 1),
   });
 
   measured.lines.forEach((line, index) => {
     page.drawText(line, {
-      x,
-      y: y - index * lineHeight,
+      x: occurrence.x,
+      y: firstLineY - index * lineGap,
       size: measured.fontSize,
       font,
       color: rgb(0, 0, 0),
+      maxWidth,
     });
-  });
-};
-
-const drawField = (page, font, text, config) => {
-  drawText(page, font, normalizeText(text), config);
-};
-
-const measureWrappedText = ({
-  text,
-  font,
-  preferredSize,
-  maxWidth,
-  maxLines,
-  minFontSize = MIN_FONT_SIZE,
-}) => {
-  let fontSize = preferredSize;
-  let lines = wrapText({ text, font, fontSize, maxWidth });
-
-  while (fontSize > minFontSize && lines.length > maxLines) {
-    fontSize -= 0.5;
-    lines = wrapText({ text, font, fontSize, maxWidth });
-  }
-
-  return {
-    fontSize,
-    lines: lines.slice(0, maxLines),
-  };
-};
-
-const drawDetailSection = (page, font, values) => {
-  const {
-    left,
-    top,
-    width,
-    rowGap,
-    baseLineHeight,
-    sectionPaddingY,
-    backgroundPaddingX,
-    backgroundPaddingY,
-    columns,
-  } = DETAIL_SECTION;
-
-  const valueX =
-    left +
-    columns.number +
-    columns.label +
-    columns.colon +
-    columns.gapAfterColon;
-  const valueWidth =
-    width -
-    columns.number -
-    columns.label -
-    columns.colon -
-    columns.gapAfterColon;
-
-  const rows = DETAIL_ROWS.map((row) => {
-    const value = values[row.key] || FALLBACK_VALUE;
-    const measured = measureWrappedText({
-      text: value,
-      font,
-      preferredSize: row.fontSize,
-      maxWidth: valueWidth,
-      maxLines: row.maxLines,
-    });
-    const lineHeight = Math.max(baseLineHeight, measured.fontSize + 3);
-
-    return {
-      ...row,
-      value,
-      lineHeight,
-      lines: measured.lines,
-      fontSize: measured.fontSize,
-      rowHeight: measured.lines.length * lineHeight,
-    };
-  });
-
-  const contentHeight =
-    rows.reduce((total, row) => total + row.rowHeight, 0) +
-    rowGap * (rows.length - 1);
-
-  page.drawRectangle({
-    x: left - backgroundPaddingX,
-    y: top - contentHeight - backgroundPaddingY,
-    width: width + backgroundPaddingX * 2,
-    height: contentHeight + backgroundPaddingY + sectionPaddingY,
-    color: rgb(1, 1, 1),
-  });
-
-  let currentY = top;
-
-  rows.forEach((row) => {
-    const textY = currentY - row.fontSize;
-
-    page.drawText(row.number, {
-      x: left,
-      y: textY,
-      size: row.fontSize,
-      font,
-      color: rgb(0, 0, 0),
-    });
-
-    page.drawText(row.label, {
-      x: left + columns.number,
-      y: textY,
-      size: row.fontSize,
-      font,
-      color: rgb(0, 0, 0),
-    });
-
-    page.drawText(":", {
-      x: left + columns.number + columns.label,
-      y: textY,
-      size: row.fontSize,
-      font,
-      color: rgb(0, 0, 0),
-    });
-
-    row.lines.forEach((line, index) => {
-      page.drawText(line, {
-        x: valueX,
-        y: textY - index * row.lineHeight,
-        size: row.fontSize,
-        font,
-        color: rgb(0, 0, 0),
-      });
-    });
-
-    currentY -= row.rowHeight + rowGap;
-  });
-};
-
-const drawSimpleTableSection = (page, font, values, config) => {
-  const {
-    left,
-    top,
-    width,
-    rows,
-    rowGap = SIMPLE_TABLE_DEFAULTS.rowGap,
-    baseLineHeight = SIMPLE_TABLE_DEFAULTS.baseLineHeight,
-    backgroundPaddingX = SIMPLE_TABLE_DEFAULTS.backgroundPaddingX,
-    backgroundPaddingY = SIMPLE_TABLE_DEFAULTS.backgroundPaddingY,
-    lineGap = SIMPLE_TABLE_DEFAULTS.lineGap,
-    minFontSize = SIMPLE_TABLE_DEFAULTS.minFontSize,
-    columns: columnOverrides = {},
-  } = config;
-
-  const columns = {
-    ...SIMPLE_TABLE_DEFAULTS.columns,
-    ...columnOverrides,
-  };
-
-  const valueX =
-    left + columns.label + columns.colon + columns.gapAfterColon;
-  const valueWidth =
-    width - columns.label - columns.colon - columns.gapAfterColon;
-
-  const measuredRows = rows.map((row) => {
-    const measured = measureWrappedText({
-      text: values[row.key] || FALLBACK_VALUE,
-      font,
-      preferredSize: row.fontSize || 11,
-      maxWidth: row.valueWidth || valueWidth,
-      maxLines: row.maxLines || 2,
-      minFontSize: row.minFontSize || minFontSize,
-    });
-    const rowLineGap = row.lineGap || lineGap;
-    const rowLineHeight = Math.max(baseLineHeight, rowLineGap, measured.fontSize + 3);
-
-    return {
-      ...row,
-      fontSize: measured.fontSize,
-      lines: measured.lines,
-      lineHeight: rowLineHeight,
-      rowHeight: Math.max(row.minHeight || 0, measured.lines.length * rowLineHeight),
-    };
-  });
-
-  const contentHeight =
-    measuredRows.reduce((sum, row) => sum + row.rowHeight, 0) +
-    rowGap * Math.max(0, measuredRows.length - 1);
-
-  page.drawRectangle({
-    x: left - backgroundPaddingX,
-    y: top - contentHeight - backgroundPaddingY,
-    width: width + backgroundPaddingX * 2,
-    height: contentHeight + backgroundPaddingY * 2,
-    color: rgb(1, 1, 1),
-  });
-
-  let currentY = top;
-
-  measuredRows.forEach((row) => {
-    const textY = currentY - row.fontSize;
-    const rowValueX = row.valueX || valueX;
-
-    page.drawText(row.label, {
-      x: row.labelX || left,
-      y: textY,
-      size: row.fontSize,
-      font,
-      color: rgb(0, 0, 0),
-    });
-
-    page.drawText(":", {
-      x: row.colonX || left + columns.label,
-      y: textY,
-      size: row.fontSize,
-      font,
-      color: rgb(0, 0, 0),
-    });
-
-    row.lines.forEach((line, index) => {
-      page.drawText(line, {
-        x: rowValueX,
-        y: textY - index * row.lineHeight,
-        size: row.fontSize,
-        font,
-        color: rgb(0, 0, 0),
-      });
-    });
-
-    currentY -= row.rowHeight + rowGap;
   });
 };
 
 const generateKlienRegistrationPdf = async (klien) => {
+  validateKlienForPdf(klien);
+
   if (!fs.existsSync(TEMPLATE_PATH)) {
     throw new Error("Template PDF berkas pendaftaran tidak ditemukan");
   }
 
   const templateBytes = fs.readFileSync(TEMPLATE_PATH);
   const pdfDoc = await PDFDocument.load(templateBytes);
-  const page = pdfDoc.getPage(0);
-  const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  const font = await pdfDoc.embedFont(StandardFonts.TimesRoman);
   const values = buildPdfFieldValues(klien);
-
-  drawDetailSection(page, font, values);
-
-  const sidikJariPage = pdfDoc.getPage(1);
-  drawSimpleTableSection(sidikJariPage, font, values, {
-    left: 74,
-    top: 675,
-    width: 255,
-    columns: {
-      label: 72,
-      colon: 12,
-      gapAfterColon: 5,
-    },
-    rows: [
-      { label: "Nama", key: "nama", fontSize: 10, maxLines: 2, minHeight: 24 },
-      { label: "Kelamin", key: "jenisKelamin", fontSize: 10, maxLines: 2, minHeight: 18 },
-    ],
+  const placeholderOccurrences = await extractPlaceholderOccurrences(templateBytes);
+  const replacedPlaceholders = scrubPlaceholdersFromPdfStreams(pdfDoc);
+  placeholderOccurrences.forEach((occurrence) => {
+    const page = pdfDoc.getPage(occurrence.pageIndex);
+    drawPlaceholderValue(page, font, occurrence, values);
   });
 
-  const verificationPage = pdfDoc.getPage(4);
-  drawSimpleTableSection(verificationPage, font, values, {
-    left: 230,
-    top: 644,
-    width: 282,
-    columns: {
-      label: 64,
-      colon: 12,
-      gapAfterColon: 6,
-    },
-    rows: [
-      { label: "Nama", key: "nama", fontSize: 11, maxLines: 2, minHeight: 24 },
-      { label: "Kategori", key: "kategoriKlien", fontSize: 11, maxLines: 1, minHeight: 16 },
-    ],
-  });
+  const bytes = await pdfDoc.save();
+  const unresolvedPlaceholders = await findUnresolvedPlaceholders(bytes);
 
-  const hadirPage = pdfDoc.getPage(5);
-  drawSimpleTableSection(hadirPage, font, values, {
-    left: 162,
-    top: 642,
-    width: 286,
-    columns: {
-      label: 60,
-      colon: 12,
-      gapAfterColon: 6,
-    },
-    rows: [
-      { label: "Nama", key: "nama", fontSize: 11, maxLines: 2, minHeight: 24 },
-      { label: "Register", key: "nomorRegister", fontSize: 11, maxLines: 2, minHeight: 16 },
-      { label: "Kategori", key: "kategoriKlien", fontSize: 11, maxLines: 1, minHeight: 16 },
-    ],
-  });
+  if (unresolvedPlaceholders.length > 0) {
+    console.error(
+      `[PDF Klien] Generate dibatalkan. Placeholder belum terganti: ${unresolvedPlaceholders.join(", ")}`,
+    );
+    throw new Error(
+      `Placeholder PDF belum terganti: ${unresolvedPlaceholders.join(", ")}`,
+    );
+  }
 
-  const gratisPage = pdfDoc.getPage(6);
-  drawSimpleTableSection(gratisPage, font, values, {
-    left: 157,
-    top: 592,
-    width: 335,
-    columns: {
-      label: 76,
-      colon: 12,
-      gapAfterColon: 7,
-    },
-    rows: [
-      { label: "Nama", key: "nama", fontSize: 11, maxLines: 2, minHeight: 24 },
-      { label: "Lahir", key: "tanggalLahir", fontSize: 10, maxLines: 1, minHeight: 16 },
-      { label: "Perkara", key: "perkara", fontSize: 10, maxLines: 2, minHeight: 24 },
-      { label: "UPT", key: "uptAsal", fontSize: 10, maxLines: 2, minHeight: 24 },
-      { label: "Alamat", key: "alamat", fontSize: 9, maxLines: 3, minHeight: 34, lineGap: 12 },
-    ],
-  });
+  if (replacedPlaceholders.length === 0 && placeholderOccurrences.length > 0) {
+    console.error("[PDF Klien] Placeholder gagal diganti dari stream template PDF");
+  }
 
-  const pernyataanPage = pdfDoc.getPage(7);
-  drawSimpleTableSection(pernyataanPage, font, values, {
-    left: 149,
-    top: 664,
-    width: 320,
-    columns: {
-      label: 72,
-      colon: 12,
-      gapAfterColon: 7,
-    },
-    rows: [
-      { label: "Nama", key: "nama", fontSize: 11, maxLines: 2, minHeight: 24 },
-      { label: "Lahir", key: "tanggalLahir", fontSize: 11, maxLines: 1, minHeight: 16 },
-      { label: "Kelamin", key: "jenisKelamin", fontSize: 11, maxLines: 2, minHeight: 20 },
-      { label: "Kerja", key: "pekerjaan", fontSize: 11, maxLines: 2, minHeight: 24 },
-      { label: "Alamat", key: "alamat", fontSize: 9, maxLines: 3, minHeight: 34, lineGap: 12 },
-      { label: "No. HP", key: "nomorHpKlien", fontSize: 11, maxLines: 2, minHeight: 20 },
-    ],
-  });
+  console.log(`[PDF Klien] PDF berhasil dibuat untuk klien: ${values.nama}`);
 
   return {
-    bytes: await pdfDoc.save(),
+    bytes,
     fileName: `${sanitizeFileName(klien.nama)} - berkas pendaftaran.pdf`,
   };
 };

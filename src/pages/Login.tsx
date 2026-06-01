@@ -23,7 +23,16 @@ const Login = () => {
           title: "Login Berhasil",
           description: "Selamat datang di dashboard.",
         });
-        navigate("/dashboard");
+        
+        const saved = localStorage.getItem("bapas_user");
+        const u = saved ? JSON.parse(saved) : null;
+        if (u?.role === "petugas_surat") {
+          navigate("/dashboard/surat-keluar");
+        } else if (u?.role === "operator") {
+          navigate("/dashboard/berita");
+        } else {
+          navigate("/dashboard");
+        }
       } else if (result.reason === "network") {
         toast({
           title: "Server tidak terhubung",

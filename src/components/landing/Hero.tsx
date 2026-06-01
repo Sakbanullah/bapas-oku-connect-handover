@@ -6,7 +6,7 @@ const Hero = () => (
     className="relative min-h-screen flex items-center justify-center overflow-hidden"
   >
     <img
-      src="/img/one-piece-character-5120x2880-15328.jpeg"
+      src="/menuutama.png"
       alt="Hero background"
       className="absolute inset-0 w-full h-full object-cover"
     />

@@ -1,13 +1,47 @@
 import { useState } from "react";
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/auth-context";
 import DashboardSidebar from "./DashboardSidebar";
 import DashboardHeader from "./DashboardHeader";
 
+const ROUTE_ROLE_MAP: Record<string, string[]> = {
+  "/dashboard": ["admin"],
+  "/dashboard/pegawai": ["admin"],
+  "/dashboard/klien": ["admin"],
+  "/dashboard/registrasi-klien": ["admin"],
+  "/dashboard/wajib-lapor": ["admin"],
+  "/dashboard/buku-tamu": ["admin"],
+  "/dashboard/berita": ["admin", "operator"],
+  "/dashboard/survey-carousel": ["admin"],
+  "/dashboard/jobs": ["admin"],
+  "/dashboard/surat-keluar": ["admin", "petugas_surat"],
+  "/dashboard/surat-masuk": ["admin", "petugas_surat"],
+  "/dashboard/buku-surat": ["admin"],
+  "/dashboard/kode-tipe": ["admin"],
+  "/dashboard/export": ["admin", "petugas_surat"],
+  "/dashboard/activity-log": ["admin"],
+  "/dashboard/profile": ["admin", "operator", "petugas_surat"],
+};
+
 const DashboardLayout = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const { pathname } = useLocation();
+
   if (!isAuthenticated) return <Navigate to="/portal-auth-bapas" replace />;
+
+  const normalizedPath = pathname.replace(/\/$/, "");
+  const allowedRoles = ROUTE_ROLE_MAP[normalizedPath];
+
+  if (allowedRoles && user && !allowedRoles.includes(user.role)) {
+    if (user.role === "petugas_surat") {
+      return <Navigate to="/dashboard/surat-keluar" replace />;
+    } else if (user.role === "operator") {
+      return <Navigate to="/dashboard/berita" replace />;
+    } else {
+      return <Navigate to="/dashboard" replace />;
+    }
+  }
 
   return (
     <div className="flex h-screen bg-background overflow-hidden">

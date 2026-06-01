@@ -5,7 +5,6 @@ import {
   Newspaper,
   Users,
   UserCheck,
-  Briefcase,
   FileText,
   BookOpen,
   Tag,
@@ -13,11 +12,8 @@ import {
   MailOpen,
   Download,
   Activity,
-  Shield,
   Image,
   NotebookText,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -91,12 +87,6 @@ const DashboardSidebar = ({ isCollapsed }: SidebarProps) => {
     {
       label: "OPERASIONAL",
       items: [
-        {
-          to: "/dashboard/jobs",
-          icon: Briefcase,
-          label: "Job Monitoring",
-          roles: ["admin"],
-        },
         {
           to: "/dashboard/surat-keluar",
           icon: Mail,

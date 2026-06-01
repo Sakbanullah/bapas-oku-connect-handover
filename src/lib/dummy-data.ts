@@ -1,4 +1,4 @@
-import { User, Berita, Pegawai, Klien, Job, ActivityLog, BukuSurat, KodeTipe, SuratKeluar, SuratMasuk } from "./types";
+import { User, Berita, Pegawai, Klien, ActivityLog, BukuSurat, KodeTipe, SuratKeluar, SuratMasuk } from "./types";
 
 export const dummyUsers: User[] = [
   { id: "1", name: "Administrator", username: "admin", password: "admin123", role: "admin" },
@@ -15,12 +15,12 @@ export const dummyBerita: Berita[] = [
 ];
 
 export const dummyPegawai: Pegawai[] = [
-  { id: "1", nama: "Drs. Ahmad Sudirman, M.H.", jabatan: "Kepala Bapas", kategori: "kepala" },
-  { id: "2", nama: "Hendra Wijaya, S.H., M.H.", jabatan: "Pejabat Struktural", kategori: "pejabat" },
-  { id: "3", nama: "Siti Rahayu, S.Psi.", jabatan: "Pembimbing Kemasyarakatan", kategori: "pk" },
-  { id: "4", nama: "Rini Marlina, S.E.", jabatan: "Kepegawaian", kategori: "kepegawaian" },
-  { id: "5", nama: "Budi Santoso, S.H.", jabatan: "PK Bimbingan Klien Dewasa", kategori: "bkd" },
-  { id: "6", nama: "Dewi Kartika, S.Sos.", jabatan: "PK Bimbingan Klien Anak", kategori: "bka" },
+  { id: "1", nama: "Drs. Ahmad Sudirman, M.H.", jabatan: "Kepala Bapas", kategori: "Pejabat Struktural" },
+  { id: "2", nama: "Hendra Wijaya, S.H., M.H.", jabatan: "Pejabat Struktural", kategori: "Pejabat Struktural" },
+  { id: "3", nama: "Siti Rahayu, S.Psi.", jabatan: "Pembimbing Kemasyarakatan", kategori: "Pembimbing Kemasyarakatan" },
+  { id: "4", nama: "Rini Marlina, S.E.", jabatan: "Kepegawaian", kategori: "Fungsional Umum" },
+  { id: "5", nama: "Budi Santoso, S.H.", jabatan: "PK Bimbingan Klien Dewasa", kategori: "Pembimbing Kemasyarakatan" },
+  { id: "6", nama: "Dewi Kartika, S.Sos.", jabatan: "PK Bimbingan Klien Anak", kategori: "Pembimbing Kemasyarakatan" },
 ];
 
 export const dummyKlien: Klien[] = [
@@ -110,21 +110,9 @@ export const dummyKlien: Klien[] = [
   },
 ];
 
-export const dummyJobs: Job[] = [
-  { id: "1", title: "Pembuatan Litmas Andi Pratama", description: "Penelitian kemasyarakatan untuk klien Andi Pratama terkait perkara narkotika", assignedTo: "3", assignedBy: "1", status: "completed", priority: "high", dueDate: "2026-02-15", completedAt: "2026-02-14", createdAt: "2026-02-01" },
-  { id: "2", title: "Bimbingan Konseling Bambang", description: "Sesi konseling rutin untuk klien Bambang Susilo", assignedTo: "5", assignedBy: "1", status: "in_progress", priority: "medium", dueDate: "2026-02-28", createdAt: "2026-02-05" },
-  { id: "3", title: "Laporan Evaluasi Bulanan", description: "Penyusunan laporan evaluasi kinerja bulanan", assignedTo: "4", assignedBy: "1", status: "pending", priority: "medium", dueDate: "2026-03-01", createdAt: "2026-02-10" },
-  { id: "4", title: "Pendampingan Sidang Citra", description: "Pendampingan sidang untuk klien Citra Dewi", assignedTo: "3", assignedBy: "1", status: "completed", priority: "high", dueDate: "2026-02-20", completedAt: "2026-02-19", createdAt: "2026-02-08" },
-  { id: "5", title: "Home Visit Klien Anak", description: "Kunjungan rumah untuk klien anak Dimas Aditya", assignedTo: "6", assignedBy: "1", status: "in_progress", priority: "high", dueDate: "2026-02-25", createdAt: "2026-02-12" },
-  { id: "6", title: "Penyuluhan Hukum", description: "Pelaksanaan penyuluhan hukum ke masyarakat", assignedTo: "5", assignedBy: "1", status: "pending", priority: "low", dueDate: "2026-03-15", createdAt: "2026-02-15" },
-  { id: "7", title: "Laporan Litmas Dimas", description: "Pembuatan litmas untuk klien anak Dimas", assignedTo: "6", assignedBy: "1", status: "pending", priority: "high", dueDate: "2026-02-18", createdAt: "2026-02-10" },
-];
-
 export const dummyActivityLogs: ActivityLog[] = [
   { id: "1", user: "Admin", action: "LOGIN", module: "AUTH", description: "Admin berhasil login", createdAt: "2026-02-24T08:00:00" },
-  { id: "2", user: "Admin", action: "CREATE", module: "JOB", description: "Membuat job: Pembuatan Litmas Andi Pratama", createdAt: "2026-02-24T08:15:00" },
   { id: "3", user: "Admin", action: "CREATE", module: "BERITA", description: "Menambah berita: Kunjungan Kerja Kepala Kanwil", createdAt: "2026-02-23T10:00:00" },
-  { id: "4", user: "Siti Rahayu", action: "UPDATE", module: "JOB", description: "Mengubah status job #1 ke completed", createdAt: "2026-02-22T14:30:00" },
   { id: "5", user: "Admin", action: "CREATE", module: "KLIEN", description: "Menambah klien: Andi Pratama", createdAt: "2026-02-21T09:00:00" },
   { id: "6", user: "Petugas Surat", action: "CREATE", module: "SURAT", description: "Membuat surat keluar: WP.6.PAS.26-PK.06.01-0001", createdAt: "2026-02-20T11:00:00" },
 ];

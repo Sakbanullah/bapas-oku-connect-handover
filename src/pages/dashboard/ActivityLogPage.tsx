@@ -5,7 +5,6 @@ import { useToast } from "@/hooks/use-toast";
 import { apiClient as axios } from "@/lib/api";
 
 const moduleColors: Record<string, string> = {
-  JOB: "bg-navy/10 text-navy",
   BERITA: "bg-gold/20 text-gold",
   PEGAWAI: "bg-green-100 text-green-700",
   KLIEN: "bg-purple-100 text-purple-700",
@@ -22,7 +21,6 @@ const ActivityLogPage = () => {
   const { toast } = useToast();
   const modules = [
     "ALL",
-    "JOB",
     "BERITA",
     "PEGAWAI",
     "KLIEN",

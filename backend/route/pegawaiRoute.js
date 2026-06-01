@@ -1,7 +1,6 @@
 const express = require("express");
 const router = express.Router();
 const Pegawai = require("../model/pegawaiModel");
-const JobMonitoring = require("../model/jobMonitoringModel");
 const ActivityLog = require("../model/activityLogModel");
 const multer = require("multer");
 const fs = require("fs");
@@ -112,20 +111,15 @@ router.delete("/:id", async (req, res) => {
       return res.status(404).json({ message: "Pegawai tidak ditemukan" });
     }
 
-    const deletedJobs = await JobMonitoring.deleteByAssignedPegawai(
-      req.params.id,
-      existing.nama,
-    );
     await Pegawai.delete(req.params.id);
     await writeLog({
       user: actorFromReq(req),
       action: "DELETE",
       module: "PEGAWAI",
-      description: `Menghapus pegawai: ${existing.nama || `#${req.params.id}`}${deletedJobs ? ` (job terhapus: ${deletedJobs})` : ""}`,
+      description: `Menghapus pegawai: ${existing.nama || `#${req.params.id}`}`,
     });
     res.json({
       message: "Pegawai berhasil dihapus",
-      deletedJobs,
     });
   } catch (error) {
     res.status(500).json({ error: error.message });

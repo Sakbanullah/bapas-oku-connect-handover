@@ -13,7 +13,6 @@ const ROUTE_ROLE_MAP: Record<string, string[]> = {
   "/dashboard/buku-tamu": ["admin"],
   "/dashboard/berita": ["admin", "operator"],
   "/dashboard/survey-carousel": ["admin"],
-  "/dashboard/jobs": ["admin"],
   "/dashboard/surat-keluar": ["admin", "petugas_surat"],
   "/dashboard/surat-masuk": ["admin", "petugas_surat"],
   "/dashboard/buku-surat": ["admin"],

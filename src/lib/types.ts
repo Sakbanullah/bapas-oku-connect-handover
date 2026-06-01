@@ -101,25 +101,11 @@ export interface Klien {
   wajib_lapor_done?: number;
 }
 
-export interface Job {
-  id: string;
-  title: string;
-  description: string;
-  assignedTo: string;
-  assignedBy: string;
-  status: "pending" | "in_progress" | "completed";
-  priority: "low" | "medium" | "high";
-  dueDate: string;
-  completedAt?: string;
-  createdAt: string;
-}
-
 export interface ActivityLog {
   id: string;
   user: string;
   action: string;
   module:
-    | "JOB"
     | "BERITA"
     | "PEGAWAI"
     | "KLIEN"

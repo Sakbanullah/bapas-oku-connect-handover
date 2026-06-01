@@ -14,13 +14,13 @@ const suratMasukRoute = require("./route/suratMasukRoute");
 const bukuSuratRoute = require("./route/bukuSuratRoute");
 const kodeTipeRoute = require("./route/kodeTipeRoute");
 const suratKeluarRoute = require("./route/suratKeluarRoute");
+
 const pegawaiRoute = require("./route/pegawaiRoute");
 const klienRoute = require("./route/klienRoute");
 const beritaRoute = require("./route/beritaRoute");
 const surveyCarouselRoute = require("./route/surveyCarouselRoute");
 const authRoute = require("./route/authRoute");
 const activityLogRoute = require("./route/activityLogRoute");
-const jobMonitoringRoute = require("./route/jobMonitoringRoute");
 const registrasiKlienRoute = require("./route/registrasiKlienRoute");
 const wajibLaporRoute = require("./route/wajibLaporRoute");
 const bukuTamuRoute = require("./route/bukuTamuRoute");
@@ -65,7 +65,6 @@ app.use("/api/bukusurat", authMiddleware, bukuSuratRoute);
 app.use("/api/tipe-surat", authMiddleware, kodeTipeRoute);
 app.use("/api/surat-keluar", authMiddleware, suratKeluarRoute);
 app.use("/api/activity-logs", authMiddleware, activityLogRoute);
-app.use("/api/job-monitoring", authMiddleware, jobMonitoringRoute);
 
 // partial protection (publicly readable lists on landing page)
 app.use("/api/pegawai", protectModification, pegawaiRoute);

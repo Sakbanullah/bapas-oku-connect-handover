@@ -8,6 +8,7 @@ import Index from "./pages/Index";
 import Login from "./pages/Login";
 import BeritaList from "./pages/BeritaList";
 import BeritaDetail from "./pages/BeritaDetail";
+
 import NotFound from "./pages/NotFound";
 import DashboardLayout from "./components/dashboard/DashboardLayout";
 import DashboardHome from "./pages/dashboard/DashboardHome";
@@ -15,7 +16,6 @@ import BeritaPage from "./pages/dashboard/BeritaPage";
 import SurveyCarouselPage from "./pages/dashboard/SurveyCarouselPage";
 import PegawaiPage from "./pages/dashboard/PegawaiPage";
 import KlienPage from "./pages/dashboard/KlienPage";
-import JobsPage from "./pages/dashboard/JobsPage";
 import ActivityLogPage from "./pages/dashboard/ActivityLogPage";
 import SuratKeluarPage from "./pages/dashboard/SuratKeluarPage";
 import SuratMasukPage from "./pages/dashboard/SuratMasukPage";
@@ -77,7 +77,6 @@ const App = () => (
               <Route path="survey-carousel" element={<SurveyCarouselPage />} />
               <Route path="pegawai" element={<PegawaiPage />} />
               <Route path="klien" element={<KlienPage />} />
-            <Route path="jobs" element={<JobsPage />} />
             <Route path="surat-keluar" element={<SuratKeluarPage />} />
             <Route path="surat-masuk" element={<SuratMasukPage />} />
             <Route path="buku-surat" element={<BukuSuratPage />} />

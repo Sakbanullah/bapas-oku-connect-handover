@@ -8,7 +8,7 @@ CREATE TABLE `activity_logs` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_name` varchar(100) NOT NULL,
   `action` varchar(50) NOT NULL,
-  `module` enum('JOB','BERITA','PEGAWAI','KLIEN','SURAT','AUTH') NOT NULL,
+  `module` enum('BERITA','PEGAWAI','KLIEN','SURAT','AUTH') NOT NULL,
   `description` text NOT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
@@ -85,30 +85,6 @@ INSERT INTO `bukusurat` (`id`, `kode`, `nama`) VALUES (11, 'UM', 'UMUM');
 INSERT INTO `bukusurat` (`id`, `kode`, `nama`) VALUES (12, 'PB', 'PENGELOLAAN BARANG MILIK NEGARA');
 INSERT INTO `bukusurat` (`id`, `kode`, `nama`) VALUES (13, 'SA', 'SUMBER DAYA MANUSIA APARATUR');
 INSERT INTO `bukusurat` (`id`, `kode`, `nama`) VALUES (14, 'OT', 'ORGANISASI DAN TATA LAKSANA');
-
--- Table structure for table `job_monitoring`
-DROP TABLE IF EXISTS `job_monitoring`;
-CREATE TABLE `job_monitoring` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `title` varchar(255) NOT NULL,
-  `description` text,
-  `assigned_to` bigint unsigned NOT NULL,
-  `assigned_by` bigint unsigned DEFAULT NULL,
-  `status` enum('pending','in_progress','completed') NOT NULL DEFAULT 'pending',
-  `priority` enum('low','medium','high') NOT NULL DEFAULT 'medium',
-  `due_date` date NOT NULL,
-  `completed_at` datetime DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_job_monitoring_assigned_to` (`assigned_to`),
-  KEY `idx_job_monitoring_status` (`status`),
-  KEY `idx_job_monitoring_due_date` (`due_date`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
--- Dumping data for table `job_monitoring`
-INSERT INTO `job_monitoring` (`id`, `title`, `description`, `assigned_to`, `assigned_by`, `status`, `priority`, `due_date`, `completed_at`, `created_at`) VALUES (2, 'test1', 'test1', 3, 1, 'completed', 'medium', '2026-02-26 17:00:00', '2026-02-27 12:49:00', '2026-02-27 12:48:28');
-INSERT INTO `job_monitoring` (`id`, `title`, `description`, `assigned_to`, `assigned_by`, `status`, `priority`, `due_date`, `completed_at`, `created_at`) VALUES (3, 'test2', 'test2', 3, 1, 'in_progress', 'low', '2026-02-27 17:00:00', NULL, '2026-02-27 12:48:40');
-INSERT INTO `job_monitoring` (`id`, `title`, `description`, `assigned_to`, `assigned_by`, `status`, `priority`, `due_date`, `completed_at`, `created_at`) VALUES (4, 'test3', 'test3', 3, 1, 'pending', 'high', '2026-02-28 17:00:00', NULL, '2026-02-27 12:48:55');
 
 -- Table structure for table `klien`
 DROP TABLE IF EXISTS `klien`;

@@ -98,28 +98,42 @@ const PLACEHOLDER_LAYOUTS = {
 };
 
 const PAGE_PLACEHOLDER_LAYOUTS = {
+  0: {
+    Nama_Lengkap_Klien: { x: 222 },
+    Jenis_Kelamin: { x: 222 },
+    Nomor_Register: { x: 222 },
+    Masa_Bimbingan: { x: 222 },
+    Nomor_HP_Klien: { x: 222 },
+    Nama_PK: { x: 222 },
+    Alamat: { x: 222, maxLines: 3, useAvailableWidth: true, rightMargin: 72, lineGap: 12 },
+  },
   4: {
-    Nama_Lengkap_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 293.47 },
-    Kategori_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 293.47 },
+    Nama_Lengkap_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Kategori_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+  },
+  5: {
+    Nama_Lengkap_Klien: { x: 225.41, maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Nomor_Register: { x: 225.41, maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Kategori_Klien: { x: 225.41, maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
   },
   6: {
-    Nama_Lengkap_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 237.29 },
-    Tanggal_Lahir: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 237.29 },
-    Perkara: { maxLines: 2, useAvailableWidth: true, rightMargin: 72, lineGap: 12, x: 237.29 },
-    UPT_Asal: { maxLines: 2, useAvailableWidth: true, rightMargin: 72, lineGap: 12, x: 237.29 },
-    Alamat: { maxLines: 3, useAvailableWidth: true, rightMargin: 72, lineGap: 12, x: 237.29 },
+    Nama_Lengkap_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Tanggal_Lahir: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Perkara: { maxLines: 2, useAvailableWidth: true, rightMargin: 72, lineGap: 12 },
+    UPT_Asal: { maxLines: 2, useAvailableWidth: true, rightMargin: 72, lineGap: 12 },
+    Alamat: { maxLines: 3, useAvailableWidth: true, rightMargin: 72, lineGap: 12 },
   },
   2: {
-    // Page 3: constrain left-column address so it doesn't overlap right-column fields
-    Alamat: { maxLines: 3, useAvailableWidth: true, rightMargin: 72, lineGap: 12, x: 224.93 },
+    // Page 3: Pekerjaan_Terakhir is above Y: 480, so it remains static
+    Pekerjaan_Terakhir: { maxLines: 2, useAvailableWidth: true, maxWidth: 152, lineGap: 12 },
   },
   7: {
-    Nama_Lengkap_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 224.93 },
-    Tanggal_Lahir: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 224.93 },
-    Jenis_Kelamin: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 224.93 },
-    Pekerjaan_Semula: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 224.93 },
-    Nomor_HP_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 224.93 },
-    Alamat: { maxLines: 3, useAvailableWidth: true, rightMargin: 72, lineGap: 12, x: 224.93 },
+    Nama_Lengkap_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Tanggal_Lahir: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Jenis_Kelamin: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Pekerjaan_Semula: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Nomor_HP_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Alamat: { maxLines: 3, useAvailableWidth: true, rightMargin: 72, lineGap: 12 },
   },
 };
 
@@ -324,8 +338,13 @@ const measureWrappedText = ({
   maxWidth,
   maxLines,
 }) => {
-  const fontSize = preferredSize;
-  const lines = wrapText({ text, font, fontSize, maxWidth });
+  let fontSize = preferredSize;
+  let lines = wrapText({ text, font, fontSize, maxWidth });
+
+  while (lines.length > maxLines && fontSize > MIN_FONT_SIZE) {
+    fontSize = Math.max(MIN_FONT_SIZE, fontSize - 0.5);
+    lines = wrapText({ text, font, fontSize, maxWidth });
+  }
 
   return {
     fontSize,
@@ -777,6 +796,9 @@ const findUnresolvedPlaceholders = async (pdfBytes) => {
 };
 
 const getFieldMaxWidth = (page, occurrence, layout, x) => {
+  if (layout.maxWidth !== undefined && layout.maxWidth !== null) {
+    return layout.maxWidth;
+  }
   const rightMargin = layout.rightMargin || 36;
   const availableWidth = Math.max(24, page.getWidth() - x - rightMargin);
   const scaledWidth = Math.max(
@@ -811,14 +833,8 @@ const drawPlaceholderValue = (page, font, occurrence, values) => {
   const lineGap = layout.lineGap || Math.max(occurrence.height, measured.fontSize * 1.15);
   const firstLineY = occurrence.y;
 
-  // Adjust spacing for Status Perkawinan on page 8 (pageIndex === 7)
-  // Move the value slightly left so the gap between the label/colon and value is about one space.
+  // We let statusPerkawinan on page 8 naturally align to its natural X to keep exactly 1 space distance from the colon.
   let adjustedFieldX = fieldX;
-  if (fieldKey === "statusPerkawinan" && occurrence.pageIndex === 7) {
-    // shift left by a small amount relative to font size
-    const shift = Math.max(6, Math.round(measured.fontSize * 0.9));
-    adjustedFieldX = Math.max(12, fieldX - shift);
-  }
 
   if (measured.truncated) {
     console.error(
@@ -836,6 +852,242 @@ const drawPlaceholderValue = (page, font, occurrence, values) => {
       maxWidth,
     });
   });
+
+  return {
+    renderedHeight: measured.lines.length * lineGap,
+    renderedLines: measured.lines,
+    finalFontSize: measured.fontSize,
+  };
+};
+
+const LEFT_COLUMN_FIELDS = [
+  {
+    key: "alamat",
+    labelIndo: "Alamat Terakhir",
+    labelEng: "Last Address",
+  },
+  {
+    key: "namaAyah",
+    labelIndo: "Nama Ayah",
+    labelEng: "Father’s Name",
+  },
+  {
+    key: "tanggalLahirAyah",
+    labelIndo: "Tanggal Lahir",
+    labelEng: "Birth of Date",
+  },
+  {
+    key: "pekerjaanAyah",
+    labelIndo: "Pekerjaan",
+    labelEng: "Occupation",
+  },
+  {
+    key: "tempatTinggalAyah",
+    labelIndo: "Tempat Tinggal",
+    labelEng: "Address",
+  },
+  {
+    key: "namaIbu",
+    labelIndo: "Nama Ibu",
+    labelEng: "Mother’s Name",
+  },
+  {
+    key: "tanggalLahirIbu",
+    labelIndo: "Tanggal Lahir",
+    labelEng: "Birth of Date",
+  },
+  {
+    key: "pekerjaanIbu",
+    labelIndo: "Pekerjaan",
+    labelEng: "Occupation",
+  },
+  {
+    key: "tempatTinggalIbu",
+    labelIndo: "Tempat Tinggal",
+    labelEng: "Address",
+  },
+  {
+    key: "statusPerkawinan",
+    labelIndo: "Status Perkawinan",
+    labelEng: "Marital Status",
+  },
+  {
+    key: "namaIstriSuami",
+    labelIndo: "Nama Istri / Suami",
+    labelEng: "Wife’s / Husband’s Name",
+  },
+  {
+    key: "tanggalLahirIstriSuami",
+    labelIndo: "Tanggal lahir",
+    labelEng: "Birth of Date",
+  },
+  {
+    key: "asalIstriSuami",
+    labelIndo: "Asal",
+    labelEng: "From",
+  },
+  {
+    key: "namaAnakAnak",
+    labelIndo: "Nama Anak-anak",
+    labelEng: "Children Name",
+  },
+];
+
+const renderDynamicFlowLayoutPage3 = async (pdfDoc, font, values) => {
+  let currentPageIndex = 2;
+  let page = pdfDoc.getPage(currentPageIndex);
+
+  // Cover the left column area on Page 3 (index 2)
+  page.drawRectangle({
+    x: 36,
+    y: 36,
+    width: 284,
+    height: 452, // 488 - 36
+    color: rgb(1, 1, 1),
+  });
+
+  const labelX = 40;
+  const colonX = 158;
+  const valueX = 164;
+  const valueMaxWidth = 152;
+  const marginBottom = 50;
+
+  // Squeeze-to-fit layout engine
+  const estimateLayout = (addressSize, otherSize, spaceVal) => {
+    let y = 469;
+    for (const field of LEFT_COLUMN_FIELDS) {
+      const isAddress = field.key === "alamat" || field.key === "tempatTinggalAyah" || field.key === "tempatTinggalIbu";
+      const size = isAddress ? addressSize : otherSize;
+      const value = values[field.key] || FALLBACK_VALUE;
+      const maxWidth = isAddress ? 210 : valueMaxWidth;
+      const lines = wrapText({ text: value, font, fontSize: size, maxWidth: maxWidth });
+      const lineGap = size * 1.15;
+      
+      const lastValueY = y - (lines.length - 1) * lineGap;
+      const lastLabelY = y - 13;
+      const lowestYOfField = Math.min(lastValueY, lastLabelY);
+      
+      y = lowestYOfField - spaceVal;
+    }
+    return y;
+  };
+
+  let addressFontSize = 9.5;
+  let otherFontSize = 11.0;
+  let currentSpacing = 11.0;
+
+  // Run the squeeze-to-fit loop
+  while (estimateLayout(addressFontSize, otherFontSize, currentSpacing) < marginBottom && addressFontSize > 7.0) {
+    addressFontSize -= 0.5;
+    if (addressFontSize < 8.0 && otherFontSize > 10.0) {
+      otherFontSize -= 0.5;
+    }
+    if (addressFontSize < 7.5 && currentSpacing > 9.0) {
+      currentSpacing -= 0.5;
+    }
+  }
+
+  console.log(`[PDF Klien] Layout Page 3 optimized font sizes: addressFontSize=${addressFontSize}, otherFontSize=${otherFontSize}, spacing=${currentSpacing}`);
+
+  let currentY = 469; // Start Y position
+
+  for (const field of LEFT_COLUMN_FIELDS) {
+    const isAddress = field.key === "alamat" || field.key === "tempatTinggalAyah" || field.key === "tempatTinggalIbu";
+    const value = values[field.key] || FALLBACK_VALUE;
+    const preferredSize = isAddress ? addressFontSize : otherFontSize;
+
+    // Wrap the text completely (no maxLines constraint)
+    const maxWidth = isAddress ? 210 : valueMaxWidth;
+    const lines = wrapText({ text: value, font, fontSize: preferredSize, maxWidth: maxWidth });
+    const lineGap = preferredSize * 1.15;
+
+    // Draw Indonesian label
+    page.drawText(field.labelIndo, {
+      x: labelX,
+      y: currentY,
+      size: 10,
+      font,
+      color: rgb(0, 0, 0),
+    });
+
+    // Draw label underline
+    const labelWidth = font.widthOfTextAtSize(field.labelIndo, 10);
+    page.drawLine({
+      start: { x: labelX, y: currentY - 2 },
+      end: { x: labelX + labelWidth, y: currentY - 2 },
+      thickness: 0.5,
+      color: rgb(0, 0, 0),
+    });
+
+    // Draw English label
+    page.drawText(field.labelEng, {
+      x: labelX,
+      y: currentY - 13,
+      size: 8.5,
+      font,
+      color: rgb(0, 0, 0),
+    });
+
+    // Draw colon
+    page.drawText(":", {
+      x: colonX,
+      y: currentY,
+      size: 10,
+      font,
+      color: rgb(0, 0, 0),
+    });
+
+    // If it's an address field, clear the right column area where it might overlap
+    if (isAddress) {
+      const coverY = currentY - (lines.length - 1) * lineGap - 5;
+      const coverHeight = (lines.length - 1) * lineGap + 18;
+      page.drawRectangle({
+        x: 320,
+        y: coverY,
+        width: 60,
+        height: coverHeight,
+        color: rgb(1, 1, 1),
+      });
+
+      if (field.key === "tempatTinggalAyah") {
+        // Redraw Catatan and Note shifted to X: 385
+        page.drawText("Catatan", { x: 385, y: 341, size: 10, font, color: rgb(0, 0, 0) });
+        const catatanUnderlineW = font.widthOfTextAtSize("Catatan", 10);
+        page.drawLine({
+          start: { x: 385, y: 339 },
+          end: { x: 385 + catatanUnderlineW, y: 339 },
+          thickness: 0.5,
+          color: rgb(0, 0, 0)
+        });
+        page.drawText("Note", { x: 385, y: 327, size: 8.5, font, color: rgb(0, 0, 0) });
+      }
+    }
+
+    // Draw value lines
+    lines.forEach((line, index) => {
+      page.drawText(line, {
+        x: valueX,
+        y: currentY - index * lineGap,
+        size: preferredSize,
+        font,
+        color: rgb(0, 0, 0),
+      });
+    });
+
+    const finalLowestY = Math.min(currentY - (lines.length - 1) * lineGap, currentY - 13);
+    
+    // Debug log for checking layout dimensions
+    console.log({
+      field: field.key,
+      lines: lines,
+      textHeight: lines.length * lineGap,
+      startY: currentY,
+      endY: finalLowestY,
+    });
+
+    // Update currentY for next field
+    currentY = finalLowestY - currentSpacing;
+  }
 };
 
 const generateKlienRegistrationPdf = async (klien) => {
@@ -851,10 +1103,23 @@ const generateKlienRegistrationPdf = async (klien) => {
   const values = buildPdfFieldValues(klien);
   const placeholderOccurrences = await extractPlaceholderOccurrences(templateBytes);
   const replacedPlaceholders = scrubPlaceholdersFromPdfStreams(pdfDoc);
+
+  const DYNAMIC_PLACEHOLDERS_TO_SKIP_ON_PAGE_3 = new Set([
+    "Alamat", "Nama_Ayah", "Tanggal_Lahir_Ayah", "Pekerjaan_Ayah", "Tempat_Tinggal_Ayah",
+    "Nama_Ibu", "Tanggal_Lahir_Ibu", "Pekerjaan_Ibu", "Tempat_Tinggal_Ibu", "Status_Perkawinan",
+    "Nama_Istri/Suami", "Tanggal_Lahir_Istri/Suami", "Asal_Istri/Suami", "Nama_Anak-anak"
+  ]);
+
   placeholderOccurrences.forEach((occurrence) => {
+    if (occurrence.pageIndex === 2 && DYNAMIC_PLACEHOLDERS_TO_SKIP_ON_PAGE_3.has(occurrence.placeholder)) {
+      return;
+    }
     const page = pdfDoc.getPage(occurrence.pageIndex);
     drawPlaceholderValue(page, font, occurrence, values);
   });
+
+  // Render Page 3 Left Column with Dynamic Flow Layout
+  await renderDynamicFlowLayoutPage3(pdfDoc, font, values);
 
   const bytes = await pdfDoc.save();
   const unresolvedPlaceholders = await findUnresolvedPlaceholders(bytes);

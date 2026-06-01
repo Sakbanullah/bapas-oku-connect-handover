@@ -157,6 +157,9 @@ router.post("/", cpUpload, async (req, res) => {
 router.put("/:id", cpUpload, async (req, res) => {
   try {
     const body = { ...req.body };
+    console.log("[KlienRoute] PUT /api/klien/:id headers:", req.headers);
+    console.log("[KlienRoute] PUT /api/klien/:id params:", req.params);
+    console.log("[KlienRoute] PUT /api/klien/:id body keys:", Object.keys(body));
     if (req.files) {
       if (req.files.fotoTampakDepan) body.fotoTampakDepan = req.files.fotoTampakDepan[0].path;
       if (req.files.fotoTampakKanan) body.fotoTampakKanan = req.files.fotoTampakKanan[0].path;
@@ -165,7 +168,12 @@ router.put("/:id", cpUpload, async (req, res) => {
       if (req.files.fotoCacatTubuh) body.fotoCacatTubuh = req.files.fotoCacatTubuh[0].path;
     }
 
-    await Klien.update(req.params.id, body);
+    try {
+      await Klien.update(req.params.id, body);
+    } catch (err) {
+      console.error("[KlienRoute] Error during Klien.update:", err && err.stack ? err.stack : err);
+      throw err;
+    }
     await writeLog({
       user: actorFromReq(req),
       action: "UPDATE",
@@ -174,6 +182,7 @@ router.put("/:id", cpUpload, async (req, res) => {
     });
     res.json({ message: "Klien berhasil diperbarui" });
   } catch (error) {
+    console.error("[KlienRoute] PUT handler error:", error && error.stack ? error.stack : error);
     res.status(500).json({ error: error.message });
   }
 });

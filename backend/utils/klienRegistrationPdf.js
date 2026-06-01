@@ -34,6 +34,26 @@ const PLACEHOLDER_FIELD_MAP = {
   UPT_Asal: "uptAsal",
   Pekerjaan: "pekerjaan",
   Pekerjaan_Semula: "pekerjaan",
+  Tinggi_Badan: "tinggiBadan",
+  BeratBadan: "beratBadan",
+  Kewarganegaraan: "kewarganegaraan",
+  "Tinggi_Badan/BeratBadan": "tinggiBadanBeratBadan",
+  "Tinggi_Badan/ Berat_Badan": "tinggiBadanBeratBadan",
+  "Tinggi_Badan/Berat_Badan": "tinggiBadanBeratBadan",
+  Pekerjaan_Terakhir: "pekerjaanTerakhir",
+  Nama_Ayah: "namaAyah",
+  Tanggal_Lahir_Ayah: "tanggalLahirAyah",
+  Pekerjaan_Ayah: "pekerjaanAyah",
+  Tempat_Tinggal_Ayah: "tempatTinggalAyah",
+  Nama_Ibu: "namaIbu",
+  Tanggal_Lahir_Ibu: "tanggalLahirIbu",
+  Pekerjaan_Ibu: "pekerjaanIbu",
+  Tempat_Tinggal_Ibu: "tempatTinggalIbu",
+  Status_Perkawinan: "statusPerkawinan",
+  "Nama_Istri/Suami": "namaIstriSuami",
+  "Tanggal_Lahir_Istri/Suami": "tanggalLahirIstriSuami",
+  "Asal_Istri/Suami": "asalIstriSuami",
+  "Nama_Anak-anak": "namaAnakAnak",
 };
 
 const PLACEHOLDER_LAYOUTS = {
@@ -56,6 +76,25 @@ const PLACEHOLDER_LAYOUTS = {
   UPT_Asal: { maxLines: 2, useAvailableWidth: true },
   Pekerjaan: { maxLines: 4, useAvailableWidth: true },
   Pekerjaan_Semula: { maxLines: 4, useAvailableWidth: true },
+  Tinggi_Badan: { maxLines: 1, widthScale: 1.8 },
+  BeratBadan: { maxLines: 1, widthScale: 1.8 },
+  Kewarganegaraan: { maxLines: 1, widthScale: 1.8 },
+  "Tinggi_Badan/BeratBadan": { maxLines: 1, widthScale: 2.2 },
+  Kewarganegaraan: { maxLines: 1, widthScale: 1.8 },
+  Pekerjaan_Terakhir: { maxLines: 2, useAvailableWidth: true },
+  Nama_Ayah: { maxLines: 1, widthScale: 1.8 },
+  Tanggal_Lahir_Ayah: { maxLines: 1, widthScale: 1.8 },
+  Pekerjaan_Ayah: { maxLines: 2, useAvailableWidth: true },
+  Tempat_Tinggal_Ayah: { maxLines: 3, useAvailableWidth: true },
+  Nama_Ibu: { maxLines: 1, widthScale: 1.8 },
+  Tanggal_Lahir_Ibu: { maxLines: 1, widthScale: 1.8 },
+  Pekerjaan_Ibu: { maxLines: 2, useAvailableWidth: true },
+  Tempat_Tinggal_Ibu: { maxLines: 3, useAvailableWidth: true },
+  Status_Perkawinan: { maxLines: 1, widthScale: 1.8 },
+  "Nama_Istri/Suami": { maxLines: 1, widthScale: 1.8 },
+  "Tanggal_Lahir_Istri/Suami": { maxLines: 1, widthScale: 1.8 },
+  "Asal_Istri/Suami": { maxLines: 1, widthScale: 1.8 },
+  "Nama_Anak-anak": { maxLines: 3, useAvailableWidth: true },
 };
 
 const PAGE_PLACEHOLDER_LAYOUTS = {
@@ -69,6 +108,10 @@ const PAGE_PLACEHOLDER_LAYOUTS = {
     Perkara: { maxLines: 2, useAvailableWidth: true, rightMargin: 72, lineGap: 12, x: 237.29 },
     UPT_Asal: { maxLines: 2, useAvailableWidth: true, rightMargin: 72, lineGap: 12, x: 237.29 },
     Alamat: { maxLines: 3, useAvailableWidth: true, rightMargin: 72, lineGap: 12, x: 237.29 },
+  },
+  2: {
+    // Page 3: constrain left-column address so it doesn't overlap right-column fields
+    Alamat: { maxLines: 3, useAvailableWidth: true, rightMargin: 72, lineGap: 12, x: 224.93 },
   },
   7: {
     Nama_Lengkap_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 224.93 },
@@ -307,13 +350,52 @@ const buildPdfFieldValues = (klien) => ({
   uptAsal: normalizeText(klien.upt_asal),
   masaBimbingan: formatMasaBimbingan(klien),
   pekerjaan: normalizeText(klien.pekerjaan_semula),
+  tinggiBadan: normalizeText(klien.tinggi_badan),
+  beratBadan: normalizeText(klien.berat_badan),
+  kewarganegaraan: normalizeText(klien.kewarganegaraan),
+  tinggiBadanBeratBadan: `${normalizeText(klien.tinggi_badan)}/${normalizeText(klien.berat_badan)}`,
+  pekerjaanTerakhir: normalizeText(klien.pekerjaan_terakhir),
+  namaAyah: normalizeText(klien.nama_ayah),
+  tanggalLahirAyah: formatDateToIndo(klien.tanggal_lahir_ayah),
+  pekerjaanAyah: normalizeText(klien.pekerjaan_ayah),
+  tempatTinggalAyah: normalizeText(klien.tempat_tinggal_ayah),
+  namaIbu: normalizeText(klien.nama_ibu),
+  tanggalLahirIbu: formatDateToIndo(klien.tanggal_lahir_ibu),
+  pekerjaanIbu: normalizeText(klien.pekerjaan_ibu),
+  tempatTinggalIbu: normalizeText(klien.tempat_tinggal_ibu),
+  statusPerkawinan: normalizeText(klien.status_perkawinan),
+  namaIstriSuami: normalizeText(klien.nama_pasangan),
+  tanggalLahirIstriSuami: formatDateToIndo(klien.tanggal_lahir_pasangan),
+  asalIstriSuami: normalizeText(klien.asal_pasangan),
+  namaAnakAnak: normalizeText(klien.nama_anak),
 });
 
 const parsePlaceholderText = (text) => {
   const match = String(text || "")
     .replace(/\s+/g, "")
     .match(/^\$\{([^}]+)\}$/);
-  return match ? match[1] : null;
+  if (!match) {
+    // Try to match combined placeholders like ${Tinggi_Badan}/${BeratBadan}
+    const combinedMatch = String(text || "")
+      .replace(/\s+/g, "")
+      .match(/^\$\{([^}]+)\}\/\$\{([^}]+)\}$/);
+    return combinedMatch ? `${combinedMatch[1]}/${combinedMatch[2]}` : null;
+  }
+  return match[1].replace(/\s+/g, "");
+};
+
+// Extended parser for combined placeholders inside single ${}
+const parseCombinedPlaceholder = (text) => {
+  const cleaned = String(text || "").trim();
+  // Match: ${Field1/ Field2} or similar variations with spaces
+  const match = cleaned.match(/^\$\{([^/}]+)\/\s*([^}]+)\}$/);
+  if (match) {
+    const field1 = match[1].trim();
+    const field2 = match[2].trim();
+    // Return combined key like "Tinggi_Badan/BeratBadan"
+    return `${field1}/${field2}`;
+  }
+  return null;
 };
 
 const getItemFontSize = (item) =>
@@ -413,7 +495,14 @@ const extractPlaceholderOccurrences = async (templateBytes) => {
         continue;
       }
 
-      const fragmentedPlaceholder = findPlaceholderAtItem(items, index);
+       // Try combined placeholder format first
+       const combinedPlaceholder = parseCombinedPlaceholder(text);
+       if (combinedPlaceholder) {
+         occurrences.push(buildOccurrenceFromItems(pageIndex, combinedPlaceholder, [item]));
+         continue;
+       }
+
+       const fragmentedPlaceholder = findPlaceholderAtItem(items, index);
       if (fragmentedPlaceholder) {
         occurrences.push(
           buildOccurrenceFromItems(
@@ -722,6 +811,15 @@ const drawPlaceholderValue = (page, font, occurrence, values) => {
   const lineGap = layout.lineGap || Math.max(occurrence.height, measured.fontSize * 1.15);
   const firstLineY = occurrence.y;
 
+  // Adjust spacing for Status Perkawinan on page 8 (pageIndex === 7)
+  // Move the value slightly left so the gap between the label/colon and value is about one space.
+  let adjustedFieldX = fieldX;
+  if (fieldKey === "statusPerkawinan" && occurrence.pageIndex === 7) {
+    // shift left by a small amount relative to font size
+    const shift = Math.max(6, Math.round(measured.fontSize * 0.9));
+    adjustedFieldX = Math.max(12, fieldX - shift);
+  }
+
   if (measured.truncated) {
     console.error(
       `[PDF Klien] Field ${occurrence.placeholder} terlalu panjang untuk area yang tersedia`,
@@ -730,7 +828,7 @@ const drawPlaceholderValue = (page, font, occurrence, values) => {
 
   measured.lines.forEach((line, index) => {
     page.drawText(line, {
-      x: fieldX,
+      x: adjustedFieldX,
       y: firstLineY - index * lineGap,
       size: measured.fontSize,
       font,

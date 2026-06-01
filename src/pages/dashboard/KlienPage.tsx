@@ -158,10 +158,10 @@ type KlienApiResponse = {
 };
 
 const STATUS_PERKAWINAN_OPTIONS = [
-  { value: "BELUM_KAWIN", label: "Belum Kawin" },
+  { value: "BELUM KAWIN", label: "Belum Kawin" },
   { value: "KAWIN", label: "Kawin" },
-  { value: "CERAI_HIDUP", label: "Cerai Hidup" },
-  { value: "CERAI_MATI", label: "Cerai Mati" },
+  { value: "CERAI HIDUP", label: "Cerai Hidup" },
+  { value: "CERAI MATI", label: "Cerai Mati" },
 ];
 
 const TABLE_COLUMNS: TableColumn[] = [

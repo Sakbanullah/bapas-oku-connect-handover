@@ -22,10 +22,10 @@ type PegawaiItem = {
 const HOME_URL = "http://localhost:8080/";
 
 const statusPerkawinanOptions = [
-  { value: "BELUM_KAWIN", label: "Belum Kawin" },
+  { value: "BELUM KAWIN", label: "Belum Kawin" },
   { value: "KAWIN", label: "Kawin" },
-  { value: "CERAI_HIDUP", label: "Cerai Hidup" },
-  { value: "CERAI_MATI", label: "Cerai Mati" },
+  { value: "CERAI HIDUP", label: "Cerai Hidup" },
+  { value: "CERAI MATI", label: "Cerai Mati" },
 ];
 
 const RegistrationFormSection = () => {
@@ -221,8 +221,8 @@ const RegistrationFormSection = () => {
 
             <div className="grid gap-4 md:grid-cols-3">
               <label className="space-y-2 text-sm text-foreground">
-                <span>Status Perkawinan</span>
-                <select name="status_perkawinan" className={selectClass}>
+                <span>Status Perkawinan*</span>
+                <select name="status_perkawinan" required className={selectClass}>
                   <option value="">Pilih</option>
                   {statusPerkawinanOptions.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -232,23 +232,23 @@ const RegistrationFormSection = () => {
                 </select>
               </label>
               <label className="space-y-2 text-sm text-foreground">
-                <span>Kewarganegaraan</span>
-                <input type="text" name="kewarganegaraan" className={fieldClass} />
+                <span>Kewarganegaraan*</span>
+                <input type="text" name="kewarganegaraan" required className={fieldClass} />
               </label>
               <label className="space-y-2 text-sm text-foreground">
-                <span>Pekerjaan Terakhir</span>
-                <input type="text" name="pekerjaan_terakhir" className={fieldClass} />
+                <span>Pekerjaan Terakhir*</span>
+                <input type="text" name="pekerjaan_terakhir" required className={fieldClass} />
               </label>
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
               <label className="space-y-2 text-sm text-foreground">
-                <span>Tinggi Badan</span>
-                <input type="text" name="tinggi_badan" placeholder="Contoh: 170 cm" className={fieldClass} />
+                <span>Tinggi Badan*</span>
+                <input type="text" name="tinggi_badan" placeholder="Contoh: 170 cm" required className={fieldClass} />
               </label>
               <label className="space-y-2 text-sm text-foreground">
-                <span>Berat Badan</span>
-                <input type="text" name="berat_badan" placeholder="Contoh: 65 kg" className={fieldClass} />
+                <span>Berat Badan*</span>
+                <input type="text" name="berat_badan" placeholder="Contoh: 65 kg" required className={fieldClass} />
               </label>
             </div>
 
@@ -294,57 +294,57 @@ const RegistrationFormSection = () => {
 
             <div className="grid gap-4 md:grid-cols-3">
               <label className="space-y-2 text-sm text-foreground">
-                <span>Tanggal Lahir Ayah</span>
-                <input type="date" name="tanggal_lahir_ayah" className={fieldClass} />
+                <span>Tanggal Lahir Ayah*</span>
+                <input type="date" name="tanggal_lahir_ayah" required className={fieldClass} />
               </label>
               <label className="space-y-2 text-sm text-foreground">
-                <span>Pekerjaan Ayah</span>
-                <input type="text" name="pekerjaan_ayah" className={fieldClass} />
+                <span>Pekerjaan Ayah*</span>
+                <input type="text" name="pekerjaan_ayah" required className={fieldClass} />
               </label>
               <label className="space-y-2 text-sm text-foreground">
-                <span>Tempat Tinggal Ayah</span>
-                <input type="text" name="tempat_tinggal_ayah" className={fieldClass} />
+                <span>Tempat Tinggal Ayah*</span>
+                <input type="text" name="tempat_tinggal_ayah" required className={fieldClass} />
               </label>
             </div>
 
             <div className="grid gap-4 md:grid-cols-4">
               <label className="space-y-2 text-sm text-foreground">
-                <span>Nama Ibu</span>
-                <input type="text" name="nama_ibu" className={fieldClass} />
+                <span>Nama Ibu*</span>
+                <input type="text" name="nama_ibu" required className={fieldClass} />
               </label>
               <label className="space-y-2 text-sm text-foreground">
-                <span>Tanggal Lahir Ibu</span>
-                <input type="date" name="tanggal_lahir_ibu" className={fieldClass} />
+                <span>Tanggal Lahir Ibu*</span>
+                <input type="date" name="tanggal_lahir_ibu" required className={fieldClass} />
               </label>
               <label className="space-y-2 text-sm text-foreground">
-                <span>Pekerjaan Ibu</span>
-                <input type="text" name="pekerjaan_ibu" className={fieldClass} />
+                <span>Pekerjaan Ibu*</span>
+                <input type="text" name="pekerjaan_ibu" required className={fieldClass} />
               </label>
               <label className="space-y-2 text-sm text-foreground">
-                <span>Tempat Tinggal Ibu</span>
-                <input type="text" name="tempat_tinggal_ibu" className={fieldClass} />
+                <span>Tempat Tinggal Ibu*</span>
+                <input type="text" name="tempat_tinggal_ibu" required className={fieldClass} />
               </label>
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
               <label className="space-y-2 text-sm text-foreground">
-                <span>Nama Istri / Suami</span>
-                <input type="text" name="nama_pasangan" className={fieldClass} />
+                <span>Nama Istri / Suami*</span>
+                <input type="text" name="nama_pasangan" required className={fieldClass} />
               </label>
               <label className="space-y-2 text-sm text-foreground">
-                <span>Tanggal Lahir Istri / Suami</span>
-                <input type="date" name="tanggal_lahir_pasangan" className={fieldClass} />
+                <span>Tanggal Lahir Istri / Suami*</span>
+                <input type="date" name="tanggal_lahir_pasangan" required className={fieldClass} />
               </label>
               <label className="space-y-2 text-sm text-foreground">
-                <span>Asal Istri / Suami</span>
-                <input type="text" name="asal_pasangan" className={fieldClass} />
+                <span>Asal Istri / Suami*</span>
+                <input type="text" name="asal_pasangan" required className={fieldClass} />
               </label>
             </div>
 
             <div className="grid gap-4">
               <label className="space-y-2 text-sm text-foreground">
-                <span>Nama Anak-anak</span>
-                <textarea name="nama_anak" className={fieldClass} rows={3} />
+                <span>Nama Anak-anak*</span>
+                <textarea name="nama_anak" required className={fieldClass} rows={3} />
               </label>
             </div>
 

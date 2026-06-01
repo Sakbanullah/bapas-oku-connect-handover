@@ -53,12 +53,54 @@ const toNullable = (value) => {
   return value;
 };
 
+// Validasi field-field wajib diisi untuk registrasi klien
+const REQUIRED_FIELDS = [
+  "status_perkawinan",
+  "kewarganegaraan",
+  "pekerjaan_terakhir",
+  "tinggi_badan",
+  "berat_badan",
+  "tanggal_lahir_ayah",
+  "pekerjaan_ayah",
+  "tempat_tinggal_ayah",
+  "nama_ibu",
+  "tanggal_lahir_ibu",
+  "pekerjaan_ibu",
+  "tempat_tinggal_ibu",
+  "nama_pasangan",
+  "tanggal_lahir_pasangan",
+  "asal_pasangan",
+  "nama_anak",
+];
+
+const validateRequiredFields = (body) => {
+  const missingFields = [];
+  
+  for (const field of REQUIRED_FIELDS) {
+    const value = String(body[field] || "").trim();
+    if (!value) {
+      missingFields.push(field);
+    }
+  }
+  
+  return missingFields;
+};
+
 /* =========================
    CREATE REGISTRASI (PUBLIC)
 ========================= */
 router.post("/", upload.fields(fileFields), async (req, res) => {
   try {
     await RegistrasiKlien.ensureSchema();
+
+    // Validasi field-field wajib diisi
+    const missingFields = validateRequiredFields(req.body);
+    if (missingFields.length > 0) {
+      return res.status(400).json({
+        message: "Field wajib diisi tidak lengkap",
+        missingFields: missingFields,
+      });
+    }
 
     const alamatLengkap = toNullable(req.body.alamat_lengkap)
       || [req.body.kelurahan, req.body.kecamatan, req.body.kabupaten]

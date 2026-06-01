@@ -14,14 +14,20 @@ const KLIEN_TABLE_COLUMNS = [
   ["tanggal_lahir", "DATE DEFAULT NULL"],
   ["pendidikan", "VARCHAR(128) DEFAULT NULL"],
   ["pekerjaan_semula", "VARCHAR(255) DEFAULT NULL"],
-  ["status_perkawinan", "ENUM('BELUM_KAWIN','KAWIN','CERAI_HIDUP','CERAI_MATI') DEFAULT NULL"],
+  [
+    "status_perkawinan",
+    "ENUM('BELUM KAWIN','KAWIN','CERAI HIDUP','CERAI MATI') DEFAULT NULL",
+  ],
   ["kewarganegaraan", "VARCHAR(128) DEFAULT NULL"],
   ["pekerjaan_terakhir", "VARCHAR(255) DEFAULT NULL"],
   ["tinggi_badan", "VARCHAR(32) DEFAULT NULL"],
   ["berat_badan", "VARCHAR(32) DEFAULT NULL"],
   ["jenis_kelamin", "ENUM('L','P') DEFAULT 'L'"],
   ["type", "ENUM('BKD','BKA') DEFAULT 'BKD'"],
-  ["agama", "ENUM('ISLAM','KRISTEN_PROTESTAN','KATOLIK','HINDU','BUDHA') DEFAULT NULL"],
+  [
+    "agama",
+    "ENUM('ISLAM','KRISTEN_PROTESTAN','KATOLIK','HINDU','BUDHA') DEFAULT NULL",
+  ],
   ["alamat_lengkap", "TEXT"],
   ["nomor_hp_klien", "VARCHAR(32) DEFAULT NULL"],
   ["nama_ayah", "VARCHAR(255) DEFAULT NULL"],
@@ -56,7 +62,10 @@ const KLIEN_TABLE_COLUMNS = [
   ["dua_per_tiga_mp", "VARCHAR(64) DEFAULT NULL"],
   ["ekspirasi", "DATE DEFAULT NULL"],
   ["ekspirasi_akhir", "DATE DEFAULT NULL"],
-  ["jenis_laporan", "ENUM('ASIMILAI','ASMILIASI RUMAH','PB','CMB','CB') DEFAULT NULL"],
+  [
+    "jenis_laporan",
+    "ENUM('ASIMILAI','ASMILIASI RUMAH','PB','CMB','CB') DEFAULT NULL",
+  ],
   ["program", "VARCHAR(255) DEFAULT NULL"],
   ["nama_pk", "VARCHAR(255) DEFAULT NULL"],
   ["foto_tampak_depan", "VARCHAR(255) DEFAULT NULL"],
@@ -244,6 +253,29 @@ const ensureSchema = async () => {
       );
 
       const existingColumns = new Set(rows.map((row) => row.COLUMN_NAME));
+
+      // If status_perkawinan exists, safely migrate underscore values to space-separated
+      // Steps: 1) Temporarily make column VARCHAR to allow updates, 2) replace underscores, 3) convert back to ENUM with desired values
+      if (existingColumns.has("status_perkawinan")) {
+        try {
+          // Temporarily widen column to VARCHAR to accept updated values
+          await dbPromise.query(
+            "ALTER TABLE klien MODIFY COLUMN status_perkawinan VARCHAR(128) DEFAULT NULL",
+          );
+
+          // Replace underscores with spaces
+          await dbPromise.query(
+            "UPDATE klien SET status_perkawinan = REPLACE(status_perkawinan, '_', ' ') WHERE status_perkawinan LIKE '%\\_%'",
+          );
+
+          // Convert column back to ENUM with space-separated values
+          await dbPromise.query(
+            "ALTER TABLE klien MODIFY COLUMN status_perkawinan ENUM('BELUM KAWIN','KAWIN','CERAI HIDUP','CERAI MATI') DEFAULT NULL",
+          );
+        } catch (err) {
+          console.error('Failed migrating status_perkawinan values in klien table:', err.message);
+        }
+      }
 
       for (const [column, definition] of KLIEN_TABLE_COLUMNS) {
         if (existingColumns.has(column)) {

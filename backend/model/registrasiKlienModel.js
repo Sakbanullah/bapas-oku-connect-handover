@@ -4,22 +4,25 @@ const dbPromise = db.promise();
 let ensureSchemaPromise = null;
 
 const REGISTRASI_EXTRA_COLUMNS = [
-  ["status_perkawinan", "ENUM('BELUM_KAWIN','KAWIN','CERAI_HIDUP','CERAI_MATI') NULL AFTER pekerjaan_semula"],
-  ["kewarganegaraan", "VARCHAR(128) NULL AFTER status_perkawinan"],
-  ["pekerjaan_terakhir", "VARCHAR(255) NULL AFTER kewarganegaraan"],
-  ["tinggi_badan", "VARCHAR(32) NULL AFTER pekerjaan_terakhir"],
-  ["berat_badan", "VARCHAR(32) NULL AFTER tinggi_badan"],
-  ["tanggal_lahir_ayah", "DATE NULL AFTER nama_ayah"],
-  ["pekerjaan_ayah", "VARCHAR(255) NULL AFTER tanggal_lahir_ayah"],
-  ["tempat_tinggal_ayah", "TEXT NULL AFTER pekerjaan_ayah"],
-  ["nama_ibu", "VARCHAR(255) NULL AFTER tempat_tinggal_ayah"],
-  ["tanggal_lahir_ibu", "DATE NULL AFTER nama_ibu"],
-  ["pekerjaan_ibu", "VARCHAR(255) NULL AFTER tanggal_lahir_ibu"],
-  ["tempat_tinggal_ibu", "TEXT NULL AFTER pekerjaan_ibu"],
-  ["nama_pasangan", "VARCHAR(255) NULL AFTER tempat_tinggal_ibu"],
-  ["tanggal_lahir_pasangan", "DATE NULL AFTER nama_pasangan"],
-  ["asal_pasangan", "VARCHAR(255) NULL AFTER tanggal_lahir_pasangan"],
-  ["nama_anak", "TEXT NULL AFTER asal_pasangan"],
+  [
+    "status_perkawinan",
+    "ENUM('BELUM KAWIN','KAWIN','CERAI HIDUP','CERAI MATI') NOT NULL AFTER pekerjaan_semula",
+  ],
+  ["kewarganegaraan", "VARCHAR(128) NOT NULL AFTER status_perkawinan"],
+  ["pekerjaan_terakhir", "VARCHAR(255) NOT NULL AFTER kewarganegaraan"],
+  ["tinggi_badan", "VARCHAR(32) NOT NULL AFTER pekerjaan_terakhir"],
+  ["berat_badan", "VARCHAR(32) NOT NULL AFTER tinggi_badan"],
+  ["tanggal_lahir_ayah", "DATE NOT NULL AFTER nama_ayah"],
+  ["pekerjaan_ayah", "VARCHAR(255) NOT NULL AFTER tanggal_lahir_ayah"],
+  ["tempat_tinggal_ayah", "TEXT NOT NULL AFTER pekerjaan_ayah"],
+  ["nama_ibu", "VARCHAR(255) NOT NULL AFTER tempat_tinggal_ayah"],
+  ["tanggal_lahir_ibu", "DATE NOT NULL AFTER nama_ibu"],
+  ["pekerjaan_ibu", "VARCHAR(255) NOT NULL AFTER tanggal_lahir_ibu"],
+  ["tempat_tinggal_ibu", "TEXT NOT NULL AFTER pekerjaan_ibu"],
+  ["nama_pasangan", "VARCHAR(255) NOT NULL AFTER tempat_tinggal_ibu"],
+  ["tanggal_lahir_pasangan", "DATE NOT NULL AFTER nama_pasangan"],
+  ["asal_pasangan", "VARCHAR(255) NOT NULL AFTER tanggal_lahir_pasangan"],
+  ["nama_anak", "TEXT NOT NULL AFTER asal_pasangan"],
 ];
 
 const ensureSchema = async () => {
@@ -40,6 +43,28 @@ const ensureSchema = async () => {
         await dbPromise.query(
           "ALTER TABLE registrasi_klien_online ADD COLUMN alamat_lengkap TEXT NULL AFTER agama",
         );
+      }
+
+      // If status_perkawinan exists, safely migrate underscore values to space-separated and adjust enum
+      if (existingColumns.has("status_perkawinan")) {
+        try {
+          // Temporarily widen column to VARCHAR to allow updates
+          await dbPromise.query(
+            "ALTER TABLE registrasi_klien_online MODIFY COLUMN status_perkawinan VARCHAR(128) NOT NULL",
+          );
+
+          // Replace underscores with spaces
+          await dbPromise.query(
+            "UPDATE registrasi_klien_online SET status_perkawinan = REPLACE(status_perkawinan, '_', ' ') WHERE status_perkawinan LIKE '%\\_%'",
+          );
+
+          // Convert column back to ENUM with space-separated values
+          await dbPromise.query(
+            "ALTER TABLE registrasi_klien_online MODIFY COLUMN status_perkawinan ENUM('BELUM KAWIN','KAWIN','CERAI HIDUP','CERAI MATI') NOT NULL",
+          );
+        } catch (err) {
+          console.error('Failed migrating status_perkawinan in registrasi_klien_online:', err.message);
+        }
       }
 
       for (const [column, definition] of REGISTRASI_EXTRA_COLUMNS) {

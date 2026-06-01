@@ -22,10 +22,13 @@ const PLACEHOLDER_FIELD_MAP = {
   Jenis_Kelamin: "jenisKelamin",
   Nomor_Register: "nomorRegister",
   Masa_Bimbingan: "masaBimbingan",
+  Tempat_Lahir: "tempatLahir",
   Alamat: "alamat",
   Nomor_HP_Klien: "nomorHpKlien",
   Nama_PK: "namaPk",
   Tanggal_Lahir: "tanggalLahir",
+  Agama: "agama",
+  Pendidikan: "pendidikan",
   Kategori_Klien: "kategoriKlien",
   Perkara: "perkara",
   UPT_Asal: "uptAsal",
@@ -38,6 +41,7 @@ const PLACEHOLDER_LAYOUTS = {
   Jenis_Kelamin: { maxLines: 1, widthScale: 1.9 },
   Nomor_Register: { maxLines: 1, widthScale: 1.5 },
   Masa_Bimbingan: { maxLines: 1, widthScale: 1.6 },
+  Tempat_Lahir: { maxLines: 1, widthScale: 1.8 },
   Alamat: {
     maxLines: 5,
     useAvailableWidth: true,
@@ -45,6 +49,8 @@ const PLACEHOLDER_LAYOUTS = {
   Nomor_HP_Klien: { maxLines: 1, widthScale: 2.1 },
   Nama_PK: { maxLines: 1, widthScale: 2.0 },
   Tanggal_Lahir: { maxLines: 1, widthScale: 1.8 },
+  Agama: { maxLines: 1, widthScale: 1.8 },
+  Pendidikan: { maxLines: 1, widthScale: 1.8 },
   Kategori_Klien: { maxLines: 1, widthScale: 1.7 },
   Perkara: { maxLines: 4, useAvailableWidth: true },
   UPT_Asal: { maxLines: 2, useAvailableWidth: true },
@@ -54,23 +60,23 @@ const PLACEHOLDER_LAYOUTS = {
 
 const PAGE_PLACEHOLDER_LAYOUTS = {
   4: {
-    Nama_Lengkap_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
-    Kategori_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
+    Nama_Lengkap_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 293.47 },
+    Kategori_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 293.47 },
   },
   6: {
-    Nama_Lengkap_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
-    Tanggal_Lahir: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
-    Perkara: { maxLines: 2, useAvailableWidth: true, rightMargin: 72, lineGap: 12 },
-    UPT_Asal: { maxLines: 2, useAvailableWidth: true, rightMargin: 72, lineGap: 12 },
-    Alamat: { maxLines: 3, useAvailableWidth: true, rightMargin: 72, lineGap: 12 },
+    Nama_Lengkap_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 237.29 },
+    Tanggal_Lahir: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 237.29 },
+    Perkara: { maxLines: 2, useAvailableWidth: true, rightMargin: 72, lineGap: 12, x: 237.29 },
+    UPT_Asal: { maxLines: 2, useAvailableWidth: true, rightMargin: 72, lineGap: 12, x: 237.29 },
+    Alamat: { maxLines: 3, useAvailableWidth: true, rightMargin: 72, lineGap: 12, x: 237.29 },
   },
   7: {
-    Nama_Lengkap_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
-    Tanggal_Lahir: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
-    Jenis_Kelamin: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
-    Pekerjaan_Semula: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
-    Nomor_HP_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72 },
-    Alamat: { maxLines: 3, useAvailableWidth: true, rightMargin: 72, lineGap: 12 },
+    Nama_Lengkap_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 224.93 },
+    Tanggal_Lahir: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 224.93 },
+    Jenis_Kelamin: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 224.93 },
+    Pekerjaan_Semula: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 224.93 },
+    Nomor_HP_Klien: { maxLines: 1, useAvailableWidth: true, rightMargin: 72, x: 224.93 },
+    Alamat: { maxLines: 3, useAvailableWidth: true, rightMargin: 72, lineGap: 12, x: 224.93 },
   },
 };
 
@@ -128,7 +134,78 @@ const formatKategoriKlien = (value) => {
   return normalizeText(value);
 };
 
-const formatMasaBimbingan = (klien) => normalizeText(klien.masa_pembimbingan);
+const formatAgama = (value) =>
+  normalizeText(value)
+    .toLowerCase()
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+
+const parseDateOnly = (value) => {
+  if (!value) return null;
+
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return {
+      year: value.getFullYear(),
+      month: value.getMonth() + 1,
+      day: value.getDate(),
+    };
+  }
+
+  const text = String(value).trim();
+  const ymdMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+  if (ymdMatch) {
+    return {
+      year: Number(ymdMatch[1]),
+      month: Number(ymdMatch[2]),
+      day: Number(ymdMatch[3]),
+    };
+  }
+
+  const dmyMatch = /^(\d{2})-(\d{2})-(\d{4})/.exec(text);
+  if (dmyMatch) {
+    return {
+      year: Number(dmyMatch[3]),
+      month: Number(dmyMatch[2]),
+      day: Number(dmyMatch[1]),
+    };
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+
+  return {
+    year: date.getFullYear(),
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+  };
+};
+
+const countFullMonths = (startDate, endDate) => {
+  if (!startDate || !endDate) return null;
+
+  const monthDifference =
+    (endDate.year - startDate.year) * 12 +
+    (endDate.month - startDate.month);
+
+  return monthDifference >= 0 ? monthDifference + 1 : null;
+};
+
+const formatMasaBimbingan = (klien) => {
+  const startDate = parseDateOnly(
+    klien.tanggal_pembimbingan_awal || klien.tanggalPembimbinganAwal,
+  );
+  const endDate = parseDateOnly(
+    klien.tanggal_pembimbingan_akhir || klien.tanggalPembimbinganAkhir,
+  );
+  const months = countFullMonths(startDate, endDate);
+
+  if (months !== null) {
+    return String(months);
+  }
+
+  return normalizeText(klien.masa_pembimbingan);
+};
 
 const sanitizeFileName = (value) =>
   String(value || "berkas-pendaftaran")
@@ -218,10 +295,13 @@ const buildPdfFieldValues = (klien) => ({
   nama: normalizeText(klien.nama),
   jenisKelamin: formatJenisKelamin(klien.jenis_kelamin),
   nomorRegister: normalizeText(klien.nomor_register),
+  tempatLahir: normalizeText(klien.tempat_lahir),
   alamat: buildAlamat(klien),
   nomorHpKlien: normalizeText(klien.nomor_hp_klien),
   namaPk: normalizeText(klien.nama_pk),
   tanggalLahir: formatDateToIndo(klien.tanggal_lahir),
+  agama: formatAgama(klien.agama),
+  pendidikan: normalizeText(klien.pendidikan),
   kategoriKlien: formatKategoriKlien(klien.type || klien.kategori_klien),
   perkara: normalizeText(klien.perkara || klien.tindak_pidana),
   uptAsal: normalizeText(klien.upt_asal),
@@ -607,9 +687,9 @@ const findUnresolvedPlaceholders = async (pdfBytes) => {
   return Array.from(unresolved);
 };
 
-const getFieldMaxWidth = (page, occurrence, layout) => {
+const getFieldMaxWidth = (page, occurrence, layout, x) => {
   const rightMargin = layout.rightMargin || 36;
-  const availableWidth = Math.max(24, page.getWidth() - occurrence.x - rightMargin);
+  const availableWidth = Math.max(24, page.getWidth() - x - rightMargin);
   const scaledWidth = Math.max(
     occurrence.width * (layout.widthScale || 1.8),
     occurrence.width + 24,
@@ -629,8 +709,9 @@ const drawPlaceholderValue = (page, font, occurrence, values) => {
   const fieldKey = PLACEHOLDER_FIELD_MAP[occurrence.placeholder];
   const value = values[fieldKey] || FALLBACK_VALUE;
   const layout = getOccurrenceLayout(occurrence);
+  const fieldX = Number.isFinite(layout.x) ? layout.x : occurrence.x;
   const preferredSize = OUTPUT_FONT_SIZE;
-  const maxWidth = getFieldMaxWidth(page, occurrence, layout);
+  const maxWidth = getFieldMaxWidth(page, occurrence, layout, fieldX);
   const measured = measureWrappedText({
     text: value,
     font,
@@ -639,14 +720,7 @@ const drawPlaceholderValue = (page, font, occurrence, values) => {
     maxLines: layout.maxLines || 1,
   });
   const lineGap = layout.lineGap || Math.max(occurrence.height, measured.fontSize * 1.15);
-  const clearPaddingX = 1.5;
-  const clearPaddingTop = 1.5;
-  const clearPaddingBottom = 2.5;
   const firstLineY = occurrence.y;
-  const lineCount = Math.max(1, measured.lines.length);
-  const clearBoxHeight =
-    occurrence.height + (lineCount - 1) * lineGap + clearPaddingTop + clearPaddingBottom;
-  const clearBoxWidth = maxWidth + clearPaddingX * 2;
 
   if (measured.truncated) {
     console.error(
@@ -654,17 +728,9 @@ const drawPlaceholderValue = (page, font, occurrence, values) => {
     );
   }
 
-  page.drawRectangle({
-    x: occurrence.x - clearPaddingX,
-    y: Math.max(0, firstLineY - (lineCount - 1) * lineGap - clearPaddingBottom),
-    width: clearBoxWidth,
-    height: clearBoxHeight,
-    color: rgb(1, 1, 1),
-  });
-
   measured.lines.forEach((line, index) => {
     page.drawText(line, {
-      x: occurrence.x,
+      x: fieldX,
       y: firstLineY - index * lineGap,
       size: measured.fontSize,
       font,

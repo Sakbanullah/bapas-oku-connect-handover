@@ -31,12 +31,28 @@ type KlienForm = {
   tanggalLahir: string;
   pendidikan: string;
   pekerjaanSemula: string;
+  statusPerkawinan: string;
+  kewarganegaraan: string;
+  pekerjaanTerakhir: string;
+  tinggiBadan: string;
+  beratBadan: string;
   jenisKelamin: string;
   type: Klien["type"];
   agama: string;
   alamatLengkap: string;
   nomorHpKlien: string;
   namaAyah: string;
+  tanggalLahirAyah: string;
+  pekerjaanAyah: string;
+  tempatTinggalAyah: string;
+  namaIbu: string;
+  tanggalLahirIbu: string;
+  pekerjaanIbu: string;
+  tempatTinggalIbu: string;
+  namaPasangan: string;
+  tanggalLahirPasangan: string;
+  asalPasangan: string;
+  namaAnak: string;
   nomorHpPenjamin: string;
   nomorRegister: string;
   nomorSk: string;
@@ -91,9 +107,25 @@ type KlienApiResponse = {
   tanggal_lahir?: string | null;
   pendidikan?: string | null;
   pekerjaan_semula?: string | null;
+  status_perkawinan?: string | null;
+  kewarganegaraan?: string | null;
+  pekerjaan_terakhir?: string | null;
+  tinggi_badan?: string | null;
+  berat_badan?: string | null;
   agama?: string | null;
   nomor_hp_klien?: string | null;
   nama_ayah?: string | null;
+  tanggal_lahir_ayah?: string | null;
+  pekerjaan_ayah?: string | null;
+  tempat_tinggal_ayah?: string | null;
+  nama_ibu?: string | null;
+  tanggal_lahir_ibu?: string | null;
+  pekerjaan_ibu?: string | null;
+  tempat_tinggal_ibu?: string | null;
+  nama_pasangan?: string | null;
+  tanggal_lahir_pasangan?: string | null;
+  asal_pasangan?: string | null;
+  nama_anak?: string | null;
   nomor_hp_penjamin?: string | null;
   nomor_register?: string | null;
   nomor_sk?: string | null;
@@ -125,6 +157,13 @@ type KlienApiResponse = {
   wajib_lapor_done?: number | null;
 };
 
+const STATUS_PERKAWINAN_OPTIONS = [
+  { value: "BELUM_KAWIN", label: "Belum Kawin" },
+  { value: "KAWIN", label: "Kawin" },
+  { value: "CERAI_HIDUP", label: "Cerai Hidup" },
+  { value: "CERAI_MATI", label: "Cerai Mati" },
+];
+
 const TABLE_COLUMNS: TableColumn[] = [
   { key: "nama", label: "Nama Lengkap" },
   { key: "type", label: "Kategori Klien", type: "badge" },
@@ -135,6 +174,11 @@ const TABLE_COLUMNS: TableColumn[] = [
   { key: "tanggalLahir", label: "Tanggal Lahir", type: "date" },
   { key: "pendidikan", label: "Pendidikan" },
   { key: "pekerjaanSemula", label: "Pekerjaan Semula" },
+  { key: "statusPerkawinan", label: "Status Perkawinan" },
+  { key: "kewarganegaraan", label: "Kewarganegaraan" },
+  { key: "pekerjaanTerakhir", label: "Pekerjaan Terakhir" },
+  { key: "tinggiBadan", label: "Tinggi Badan" },
+  { key: "beratBadan", label: "Berat Badan" },
   { key: "jenisKelamin", label: "Jenis Kelamin" },
   { key: "agama", label: "Agama" },
   {
@@ -145,6 +189,17 @@ const TABLE_COLUMNS: TableColumn[] = [
   },
   { key: "nomorHpKlien", label: "Nomor HP Klien" },
   { key: "namaAyah", label: "Nama Ayah" },
+  { key: "tanggalLahirAyah", label: "Tanggal Lahir Ayah", type: "date" },
+  { key: "pekerjaanAyah", label: "Pekerjaan Ayah" },
+  { key: "tempatTinggalAyah", label: "Tempat Tinggal Ayah" },
+  { key: "namaIbu", label: "Nama Ibu" },
+  { key: "tanggalLahirIbu", label: "Tanggal Lahir Ibu", type: "date" },
+  { key: "pekerjaanIbu", label: "Pekerjaan Ibu" },
+  { key: "tempatTinggalIbu", label: "Tempat Tinggal Ibu" },
+  { key: "namaPasangan", label: "Nama Istri / Suami" },
+  { key: "tanggalLahirPasangan", label: "Tanggal Lahir Istri / Suami", type: "date" },
+  { key: "asalPasangan", label: "Asal Istri / Suami" },
+  { key: "namaAnak", label: "Nama Anak-anak" },
   { key: "nomorHpPenjamin", label: "Nomor HP Penjamin" },
   { key: "nomorRegister", label: "Nomor Register" },
   { key: "nomorSk", label: "Nomor SK" },
@@ -191,12 +246,28 @@ const createEmptyForm = (): KlienForm => ({
   tanggalLahir: "",
   pendidikan: "",
   pekerjaanSemula: "",
+  statusPerkawinan: "",
+  kewarganegaraan: "",
+  pekerjaanTerakhir: "",
+  tinggiBadan: "",
+  beratBadan: "",
   jenisKelamin: "",
   type: "BKD",
   agama: "",
   alamatLengkap: "",
   nomorHpKlien: "",
   namaAyah: "",
+  tanggalLahirAyah: "",
+  pekerjaanAyah: "",
+  tempatTinggalAyah: "",
+  namaIbu: "",
+  tanggalLahirIbu: "",
+  pekerjaanIbu: "",
+  tempatTinggalIbu: "",
+  namaPasangan: "",
+  tanggalLahirPasangan: "",
+  asalPasangan: "",
+  namaAnak: "",
   nomorHpPenjamin: "",
   nomorRegister: "",
   nomorSk: "",
@@ -363,9 +434,25 @@ const normalizeKlien = (item: KlienApiResponse): Klien => ({
   tanggalLahir: formatDateValue(item.tanggal_lahir),
   pendidikan: item.pendidikan ?? "",
   pekerjaanSemula: item.pekerjaan_semula ?? "",
+  statusPerkawinan: item.status_perkawinan ?? "",
+  kewarganegaraan: item.kewarganegaraan ?? "",
+  pekerjaanTerakhir: item.pekerjaan_terakhir ?? "",
+  tinggiBadan: item.tinggi_badan ?? "",
+  beratBadan: item.berat_badan ?? "",
   agama: item.agama ?? "",
   nomorHpKlien: item.nomor_hp_klien ?? "",
   namaAyah: item.nama_ayah ?? "",
+  tanggalLahirAyah: formatDateValue(item.tanggal_lahir_ayah),
+  pekerjaanAyah: item.pekerjaan_ayah ?? "",
+  tempatTinggalAyah: item.tempat_tinggal_ayah ?? "",
+  namaIbu: item.nama_ibu ?? "",
+  tanggalLahirIbu: formatDateValue(item.tanggal_lahir_ibu),
+  pekerjaanIbu: item.pekerjaan_ibu ?? "",
+  tempatTinggalIbu: item.tempat_tinggal_ibu ?? "",
+  namaPasangan: item.nama_pasangan ?? "",
+  tanggalLahirPasangan: formatDateValue(item.tanggal_lahir_pasangan),
+  asalPasangan: item.asal_pasangan ?? "",
+  namaAnak: item.nama_anak ?? "",
   nomorHpPenjamin: item.nomor_hp_penjamin ?? "",
   nomorRegister: item.nomor_register ?? "",
   nomorSk: item.nomor_sk ?? "",
@@ -627,12 +714,28 @@ const KlienPage = () => {
       tanggalLahir: k.tanggalLahir || "",
       pendidikan: k.pendidikan || "",
       pekerjaanSemula: k.pekerjaanSemula || "",
+      statusPerkawinan: k.statusPerkawinan || "",
+      kewarganegaraan: k.kewarganegaraan || "",
+      pekerjaanTerakhir: k.pekerjaanTerakhir || "",
+      tinggiBadan: k.tinggiBadan || "",
+      beratBadan: k.beratBadan || "",
       jenisKelamin: k.jenisKelamin,
       type: k.type,
       agama: k.agama || "",
       alamatLengkap: k.alamatLengkap,
       nomorHpKlien: k.nomorHpKlien || "",
       namaAyah: k.namaAyah || "",
+      tanggalLahirAyah: k.tanggalLahirAyah || "",
+      pekerjaanAyah: k.pekerjaanAyah || "",
+      tempatTinggalAyah: k.tempatTinggalAyah || "",
+      namaIbu: k.namaIbu || "",
+      tanggalLahirIbu: k.tanggalLahirIbu || "",
+      pekerjaanIbu: k.pekerjaanIbu || "",
+      tempatTinggalIbu: k.tempatTinggalIbu || "",
+      namaPasangan: k.namaPasangan || "",
+      tanggalLahirPasangan: k.tanggalLahirPasangan || "",
+      asalPasangan: k.asalPasangan || "",
+      namaAnak: k.namaAnak || "",
       nomorHpPenjamin: k.nomorHpPenjamin || "",
       nomorRegister: k.nomorRegister || "",
       nomorSk: k.nomorSk || "",
@@ -799,7 +902,11 @@ const KlienPage = () => {
       return formatJenisKelamin(String(value || "")) || "-";
     }
 
-    if (column.key === "agama" || column.key === "masaPembimbingan") {
+    if (
+      column.key === "agama" ||
+      column.key === "masaPembimbingan" ||
+      column.key === "statusPerkawinan"
+    ) {
       return formatEnumText(String(value || "")) || "-";
     }
 
@@ -1119,6 +1226,73 @@ const KlienPage = () => {
                       className={fieldClass}
                     />
                   </FieldBlock>
+                  <FieldBlock label="Status Perkawinan">
+                    <select
+                      value={form.statusPerkawinan}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          statusPerkawinan: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    >
+                      <option value="">Pilih Status Perkawinan</option>
+                      {STATUS_PERKAWINAN_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </FieldBlock>
+                  <FieldBlock label="Kewarganegaraan">
+                    <input
+                      value={form.kewarganegaraan}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          kewarganegaraan: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+                  <FieldBlock label="Pekerjaan Terakhir">
+                    <input
+                      value={form.pekerjaanTerakhir}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          pekerjaanTerakhir: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+                  <FieldBlock label="Tinggi Badan">
+                    <input
+                      value={form.tinggiBadan}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          tinggiBadan: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+                  <FieldBlock label="Berat Badan">
+                    <input
+                      value={form.beratBadan}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          beratBadan: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
                 </>
               )}
 
@@ -1162,6 +1336,155 @@ const KlienPage = () => {
                         }))
                       }
                       className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Tanggal Lahir Ayah">
+                    <input
+                      type="date"
+                      value={form.tanggalLahirAyah}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          tanggalLahirAyah: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Pekerjaan Ayah">
+                    <input
+                      value={form.pekerjaanAyah}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          pekerjaanAyah: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Tempat Tinggal Ayah" className="md:col-span-2">
+                    <textarea
+                      value={form.tempatTinggalAyah}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          tempatTinggalAyah: e.target.value,
+                        }))
+                      }
+                      className={textareaClass}
+                      rows={3}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Nama Ibu">
+                    <input
+                      value={form.namaIbu}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          namaIbu: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Tanggal Lahir Ibu">
+                    <input
+                      type="date"
+                      value={form.tanggalLahirIbu}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          tanggalLahirIbu: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Pekerjaan Ibu">
+                    <input
+                      value={form.pekerjaanIbu}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          pekerjaanIbu: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Tempat Tinggal Ibu" className="md:col-span-2">
+                    <textarea
+                      value={form.tempatTinggalIbu}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          tempatTinggalIbu: e.target.value,
+                        }))
+                      }
+                      className={textareaClass}
+                      rows={3}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Nama Istri / Suami">
+                    <input
+                      value={form.namaPasangan}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          namaPasangan: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Tanggal Lahir Istri / Suami">
+                    <input
+                      type="date"
+                      value={form.tanggalLahirPasangan}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          tanggalLahirPasangan: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Asal Istri / Suami">
+                    <input
+                      value={form.asalPasangan}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          asalPasangan: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </FieldBlock>
+
+                  <FieldBlock label="Nama Anak-anak" className="md:col-span-3">
+                    <textarea
+                      value={form.namaAnak}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          namaAnak: e.target.value,
+                        }))
+                      }
+                      className={textareaClass}
+                      rows={3}
                     />
                   </FieldBlock>
 
@@ -1551,7 +1874,7 @@ const KlienPage = () => {
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="w-full overflow-x-auto">
-          <table className="w-full min-w-[5200px] text-sm">
+          <table className="w-full min-w-[7600px] text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/40">
                 <th className="px-4 py-4 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">

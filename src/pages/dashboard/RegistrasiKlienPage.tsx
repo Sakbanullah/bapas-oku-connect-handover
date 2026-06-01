@@ -27,12 +27,28 @@ type RegistrasiItem = {
   tanggal_lahir: string;
   pendidikan: string;
   pekerjaan_semula: string;
+  status_perkawinan: string;
+  kewarganegaraan: string;
+  pekerjaan_terakhir: string;
+  tinggi_badan: string;
+  berat_badan: string;
   kategori_klien: string;
   jenis_kelamin: string;
   agama: string;
   alamat_lengkap: string;
   nomor_hp_klien: string;
   nama_ayah: string;
+  tanggal_lahir_ayah: string;
+  pekerjaan_ayah: string;
+  tempat_tinggal_ayah: string;
+  nama_ibu: string;
+  tanggal_lahir_ibu: string;
+  pekerjaan_ibu: string;
+  tempat_tinggal_ibu: string;
+  nama_pasangan: string;
+  tanggal_lahir_pasangan: string;
+  asal_pasangan: string;
+  nama_anak: string;
   nomor_hp_penjamin: string;
   nomor_register: string;
   nomor_sk: string;
@@ -71,11 +87,27 @@ const TABLE_COLUMNS = [
   { key: "tanggal_lahir", label: "Tanggal Lahir", type: "date" },
   { key: "pendidikan", label: "Pendidikan" },
   { key: "pekerjaan_semula", label: "Pekerjaan Semula" },
+  { key: "status_perkawinan", label: "Status Perkawinan" },
+  { key: "kewarganegaraan", label: "Kewarganegaraan" },
+  { key: "pekerjaan_terakhir", label: "Pekerjaan Terakhir" },
+  { key: "tinggi_badan", label: "Tinggi Badan" },
+  { key: "berat_badan", label: "Berat Badan" },
   { key: "jenis_kelamin", label: "JK" },
   { key: "agama", label: "Agama" },
   { key: "alamat_lengkap", label: "Alamat Lengkap" },
   { key: "nomor_hp_klien", label: "HP Klien" },
   { key: "nama_ayah", label: "Nama Ayah" },
+  { key: "tanggal_lahir_ayah", label: "Tanggal Lahir Ayah", type: "date" },
+  { key: "pekerjaan_ayah", label: "Pekerjaan Ayah" },
+  { key: "tempat_tinggal_ayah", label: "Tempat Tinggal Ayah" },
+  { key: "nama_ibu", label: "Nama Ibu" },
+  { key: "tanggal_lahir_ibu", label: "Tanggal Lahir Ibu", type: "date" },
+  { key: "pekerjaan_ibu", label: "Pekerjaan Ibu" },
+  { key: "tempat_tinggal_ibu", label: "Tempat Tinggal Ibu" },
+  { key: "nama_pasangan", label: "Nama Istri / Suami" },
+  { key: "tanggal_lahir_pasangan", label: "Tanggal Lahir Istri / Suami", type: "date" },
+  { key: "asal_pasangan", label: "Asal Istri / Suami" },
+  { key: "nama_anak", label: "Nama Anak-anak" },
   { key: "nomor_hp_penjamin", label: "HP Penjamin" },
   { key: "nomor_register", label: "Nomor Register" },
   { key: "nomor_sk", label: "Nomor SK" },
@@ -278,7 +310,7 @@ const RegistrasiKlienPage = () => {
 
       <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
         <div className="w-full overflow-x-auto">
-          <table className="w-full min-w-[5000px] text-sm">
+          <table className="w-full min-w-[7400px] text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/50">
                 <th className="text-left px-6 py-5 font-medium text-muted-foreground">

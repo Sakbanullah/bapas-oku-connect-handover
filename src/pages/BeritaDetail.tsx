@@ -34,6 +34,12 @@ const formatArticleText = (text: string) => {
     .join("\n");
 };
 
+const splitArticleParagraphs = (text: string) =>
+  text
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
+
 const BeritaDetail = () => {
   const { id: slugOrId } = useParams();
   const navigate = useNavigate();
@@ -108,6 +114,10 @@ const BeritaDetail = () => {
   const formattedIsi = useMemo(
     () => formatArticleText(berita?.isi || ""),
     [berita?.isi],
+  );
+  const articleParagraphs = useMemo(
+    () => splitArticleParagraphs(formattedIsi),
+    [formattedIsi],
   );
 
   useEffect(() => {
@@ -242,9 +252,13 @@ const BeritaDetail = () => {
                 </div>
               )}
 
-              <p className="text-muted-foreground text-[17px] leading-8 whitespace-pre-wrap">
-                {formattedIsi}
-              </p>
+              <div className="space-y-3 text-muted-foreground text-[16px] leading-7">
+                {articleParagraphs.map((paragraph, index) => (
+                  <p key={index} className="whitespace-pre-line">
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
 
               <div className="flex items-center gap-3 mt-8">
                 <button

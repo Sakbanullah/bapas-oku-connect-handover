@@ -1,11 +1,14 @@
-import axios, { isAxiosError } from "axios";
+import axios from "axios";
+
+// Relative baseURL: vite.config.ts proxies /api and /uploads to the backend (port 5000).
+// Outside the dev server, set VITE_API_URL (e.g. https://api.example.com) at build time.
+const API_URL = import.meta.env.VITE_API_URL || "";
 
 // Create Axios Instance
 export const apiClient = axios.create({
-  baseURL: "http://localhost:5000",
+  baseURL: API_URL,
   withCredentials: true, // Important for sending/receiving HttpOnly cookies (refresh token)
 });
-(apiClient as any).isAxiosError = isAxiosError;
 
 // Variable to store the temporary access token in memory
 let accessToken = "";
@@ -27,9 +30,10 @@ apiClient.interceptors.request.use(
 
 // Interceptor to handle expired tokens globally
 let isRefreshing = false;
-let failedQueue: any[] = [];
+type QueueEntry = { resolve: (token: string) => void; reject: (err: unknown) => void };
+let failedQueue: QueueEntry[] = [];
 
-const processQueue = (error: any, token: string | null = null) => {
+const processQueue = (error: unknown, token: string | null = null) => {
   failedQueue.forEach((prom) => {
     if (error) {
       prom.reject(error);
@@ -68,8 +72,9 @@ apiClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
+        // Bare axios (not apiClient) so this request skips both interceptors.
         const res = await axios.post(
-          "http://localhost:5000/api/auth/refresh",
+          `${API_URL}/api/auth/refresh`,
           {},
           { withCredentials: true },
         );
@@ -93,58 +98,3 @@ apiClient.interceptors.response.use(
     return Promise.reject(error);
   },
 );
-
-// Monkey-patch window.fetch to route through our apiClient automatically
-// so components using fetch doesn't need to be rewritten while getting JWT protections.
-const originalFetch = window.fetch;
-window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-  const url =
-    typeof input === "string"
-      ? input
-      : input instanceof URL
-        ? input.toString()
-        : input.url;
-
-  // Only intercept API calls
-  if (url.includes("/api") || url.includes("localhost:5000")) {
-    try {
-      let data = init?.body;
-
-      // Axios handles FormData automatically, but for JSON strings we should parse them
-      // so Axios can set the correct Content-Type if needed,
-      // though Axios also handles JSON strings.
-      if (typeof data === "string") {
-        try {
-          data = JSON.parse(data);
-        } catch (e) {
-          // Not JSON, keep as is
-        }
-      }
-
-      const res = await apiClient({
-        url,
-        method: init?.method || "GET",
-        data,
-        headers: init?.headers as any,
-      });
-
-      return new Response(JSON.stringify(res.data), {
-        status: res.status,
-        statusText: res.statusText,
-        headers: { "Content-Type": "application/json" },
-      });
-    } catch (error: any) {
-      if (isAxiosError(error) && error.response) {
-        return new Response(JSON.stringify(error.response.data), {
-          status: error.response.status,
-          statusText: error.response.statusText,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      throw error;
-    }
-  }
-
-  // Fallback to original fetch for non-API calls
-  return originalFetch(input, init);
-};

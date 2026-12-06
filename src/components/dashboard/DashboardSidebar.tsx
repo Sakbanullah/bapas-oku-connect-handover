@@ -16,6 +16,7 @@ import {
   NotebookText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { MODULE_ACCESS, type Role } from "@/lib/rbac";
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -33,7 +34,7 @@ const DashboardSidebar = ({ isCollapsed }: SidebarProps) => {
           to: "/dashboard",
           icon: LayoutDashboard,
           label: "Dashboard",
-          roles: ["admin"],
+          module: "profile",
         },
       ],
     },
@@ -44,43 +45,43 @@ const DashboardSidebar = ({ isCollapsed }: SidebarProps) => {
           to: "/dashboard/pegawai",
           icon: Users,
           label: "Pegawai",
-          roles: ["admin"],
+          module: "pegawai",
         },
         {
           to: "/dashboard/klien",
           icon: UserCheck,
           label: "Klien",
-          roles: ["admin"],
+          module: "klien",
         },
         {
           to: "/dashboard/registrasi-klien",
           icon: FileText,
           label: "Permintaan Registrasi",
-          roles: ["admin"],
+          module: "registrasiKlien",
         },
         {
           to: "/dashboard/wajib-lapor",
           icon: FileText,
           label: "Wajib Lapor",
-          roles: ["admin"],
+          module: "wajibLapor",
         },
         {
           to: "/dashboard/buku-tamu",
           icon: NotebookText,
           label: "Buku Tamu",
-          roles: ["admin"],
+          module: "bukuTamu",
         },
         {
           to: "/dashboard/berita",
           icon: Newspaper,
           label: "Berita",
-          roles: ["admin", "operator"],
+          module: "berita",
         },
         {
           to: "/dashboard/survey-carousel",
           icon: Image,
           label: "Survei SPAK/SPKP",
-          roles: ["admin"],
+          module: "surveyCarousel",
         },
       ],
     },
@@ -91,13 +92,13 @@ const DashboardSidebar = ({ isCollapsed }: SidebarProps) => {
           to: "/dashboard/surat-keluar",
           icon: Mail,
           label: "Surat Keluar",
-          roles: ["admin", "petugas_surat"],
+          module: "suratKeluar",
         },
         {
           to: "/dashboard/surat-masuk",
           icon: MailOpen,
           label: "Surat Masuk",
-          roles: ["admin", "petugas_surat"],
+          module: "suratMasuk",
         },
       ],
     },
@@ -108,13 +109,13 @@ const DashboardSidebar = ({ isCollapsed }: SidebarProps) => {
           to: "/dashboard/buku-surat",
           icon: BookOpen,
           label: "Master Buku",
-          roles: ["admin"],
+          module: "bukuSurat",
         },
         {
           to: "/dashboard/kode-tipe",
           icon: Tag,
           label: "Kode Tipe",
-          roles: ["admin"],
+          module: "kodeTipe",
         },
       ],
     },
@@ -125,13 +126,13 @@ const DashboardSidebar = ({ isCollapsed }: SidebarProps) => {
           to: "/dashboard/export",
           icon: Download,
           label: "Export Excel",
-          roles: ["admin", "petugas_surat"],
+          module: "exports",
         },
         {
           to: "/dashboard/activity-log",
           icon: Activity,
           label: "Activity Log",
-          roles: ["admin"],
+          module: "activityLog",
         },
       ],
     },
@@ -175,7 +176,7 @@ const DashboardSidebar = ({ isCollapsed }: SidebarProps) => {
       >
         {menuSections.map((section, sectionIdx) => {
           const filteredItems = section.items.filter((item) =>
-            item.roles.includes(user?.role || ""),
+            MODULE_ACCESS[item.module].includes(user?.role as Role),
           );
 
           if (filteredItems.length === 0) return null;

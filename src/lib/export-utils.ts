@@ -24,7 +24,7 @@ export const exportSuratKeluarByBuku = async (
       { header: 'Perihal', key: 'perihal', width: 30 },
     ];
 
-    worksheet.addRows(items);
+    worksheet.addRows(items as ExcelJS.Row[]);
 
     const buffer = await workbook.xlsx.writeBuffer();
     const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
@@ -61,7 +61,7 @@ export const exportSuratMasukByBuku = async (
       { header: 'Perihal', key: 'perihal', width: 30 },
     ];
 
-    worksheet.addRows(items);
+    worksheet.addRows(items as ExcelJS.Row[]);
 
     const buffer = await workbook.xlsx.writeBuffer();
     const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });

@@ -368,7 +368,7 @@ const FileInput = ({
                 (currentImage?.startsWith("http")
                   ? currentImage
                   : currentImage?.startsWith("uploads")
-                    ? `http://localhost:5000/${currentImage}`
+                    ? `/${currentImage}`
                     : `/api/${currentImage}`)
               }
               alt={label}
@@ -514,10 +514,7 @@ const KlienPage = () => {
   const { toast } = useToast();
 
   const API_URL = "/api/klien";
-  const baseUrl = (axios.defaults.baseURL || "http://localhost:5000").replace(
-    /\/$/,
-    "",
-  );
+  const baseUrl = axios.defaults.baseURL.replace(/\/$/, "");
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);

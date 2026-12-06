@@ -150,7 +150,7 @@ const RegistrasiKlienPage = () => {
   } | null>(null);
   const { toast } = useToast();
 
-  const baseUrl = (apiClient.defaults.baseURL || "http://localhost:5000").replace(/\/$/, "");
+  const baseUrl = apiClient.defaults.baseURL.replace(/\/$/, "");
 
   const fetchData = useCallback(async () => {
     setLoading(true);

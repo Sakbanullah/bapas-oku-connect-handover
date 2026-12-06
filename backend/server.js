@@ -8,6 +8,7 @@ const db = require("./db");
 
 // middleware
 const authMiddleware = require("./middleware/authMiddleware");
+const { requireRole } = require("./middleware/rbac");
 
 // import route
 const suratMasukRoute = require("./route/suratMasukRoute");
@@ -58,20 +59,29 @@ const protectModification = (req, res, next) => {
   next();
 };
 
-// API routes
-// protected fully
-app.use("/api/surat-masuk", authMiddleware, suratMasukRoute);
-app.use("/api/bukusurat", authMiddleware, bukuSuratRoute);
-app.use("/api/tipe-surat", authMiddleware, kodeTipeRoute);
-app.use("/api/surat-keluar", authMiddleware, suratKeluarRoute);
-app.use("/api/activity-logs", authMiddleware, activityLogRoute);
+// API routes. Every write requires auth; the matching role is enforced by requireRole.
+// Read-only public routes (landing page) opt out of authMiddleware per-route inside each router.
+app.use("/api/surat-masuk", authMiddleware, requireRole("suratMasuk"), suratMasukRoute);
+app.use("/api/bukusurat", authMiddleware, requireRole("bukuSurat"), bukuSuratRoute);
+app.use("/api/tipe-surat", authMiddleware, requireRole("kodeTipe"), kodeTipeRoute);
+app.use("/api/surat-keluar", authMiddleware, requireRole("suratKeluar"), suratKeluarRoute);
+app.use("/api/activity-logs", authMiddleware, requireRole("activityLog"), activityLogRoute);
 
-// partial protection (publicly readable lists on landing page)
-app.use("/api/pegawai", protectModification, pegawaiRoute);
-app.use("/api/klien", protectModification, klienRoute);
+// public GET (landing page) except klien, which is admin-only inside klienRoute
+app.use("/api/pegawai", protectModification, requireRole("pegawai"), pegawaiRoute);
+app.use("/api/klien", authMiddleware, requireRole("klien"), klienRoute);
 app.use("/api/berita", protectModification, beritaRoute);
 app.use("/api/survey-carousel", protectModification, surveyCarouselRoute);
-app.use("/api/registrasi-klien", registrasiKlienRoute);
+
+// registrasi-klien: public POST only for /public (landing form); everything else admin.
+// wajib-lapor & buku-tamu: public POST (landing form), protected GET/DELETE inside the router.
+// Public POST /  (landing-page form); every other request needs an admin token.
+app.use("/api/registrasi-klien", (req, res, next) => {
+  if (req.method === "POST" && req.path === "/") return registrasiKlienRoute(req, res, next);
+  authMiddleware(req, res, () =>
+    requireRole("registrasiKlien")(req, res, () => registrasiKlienRoute(req, res, next)),
+  );
+});
 app.use("/api/wajib-lapor", wajibLaporRoute);
 app.use("/api/buku-tamu", bukuTamuRoute);
 

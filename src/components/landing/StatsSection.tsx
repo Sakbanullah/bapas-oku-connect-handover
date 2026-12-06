@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { Users, UserCheck, Briefcase, Baby, User } from "lucide-react";
 
-import axios from "axios";
+import { apiClient } from "@/lib/api";
 
 // ... (existing StatCard doesn't change, we will rewrite it fully to be sure)
 interface StatCardProps {
@@ -70,9 +70,10 @@ const StatsSection = () => {
   useEffect(() => {
     const fetchStats = async () => {
       try {
+        // /api/klien holds personal data: only admins may read it, so guests see 0.
         const [pegawaiRes, klienRes] = await Promise.all([
-          axios.get("http://localhost:5000/api/pegawai"),
-          axios.get("http://localhost:5000/api/klien"),
+          apiClient.get("/api/pegawai"),
+          apiClient.get("/api/klien").catch(() => ({ data: [] })),
         ]);
 
         const pegawai = pegawaiRes.data;

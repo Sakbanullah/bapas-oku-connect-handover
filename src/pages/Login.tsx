@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/auth-context";
+import { homeFor } from "@/lib/rbac";
 import { Shield, LogIn } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -26,13 +27,7 @@ const Login = () => {
         
         const saved = localStorage.getItem("bapas_user");
         const u = saved ? JSON.parse(saved) : null;
-        if (u?.role === "petugas_surat") {
-          navigate("/dashboard/surat-keluar");
-        } else if (u?.role === "operator") {
-          navigate("/dashboard/berita");
-        } else {
-          navigate("/dashboard");
-        }
+        navigate(homeFor(u?.role));
       } else if (result.reason === "network") {
         toast({
           title: "Server tidak terhubung",

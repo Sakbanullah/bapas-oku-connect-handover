@@ -11,7 +11,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { apiClient as axios } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import * as XLSX from "xlsx";
+import * as ExcelJS from "exceljs";
 
 interface SuratMasuk {
   id: string | number;
@@ -35,6 +35,12 @@ interface BukuSurat {
   kode: string;
   nama: string;
 }
+
+const addSheet = (wb: ExcelJS.Workbook, name: string, rows: Record<string, any>[]) => {
+  const ws = wb.addWorksheet(name);
+  ws.columns = Object.keys(rows[0] || {}).map((k) => ({ header: k, key: k, width: 25 }));
+  ws.addRows(rows);
+};
 
 const ExportPage = () => {
   const [jenis, setJenis] = useState<"keluar" | "masuk">("keluar");
@@ -88,8 +94,8 @@ const ExportPage = () => {
     s.tanggal?.startsWith(tahun),
   ).length;
 
-  const handleExport = () => {
-    const wb = XLSX.utils.book_new();
+  const handleExport = async () => {
+    const wb = new ExcelJS.Workbook();
     let exportedCount = 0;
 
     if (jenis === "keluar") {
@@ -122,14 +128,7 @@ const ExportPage = () => {
             "Alamat Tujuan": s.alamat_tujuan || (s as any).alamatTujuan || "",
             Perihal: s.perihal,
           }));
-          const ws = XLSX.utils.json_to_sheet(rows, {
-            header: ["Tanggal", "Nomor Surat", "Alamat Tujuan", "Perihal"],
-          });
-          XLSX.utils.book_append_sheet(
-            wb,
-            ws,
-            `${group.buku.kode}`.slice(0, 31),
-          );
+          addSheet(wb, `${group.buku.kode}`.slice(0, 31), rows);
         });
       } else {
         const rows = filtered.map((s) => ({
@@ -138,10 +137,7 @@ const ExportPage = () => {
           "Alamat Tujuan": s.alamat_tujuan || (s as any).alamatTujuan || "",
           Perihal: s.perihal,
         }));
-        const ws = XLSX.utils.json_to_sheet(rows, {
-          header: ["Tanggal", "Nomor Surat", "Alamat Tujuan", "Perihal"],
-        });
-        XLSX.utils.book_append_sheet(wb, ws, "Surat Keluar");
+        addSheet(wb, "Surat Keluar", rows);
       }
     } else {
       const filtered = suratMasuk.filter((s) => s.tanggal?.startsWith(tahun));
@@ -160,14 +156,21 @@ const ExportPage = () => {
         "Surat Dari": s.surat_dari || (s as any).suratDari || "",
         Perihal: s.perihal,
       }));
-      const ws = XLSX.utils.json_to_sheet(rows, {
-        header: ["Tanggal", "Nomor Surat", "Surat Dari", "Perihal"],
-      });
-      XLSX.utils.book_append_sheet(wb, ws, "Surat Masuk");
+      addSheet(wb, "Surat Masuk", rows);
     }
 
     try {
-      XLSX.writeFile(wb, `surat_${jenis}_${tahun}.xlsx`);
+      const buffer = await wb.xlsx.writeBuffer();
+      const url = URL.createObjectURL(
+        new Blob([buffer], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `surat_${jenis}_${tahun}.xlsx`;
+      link.click();
+      URL.revokeObjectURL(url);
       toast({
         title: "Berhasil! 🎉",
         description: `File surat_${jenis}_${tahun}.xlsx berhasil diunduh`,

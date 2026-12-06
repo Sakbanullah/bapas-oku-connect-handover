@@ -37,7 +37,7 @@ const TABLE_COLUMNS = [
   { key: "program_display", label: "Program" },
   { key: "nama_petugas", label: "Nama Petugas" },
   { key: "no_handphone", label: "No. Handphone" },
-  { key: "created_at", label: "Waktu Input", type: "date" },
+  { key: "created_at", label: "Waktu Input" },
 ] as const;
 
 const getDisplayValue = (item: BukuTamuItem, key: string) => {
@@ -213,7 +213,7 @@ const BukuTamuPage = () => {
                     <td className="px-6 py-6 font-medium text-foreground align-top">{startIndex + index + 1}</td>
                     {TABLE_COLUMNS.map((col) => (
                       <td key={col.key} className="px-6 py-6 text-muted-foreground align-top">
-                        {col.type === "date" ? (
+                        {col.key === "created_at" ? (
                           <span className="font-medium text-navy">{formatDateToDmy(getDisplayValue(item, col.key) as string)}</span>
                         ) : (
                           <span className="block max-w-xs whitespace-pre-wrap break-words">

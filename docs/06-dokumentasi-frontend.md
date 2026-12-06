@@ -4,11 +4,11 @@ Frontend adalah SPA React 18 + TypeScript yang dibangun dengan Vite 5 dan digaya
 
 ## Entry Point
 
-- `index.html` — memuat `/src/main.tsx`, judul "BAPAS OKU Connect", favicon `/img/logo kementrian.png`.
-- `src/main.tsx` — render ke `#root`.
-- `src/App.tsx` — `QueryClientProvider`, `AuthProvider`, `TooltipProvider`, dua komponen Toaster, lalu `BrowserRouter`.
+- `frontend/index.html` — memuat `/src/main.tsx`, judul "BAPAS OKU Connect", favicon `/img/logo kementrian.png`.
+- `frontend/src/main.tsx` — render ke `#root`.
+- `frontend/src/App.tsx` — `QueryClientProvider`, `AuthProvider`, `TooltipProvider`, dua komponen Toaster, lalu `BrowserRouter`.
 
-## Peta Rute (`src/App.tsx`)
+## Peta Rute (`frontend/src/App.tsx`)
 
 | Path | Komponen | Akses |
 |---|---|---|
@@ -40,19 +40,19 @@ Frontend adalah SPA React 18 + TypeScript yang dibangun dengan Vite 5 dan digaya
 | `/dashboard/activity-log` | `ActivityLogPage` | admin |
 | `*` | `NotFound` | — |
 
-Pembatasan akses dashboard dilakukan **di sisi klien** oleh `DashboardLayout` menggunakan `canAccess()` dari `src/lib/rbac.ts`. Route dashboard **tidak dibungkus `ProtectedRoute` per halaman**; cukup satu guard di layout induk.
+Pembatasan akses dashboard dilakukan **di sisi klien** oleh `DashboardLayout` menggunakan `canAccess()` dari `frontend/src/lib/rbac.ts`. Route dashboard **tidak dibungkus `ProtectedRoute` per halaman**; cukup satu guard di layout induk.
 
 ## Autentikasi di Frontend
 
-`src/lib/auth-context.tsx`:
+`frontend/src/lib/auth-context.tsx`:
 
 1. User disimpan di `localStorage` dengan kunci `bapas_user` (objek user, bukan token).
-2. Access token disimpan **di memori** di `src/lib/api.ts` (variabel modul, hilang saat refresh halaman).
+2. Access token disimpan **di memori** di `frontend/src/lib/api.ts` (variabel modul, hilang saat refresh halaman).
 3. Saat aplikasi dimuat, jika ada `bapas_user`, aplikasi memanggil `POST /api/auth/refresh` (cookie HttpOnly) untuk memperoleh access token baru.
 4. Selama proses ini, layar menampilkan "Memeriksa sesi..." (`isInitializing`).
 5. Jika refresh gagal karena *network*, sesi dipertahankan; jika karena respons error, logout.
 
-`src/lib/api.ts`:
+`frontend/src/lib/api.ts`:
 - `baseURL = import.meta.env.VITE_API_URL || ""` (relatif → lewat proxy Vite).
 - Interceptor request menyisipkan `Authorization`.
 - Interceptor respons: pada 401, antrean request ditahan, satu refresh dijalankan, lalu request diulang. Gagal refresh → `window.dispatchEvent(new Event("auth-expired"))`, yang ditangkap `AuthProvider` untuk logout.
@@ -61,11 +61,11 @@ Pembatasan akses dashboard dilakukan **di sisi klien** oleh `DashboardLayout` me
 
 | Folder | Isi |
 |---|---|
-| `src/components/landing/` | Navbar, Hero, ServicesSection, NewsSection, StatsSection, SurveyCarouselSection, Footer, tiga form publik, `TeamSection` (tidak dipakai) |
-| `src/components/dashboard/` | `DashboardLayout`, `DashboardSidebar`, `DashboardHeader`, `ConfirmActionDialog`, `ImageLightbox` |
-| `src/components/ui/` | Komponen shadcn/ui |
-| `src/hooks/` | `use-toast`, `use-mobile` |
-| `src/lib/` | `api`, `auth-context`, `rbac`, `types`, `utils`, `date`, `export-utils` |
+| `frontend/src/components/landing/` | Navbar, Hero, ServicesSection, NewsSection, StatsSection, SurveyCarouselSection, Footer, tiga form publik, `TeamSection` (tidak dipakai) |
+| `frontend/src/components/dashboard/` | `DashboardLayout`, `DashboardSidebar`, `DashboardHeader`, `ConfirmActionDialog`, `ImageLightbox` |
+| `frontend/src/components/ui/` | Komponen shadcn/ui |
+| `frontend/src/hooks/` | `use-toast`, `use-mobile` |
+| `frontend/src/lib/` | `api`, `auth-context`, `rbac`, `types`, `utils`, `date`, `export-utils` |
 
 ## Halaman Publik
 
@@ -105,12 +105,12 @@ Tidak ada penggunaan `react-hook-form` atau `zod` di kode aktif. Semua formulir 
 
 ## Ekspor Excel
 
-`ExportPage` memakai **ExcelJS** (browser build) untuk membuat `.xlsx` per buku surat atau per jenis surat, lalu memicu unduhan via `Blob` + `<a download>`. `src/lib/export-utils.ts` berisi implementasi serupa tetapi tidak diimpor halaman mana pun.
+`ExportPage` memakai **ExcelJS** (browser build) untuk membuat `.xlsx` per buku surat atau per jenis surat, lalu memicu unduhan via `Blob` + `<a download>`. `frontend/src/lib/export-utils.ts` berisi implementasi serupa tetapi tidak diimpor halaman mana pun.
 
 ## Styling
 
-- Token warna dan utility kustom di `tailwind.config.ts`; variabel CSS di `src/index.css`.
-- Komponen memakai `cn()` dari `src/lib/utils.ts` (clsx + tailwind-merge).
+- Token warna dan utility kustom di `frontend/tailwind.config.ts`; variabel CSS di `frontend/src/index.css`.
+- Komponen memakai `cn()` dari `frontend/src/lib/utils.ts` (clsx + tailwind-merge).
 
 ## Catatan
 

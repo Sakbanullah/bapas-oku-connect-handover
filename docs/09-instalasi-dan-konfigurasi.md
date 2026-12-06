@@ -12,16 +12,18 @@ Langkah lengkap untuk menjalankan aplikasi dari nol di komputer lokal.
 
 ```sh
 git clone https://github.com/Sakbanullah/BAPAS-OKU-Connect.git
-cd BAPAS-OKU-Connect
+cd bapas-oku-connect-handover
 ```
 
 ## 3. Pasang Dependensi
 
 ```sh
-# frontend (root)
+# frontend (mandiri)
+cd frontend
 npm install
+cd ..
 
-# backend
+# backend (mandiri)
 cd backend
 npm install
 cd ..
@@ -54,7 +56,7 @@ REFRESH_TOKEN_SECRET=ganti-dengan-string-acak-panjang-lain
 ### Frontend (opsional)
 
 ```sh
-cp .env.example .env
+cp frontend/.env.example frontend/.env
 ```
 
 Isi `VITE_API_URL` hanya jika backend tidak berada di origin yang sama. Saat development, biarkan kosong.
@@ -93,7 +95,8 @@ Alternatif: jalankan `node backend/migrate_passwords.js` setelah membuat baris d
 cd backend
 npm run dev
 
-# Terminal 2 (root)
+# Terminal 2
+cd frontend
 npm run dev
 ```
 
@@ -116,9 +119,9 @@ Jika 500, periksa log terminal backend: koneksi MySQL gagal atau skema belum len
 
 | File | Fungsi |
 |---|---|
-| `vite.config.ts` | Port dev 8080, proxy `/api` & `/uploads` ke 5000, alias `@` → `src/` |
-| `vitest.config.ts` | Lingkungan jsdom untuk tes |
-| `tailwind.config.ts` | Tema dan warna |
+| `frontend/vite.config.ts` | Port dev 8080, proxy `/api` & `/uploads` ke 5000, alias `@` → `./src` |
+| `frontend/vitest.config.ts` | Lingkungan jsdom untuk tes |
+| `frontend/tailwind.config.ts` | Tema dan warna |
 | `tsconfig*.json` | Konfigurasi TypeScript |
 | `backend/package.json` | Skrip `dev`, `start` |
 

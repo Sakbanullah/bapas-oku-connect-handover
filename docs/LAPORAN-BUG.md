@@ -86,7 +86,7 @@ Klasifikasi berbasis bukti kode. Tidak ada bug yang diperbaiki; semua dicatat un
 | Kategori | Bug (konsekuensi desain akses) |
 | Tingkat | Rendah |
 | Status | Terkonfirmasi |
-| Lokasi | `src/components/landing/StatsSection.tsx`, `backend/server.js` (`/api/klien` + `requireRole("klien")`) |
+| Lokasi | `frontend/src/components/landing/StatsSection.tsx`, `backend/server.js` (`/api/klien` + `requireRole("klien")`) |
 | Bukti | `StatsSection` memanggil `/api/klien`; endpoint admin-only → 403 untuk tamu; kode menangani error dengan array kosong. |
 | Penjelasan | Angka dewasa/anak tampil 0 untuk publik. |
 | Dampak | Informasi beranda menyesatkan. |

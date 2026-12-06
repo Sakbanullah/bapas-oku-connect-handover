@@ -8,7 +8,7 @@ Pemisahan antara fitur yang **ada dan berjalan**, fitur yang **setengah jadi**, 
 |---|---|
 | Login / logout / refresh session | `/api/auth/*`, `auth-context.tsx` |
 | Ganti password | `/api/auth/change-password`, `ProfilePage` |
-| RBAC dashboard (admin/operator/petugas surat) | `src/lib/rbac.ts`, `backend/middleware/rbac.js` |
+| RBAC dashboard (admin/operator/petugas surat) | `frontend/src/lib/rbac.ts`, `backend/middleware/rbac.js` |
 | CRUD pegawai (dengan foto + zip) | `/api/pegawai`, `PegawaiPage` |
 | CRUD klien + riwayat wajib lapor | `/api/klien`, `KlienPage` |
 | Registrasi klien online + terima/tolak | `/api/registrasi-klien`, `RegistrasiKlienPage` |
@@ -20,7 +20,7 @@ Pemisahan antara fitur yang **ada dan berjalan**, fitur yang **setengah jadi**, 
 | Master buku surat & kode tipe | `/api/bukusurat`, `/api/tipe-surat` |
 | Export Excel surat | `/api/...`, `ExportPage` (ExcelJS) |
 | Activity log | `/api/activity-logs`, `ActivityLogPage` |
-| Halaman profil instansi | `src/pages/profile/*` |
+| Halaman profil instansi | `frontend/src/pages/profile/*` |
 | Dashboard ringkasan statistik | `DashboardHome` |
 
 ## B. Fitur Setengah Jalan

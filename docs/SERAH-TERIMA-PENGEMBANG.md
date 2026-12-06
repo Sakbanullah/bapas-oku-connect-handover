@@ -17,7 +17,7 @@ Baca berurutan:
 
 Ikuti [`09-instalasi-dan-konfigurasi.md`](09-instalasi-dan-konfigurasi.md). Pastikan:
 
-- `npm run build` lulus.
+- `cd frontend && npm run build` lulus.
 - Login berhasil dengan akun yang Anda buat sendiri.
 - `curl http://localhost:5000/api/berita` mengembalikan array.
 
@@ -27,9 +27,9 @@ Jika DB tidak tersedia, dokumentasikan sebagai blocker — jangan menambal denga
 
 | Konsep | Lokasi |
 |---|---|
-| Peta rute frontend | `src/App.tsx` |
-| Hak akses modul | `src/lib/rbac.ts` ↔ `backend/middleware/rbac.js` (harus sama) |
-| Akses API | `src/lib/api.ts` (axios) — sebagian landing masih memakai `fetch` |
+| Peta rute frontend | `frontend/src/App.tsx` |
+| Hak akses modul | `frontend/src/lib/rbac.ts` ↔ `backend/middleware/rbac.js` (harus sama) |
+| Akses API | `frontend/src/lib/api.ts` (axios) — sebagian landing masih memakai `fetch` |
 | Pemetaan endpoint | [`07-referensi-api.md`](07-referensi-api.md) |
 | Skema DB | `backend/sql/bapasoku.sql` + `ensureSchema()` (lihat 04) |
 

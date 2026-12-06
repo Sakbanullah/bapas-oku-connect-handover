@@ -30,9 +30,9 @@ Panduan rutin dan prosedur yang perlu dilakukan pengembang berikutnya.
 2. Model → `backend/model/<nama>Model.js`.
 3. Route → `backend/route/<nama>Route.js`.
 4. Pasang di `backend/server.js` dengan `authMiddleware` + `requireRole("<modul>")`.
-5. Tambahkan modul ke `MODULE_ACCESS` di **`backend/middleware/rbac.js` dan `src/lib/rbac.ts`** (keduanya harus sama).
-6. Tambahkan rute di `src/App.tsx` dan `ROUTE_MODULE` di `src/lib/rbac.ts`.
-7. Tambah menu di `src/components/dashboard/DashboardSidebar.tsx` dengan `module: "<modul>"`.
+5. Tambahkan modul ke `MODULE_ACCESS` di **`backend/middleware/rbac.js` dan `frontend/src/lib/rbac.ts`** (keduanya harus sama).
+6. Tambahkan rute di `frontend/src/App.tsx` dan `ROUTE_MODULE` di `frontend/src/lib/rbac.ts`.
+7. Tambah menu di `frontend/src/components/dashboard/DashboardSidebar.tsx` dengan `module: "<modul>"`.
 8. Dokumentasikan di `docs/07-referensi-api.md`.
 
 ## Berkas & Folder yang Tidak Boleh Di-commit
@@ -41,7 +41,7 @@ Panduan rutin dan prosedur yang perlu dilakukan pengembang berikutnya.
 |---|---|
 | `backend/.env` | Secret DB/JWT |
 | `backend/uploads/` | Foto klien, berkas surat (data pribadi) |
-| `*.pdf` (root/backend) | Arsip berkas (aturan `.gitignore`) |
+| `*.pdf` (semua folder) | Arsip berkas (aturan `.gitignore`) |
 | `dist/`, `node_modules/` | Artefak build |
 
 `.gitignore` sudah memuat aturan ini. Bila perlu melacak dokumen PDF contoh, letakkan di folder `docs/` dengan nama dan dokumen itu memang bersifat publik (mis. contoh formulir kosong), atau ubah pola `*.pdf` secara sadar.
@@ -78,5 +78,6 @@ Tindakan ini **menulis ulang history** dan mengubah semua hash commit. Wajib dil
 
 ## Dependensi
 
-- Versi terkunci di `package-lock.json` dan `backend/package-lock.json`. Jangan menaikkan versi secara massal tanpa uji ulang.
-- Beberapa dependensi frontend tidak terpakai (lihat `UTANG-TEKNIS.md`). Menghapusnya dapat memutus komponen `src/components/ui/` yang saat ini tidak dipakai tetapi berpotensi dipakai lagi.
+- Versi terkunci di `frontend/package-lock.json` dan `backend/package-lock.json` (dua proyek terpisah). Jangan menaikkan versi secara massal tanpa uji ulang.
+- Jalankan `npm install` di folder yang benar: `frontend/` untuk UI, `backend/` untuk API. File `node_modules` tidak dibagi.
+- Beberapa dependensi frontend tidak terpakai (lihat `UTANG-TEKNIS.md`). Menghapusnya dapat memutus komponen `frontend/src/components/ui/` yang saat ini tidak dipakai tetapi berpotensi dipakai lagi.

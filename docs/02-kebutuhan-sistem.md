@@ -5,7 +5,7 @@
 | Komponen | Versi minimum | Catatan |
 |---|---|---|
 | Node.js | 18.x LTS | Dibangun dan diuji dengan Node 24 di mesin pengembang |
-| npm | 9.x | Digunakan untuk `npm install`, `npm ci` |
+| npm | 9.x | Digunakan untuk `npm install`, `npm ci` di `frontend/` dan `backend/` |
 | MySQL | 8.0 / MariaDB 10.4 | Kolom `ENUM`, `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
 | Git | 2.x | Untuk kloning repository |
 | Browser modern | Chrome/Edge/Firefox terbaru | Aplikasi tidak diuji pada browser lama |
@@ -21,6 +21,10 @@
 ## Kebutuhan Server (produksi)
 
 Belum ada konfigurasi produksi yang terverifikasi di repository. Untuk saran umum, lihat [`11-panduan-deployment.md`](11-panduan-deployment.md).
+
+## Struktur Dua Proyek
+
+Repository memiliki dua proyek Node yang terpisah: `frontend/` dan `backend/`. Masing-masing memiliki `package.json`, `package-lock.json`, `node_modules`, dan file `.env` sendiri, sehingga dapat dipasang dan dijalankan secara independen.
 
 ## Variabel Environment
 
@@ -40,7 +44,7 @@ Belum ada konfigurasi produksi yang terverifikasi di repository. Untuk saran umu
 
 > **Penting:** jika `ACCESS_TOKEN_SECRET` / `REFRESH_TOKEN_SECRET` tidak diisi, backend memakai nilai default yang tertulis langsung di kode (`backend/middleware/authMiddleware.js` dan `backend/route/authRoute.js`). Ini temuan keamanan P0 — lihat [`LAPORAN-KEAMANAN.md`](LAPORAN-KEAMANAN.md).
 
-### `.env` root (frontend, opsional)
+### `frontend/.env` (opsional)
 
 | Variabel | Keterangan |
 |---|---|

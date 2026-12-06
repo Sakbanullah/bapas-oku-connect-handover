@@ -32,7 +32,7 @@ Proyek ini dikerjakan sebagai bagian dari program magang **MagangHub** di Bapas 
 | `petugas_surat` | Modul surat masuk, surat keluar, dan ekspor Excel |
 | Pengunjung (tanpa login) | Situs publik dan formulir layanan yang memang terbuka |
 
-Peta akses ini didefinisikan di `src/lib/rbac.ts` (frontend) dan `backend/middleware/rbac.js` (backend).
+Peta akses ini didefinisikan di `frontend/src/lib/rbac.ts` (frontend) dan `backend/middleware/rbac.js` (backend).
 
 ## Ruang Lingkup
 

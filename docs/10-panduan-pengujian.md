@@ -6,11 +6,11 @@ Dokumen ini mencatat perintah pengujian yang **dijalankan saat audit** beserta h
 
 | Pemeriksaan | Perintah | Hasil | Tanggal |
 |---|---|---|---|
-| Type check frontend | `npx tsc -p tsconfig.app.json --noEmit` | **Lulus** (0 error) | saat serah terima |
-| Build produksi | `npm run build` | **Lulus**, ada peringatan ukuran chunk > 500 kB | saat serah terima |
-| Unit test frontend | `npm test` (vitest) | **Lulus 1/1** — tetapi tesnya hanya `expect(true).toBe(true)` | saat serah terima |
-| Lint frontend | `npm run lint` | **Gagal**: 62 error, 17 peringatan (mayoritas `@typescript-eslint/no-explicit-any` dan `no-require-imports`) | saat serah terima |
-| Syntax backend | `node --check server.js`, `middleware/rbac.js`, `route/klienRoute.js` | Lulus | saat serah terima |
+| Type check frontend | `cd frontend && npx tsc -p tsconfig.app.json --noEmit` | **Lulus** (0 error) | saat serah terima |
+| Build produksi | `cd frontend && npm run build` | **Lulus**, ada peringatan ukuran chunk > 500 kB | saat serah terima |
+| Unit test frontend | `cd frontend && npm test` (vitest) | **Lulus 1/1** — tetapi tesnya hanya `expect(true).toBe(true)` | saat serah terima |
+| Lint frontend | `cd frontend && npm run lint` | **Gagal**: 62 error, 17 peringatan (mayoritas `@typescript-eslint/no-explicit-any` dan `no-require-imports`) | saat serah terima |
+| Syntax backend | `cd backend && node --check server.js` (+ `middleware/rbac.js`, `route/klienRoute.js`) | Lulus | saat serah terima |
 | Tes backend | — | **Tidak ada** suite tes backend | — |
 | Uji integrasi dengan DB | tidak dijalankan | Database MySQL tidak tersedia di lingkungan audit; status **Belum dapat diverifikasi** | — |
 
@@ -19,26 +19,22 @@ Dokumen ini mencatat perintah pengujian yang **dijalankan saat audit** beserta h
 ## Menjalankan Sendiri
 
 ```sh
-# type check
+# ===== frontend =====
+cd frontend
 npx tsc -p tsconfig.app.json --noEmit
-
-# build
 npm run build
-
-# tes
 npm test
-
-# lint
 npm run lint
+cd ..
 
-# backend syntax
+# ===== backend =====
 cd backend
 node --check server.js
 ```
 
 ## Keterbatasan Suite Tes
 
-`src/test/example.test.ts`:
+`frontend/src/test/example.test.ts`:
 
 ```ts
 import { expect, test } from "vitest";

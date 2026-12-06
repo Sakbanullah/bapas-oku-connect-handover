@@ -7,7 +7,7 @@ Aplikasi menggunakan arsitektur **klien–server** dengan dua proses terpisah:
 - **Frontend SPA** (React + Vite) yang dijalankan di browser.
 - **Backend REST API** (Express) yang mengakses MySQL.
 
-Saat development, Vite mem-proxy permintaan `/api` dan `/uploads` ke `http://localhost:5000` (`vite.config.ts`). Saat deployment, `VITE_API_URL` menentukan origin backend secara eksplisit, tetapi fallback-nya adalah URL relatif sehingga proxy server produksi (Nginx/Apache) harus menghubungkan `/api` ke backend.
+Saat development, Vite mem-proxy permintaan `/api` dan `/uploads` ke `http://localhost:5000` (`frontend/vite.config.ts`). Saat deployment, `VITE_API_URL` menentukan origin backend secara eksplisit, tetapi fallback-nya adalah URL relatif sehingga proxy server produksi (Nginx/Apache) harus menghubungkan `/api` ke backend.
 
 ```mermaid
 flowchart LR
@@ -24,20 +24,20 @@ flowchart LR
 
 | Lapisan | Lokasi | Tanggung jawab |
 |---|---|---|
-| Entry point | `src/main.tsx` | Mount React ke `#root` |
-| Router | `src/App.tsx` | Semua rute (publik, profil, dan dashboard) |
-| Guard rute | `src/components/dashboard/DashboardLayout.tsx` | Cek login + role via `canAccess()` |
-| Akses API | `src/lib/api.ts` | Instance axios, interceptors token, antrean refresh |
-| Sesi | `src/lib/auth-context.tsx` | Simpan user di `localStorage`, refresh sesi saat load |
-| RBAC | `src/lib/rbac.ts` | `MODULE_ACCESS`, `ROUTE_MODULE`, `homeFor()` |
-| Halaman | `src/pages/`, `src/pages/dashboard/` | Komponen per fitur |
-| UI | `src/components/ui/` | Komponen shadcn/ui (Radix) |
+| Entry point | `frontend/src/main.tsx` | Mount React ke `#root` |
+| Router | `frontend/src/App.tsx` | Semua rute (publik, profil, dan dashboard) |
+| Guard rute | `frontend/src/components/dashboard/DashboardLayout.tsx` | Cek login + role via `canAccess()` |
+| Akses API | `frontend/src/lib/api.ts` | Instance axios, interceptors token, antrean refresh |
+| Sesi | `frontend/src/lib/auth-context.tsx` | Simpan user di `localStorage`, refresh sesi saat load |
+| RBAC | `frontend/src/lib/rbac.ts` | `MODULE_ACCESS`, `ROUTE_MODULE`, `homeFor()` |
+| Halaman | `frontend/src/pages/`, `frontend/src/pages/dashboard/` | Komponen per fitur |
+| UI | `frontend/src/components/ui/` | Komponen shadcn/ui (Radix) |
 
 ### Pola pemanggilan API di frontend
 
 Ada dua pola yang hidup berdampingan:
 
-1. **`apiClient` (axios)** dari `src/lib/api.ts` — dipakai oleh dashboard dan `auth-context`. Otomatis menyisipkan `Authorization: Bearer <token>` dan menyegarkan token saat 401.
+1. **`apiClient` (axios)** dari `frontend/src/lib/api.ts` — dipakai oleh dashboard dan `auth-context`. Otomatis menyisipkan `Authorization: Bearer <token>` dan menyegarkan token saat 401.
 2. **`fetch` mentah** ke path relatif `/api/...` — dipakai beberapa bagian landing (`NewsSection`, `SurveyCarouselSection`, `StatsSection`, `BeritaList`, `BeritaDetail`, dan tiga form publik). Pola ini **tidak** melewati interceptor, sehingga tidak otomatis membawa token.
 
 ## Lapisan Backend

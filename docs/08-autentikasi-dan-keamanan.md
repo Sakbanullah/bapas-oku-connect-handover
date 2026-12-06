@@ -49,7 +49,7 @@ sequenceDiagram
 
 ## Otorisasi
 
-Frontend: `src/lib/rbac.ts` → `MODULE_ACCESS`, `ROUTE_MODULE`, `canAccess()`, `homeFor()`. `DashboardLayout` menolak navigasi ke modul yang tidak diizinkan.
+Frontend: `frontend/src/lib/rbac.ts` → `MODULE_ACCESS`, `ROUTE_MODULE`, `canAccess()`, `homeFor()`. `DashboardLayout` menolak navigasi ke modul yang tidak diizinkan.
 
 Backend: `backend/middleware/rbac.js` → `requireRole(module)` dipasang di `server.js` untuk sebagian router.
 

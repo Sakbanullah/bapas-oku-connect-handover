@@ -39,7 +39,7 @@ Daftar hal yang belum selesai, belum diuji, atau sengaja dibiarkan pada serah te
 6. Formulir publik tidak memberi umpan balik validasi yang konsisten.
 7. Beberapa halaman dashboard tidak menampilkan indikator loading.
 8. Modul survei tidak memvalidasi judul/jenis kosong.
-9. Beberapa dependensi frontend (`recharts`, `vaul`, `cmdk`, `input-otp`, dll.) dan puluhan komponen `src/components/ui/*` tidak dipakai; tidak dihapus untuk menghindari risiko build.
+9. Beberapa dependensi frontend (`recharts`, `vaul`, `cmdk`, `input-otp`, dll.) dan puluhan komponen `frontend/src/components/ui/*` tidak dipakai; tidak dihapus untuk menghindari risiko build.
 
 ## Hal yang Tidak Dapat Diverifikasi
 

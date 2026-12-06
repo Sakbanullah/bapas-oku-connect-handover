@@ -43,28 +43,31 @@ Repository ini adalah **snapshot serah terima** setelah program magang berakhir.
 ## Struktur Repository
 
 ```
-Landingpage-BAPAS/
+bapas-oku-connect-handover/
 ├── README.md
-├── index.html
-├── package.json              # dependensi frontend + skrip build/dev/test
-├── vite.config.ts            # proxy /api dan /uploads ke backend :5000
-├── public/                   # aset statis (logo, gambar profil)
-├── src/
-│   ├── App.tsx               # seluruh definisi rute
-│   ├── main.tsx              # entry point React
-│   ├── components/
-│   │   ├── landing/          # bagian halaman publik
-│   │   ├── dashboard/        # layout, sidebar, komponen dashboard
-│   │   └── ui/               # komponen shadcn/ui
-│   ├── hooks/
-│   ├── lib/
-│   │   ├── api.ts            # instance axios + interceptor token
-│   │   ├── auth-context.tsx  # provider autentikasi
-│   │   └── rbac.ts           # peta akses role → modul
-│   ├── pages/                # halaman publik
-│   └── pages/dashboard/      # halaman dashboard
-└── backend/
+├── .gitignore                # berlaku untuk frontend/ dan backend/
+├── docs/                     # dokumentasi teknis + laporan audit
+├── frontend/                 # SPA React (dependen mandiri)
+│   ├── index.html
+│   ├── package.json          # skrip build/dev/test
+│   ├── package-lock.json
+│   ├── vite.config.ts        # proxy /api dan /uploads ke backend :5000
+│   ├── tsconfig*.json, tailwind.config.ts, postcss.config.js
+│   ├── eslint.config.js, vitest.config.ts, components.json
+│   ├── .env.example          # VITE_API_URL (opsional)
+│   ├── public/               # aset statis (logo, gambar profil)
+│   └── src/
+│       ├── App.tsx           # seluruh definisi rute
+│       ├── main.tsx          # entry point React
+│       ├── components/       # landing/, dashboard/, ui/
+│       ├── hooks/
+│       ├── lib/              # api.ts, auth-context.tsx, rbac.ts, types, utils
+│       └── pages/            # halaman publik dan pages/dashboard/
+└── backend/                  # API Express (dependen mandiri)
     ├── server.js             # bootstrap Express + pemasangan rute
+    ├── package.json          # skrip dev/start
+    ├── package-lock.json
+    ├── .env.example          # kredensial database + secret JWT
     ├── db.js                 # koneksi mysql2
     ├── middleware/           # authMiddleware, rbac
     ├── model/                # query per tabel
@@ -74,6 +77,8 @@ Landingpage-BAPAS/
     └── sql/bapasoku.sql      # skema basis data (tanpa data)
 ```
 
+Frontend dan backend adalah dua proyek Node yang **terpisah**: masing-masing punya `package.json`, lockfile, dan `node_modules` sendiri. Install dan jalankan keduanya secara independen.
+
 ## Prasyarat
 
 - Node.js 18 atau lebih baru
@@ -82,18 +87,22 @@ Landingpage-BAPAS/
 
 ## Instalasi Singkat
 
-```sh
-# 1. Dependensi frontend (dari root repository)
-npm install
+Jalankan dari **root repository**:
 
-# 2. Dependensi backend
+```sh
+# 1. Dependensi frontend (masuk ke folder frontend)
+cd frontend
+npm install
+cd ..
+
+# 2. Dependensi backend (masuk ke folder backend)
 cd backend
 npm install
 cd ..
 
 # 3. Konfigurasi environment
-cp backend/.env.example backend/.env    # lalu isi kredensial database
-cp .env.example .env                    # opsional; hanya untuk URL API saat deployment
+cp backend/.env.example backend/.env   # WAJIB: isi kredensial database + secret JWT
+cp frontend/.env.example frontend/.env # OPSIONAL: hanya VITE_API_URL saat deployment
 
 # 4. Impor skema database
 mysql -u root -p < backend/sql/bapasoku.sql
@@ -107,8 +116,14 @@ cd backend
 npm run dev
 
 # Terminal 2 – frontend (port 8080, mem-proxy /api ke port 5000)
+cd frontend
 npm run dev
 ```
+
+| Proyek | Folder | Perintah | Port | Env |
+|---|---|---|---|---|
+| Frontend | `frontend/` | `npm run dev` / `npm run build` | 8080 | `frontend/.env` (`VITE_API_URL`) |
+| Backend | `backend/` | `npm run dev` / `npm start` | 5000 | `backend/.env` (DB + JWT) |
 
 Buka <http://localhost:8080>. Login dashboard ada di `/portal-auth-bapas`.
 
@@ -143,6 +158,6 @@ Buka <http://localhost:8080>. Login dashboard ada di `/portal-auth-bapas`.
 
 ## Catatan Status
 
-- Seluruh uji otomatis: hanya ada satu tes placeholder (`src/test/example.test.ts`). Belum ada uji backend.
+- Seluruh uji otomatis: hanya ada satu tes placeholder (`frontend/src/test/example.test.ts`). Belum ada uji backend.
 - Aplikasi belum pernah di-deploy ke server produksi pada saat serah terima.
 - Detail status lengkap dan risiko ada di `docs/15-keterbatasan-yang-diketahui.md`.

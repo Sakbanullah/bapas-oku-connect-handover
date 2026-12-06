@@ -23,10 +23,14 @@ dist-ssr
 *.sln
 *.sw?
 
-# Backend secrets and runtime data
+# Frontend (frontend/) dan backend mandiri: node_modules, dist, dan .env
+# di kedalaman mana pun tertutup oleh aturan di atas (node_modules, dist, .env).
+
+# Secrets backend
 backend/.env
 backend/uploads/
 *.pdf
+frontend/.env
 
 # Cadangan lokal (secret, unggahan, artefak) - jangan di-commit
 Landingpage-BAPAS-backup-lokal/

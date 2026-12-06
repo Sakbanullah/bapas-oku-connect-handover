@@ -148,7 +148,7 @@ Tingkat: **Kritis / Tinggi / Sedang / Rendah / Informasional**.
 |---|---|
 | Tingkat | Rendah |
 | Status | Terkonfirmasi |
-| Lokasi | `src/lib/auth-context.tsx` (`bapas_user`) |
+| Lokasi | `frontend/src/lib/auth-context.tsx` (`bapas_user`) |
 | Penjelasan | Objek user (nama, username, role) tersimpan non-HttpOnly; role dibaca dari situ untuk UI. Otorisasi server tetap berdasarkan token. |
 | Dampak | Manipulasi UI saja; tidak memberi akses API. |
 | Rekomendasi | Ambil profil dari `/api/auth/me` (belum ada) alih-alih localStorage. |

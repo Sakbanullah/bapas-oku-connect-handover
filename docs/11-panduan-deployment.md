@@ -26,11 +26,12 @@ flowchart LR
 ## 1. Build Frontend
 
 ```sh
-# di root, dengan .env berisi VITE_API_URL bila API di domain terpisah
+# di folder frontend, dengan .env berisi VITE_API_URL bila API di domain terpisah
+cd frontend
 VITE_API_URL=https://api.domain-instansi.go.id npm run build
 ```
 
-Hasil di `dist/`. Sajikan sebagai file statis.
+Hasil di `frontend/dist/`. Sajikan sebagai file statis.
 
 **Pilihan A — API di domain yang sama** (`https://domain-instansi.go.id`)
 Biarkan `VITE_API_URL` kosong; reverse proxy mengarahkan `/api` dan `/uploads` ke Express. Cookie refresh tetap berjalan.
@@ -76,7 +77,7 @@ server {
   listen 443 ssl http2;
   server_name domain-instansi.go.id;
 
-  root /var/www/bapas/dist;
+  root /var/www/bapas/frontend/dist;
   index index.html;
 
   location / {

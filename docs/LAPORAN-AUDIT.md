@@ -7,7 +7,7 @@ Audit read-only atas kode di `Landingpage-BAPAS`, dilakukan sebelum snapshot ser
 | Area | Metode |
 |---|---|
 | Struktur repository | Inspeksi folder, `git ls-files`, `git status` |
-| Frontend | Pembacaan `src/**` (115 file), pencarian impor untuk mendeteksi kode mati |
+| Frontend | Pembacaan `frontend/src/**` (115 file), pencarian impor untuk mendeteksi kode mati |
 | Backend | Pembacaan `backend/**` (server, 13 route, 13 model, middleware) |
 | Database | `backend/sql/bapasoku.sql` + fungsi `ensureSchema()` di tiap model |
 | Auth/RBAC | Pembacaan `authRoute`, `authMiddleware`, `rbac.js`, interceptor frontend |
@@ -60,7 +60,7 @@ Hasil uji HTTP (MySQL tidak tersedia):
 ## Catatan Penting tentang Snapshot
 
 Snapshot ini **menyertakan perubahan working tree yang belum pernah di-commit** ke repository asli, yaitu:
-- `backend/middleware/rbac.js` dan `src/lib/rbac.ts` (baru)
+- `backend/middleware/rbac.js` dan `frontend/src/lib/rbac.ts` (baru)
 - Penutupan endpoint `registrasi-klien` (wrapper auth + role) di `backend/server.js`
 - `api.ts` (baseURL relatif, hapus monkey-patch `fetch`)
 - penghapusan `dummy-data.ts`, dependensi `xlsx`, `bun.lockb`

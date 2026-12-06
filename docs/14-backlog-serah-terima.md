@@ -91,7 +91,7 @@ Format tiap item: Tujuan · Kondisi saat ini · Hasil yang diharapkan · File te
 - **File:** `backend/route/authRoute.js`, `backend/model/userModel.js`
 
 ### BL-15 — Endpoint `/api/auth/me` dan buang user dari `localStorage`
-- **File:** `src/lib/auth-context.tsx`, `backend/route/authRoute.js`
+- **File:** `frontend/src/lib/auth-context.tsx`, `backend/route/authRoute.js`
 
 ### BL-16 — Statistik klien publik ringkas
 - **File:** endpoint baru `/api/statistik`, `StatsSection.tsx`.
@@ -106,7 +106,7 @@ Format tiap item: Tujuan · Kondisi saat ini · Hasil yang diharapkan · File te
 - **File:** `backend/server.js`.
 
 ### BL-20 — Pisahkan `KlienPage` menjadi komponen lebih kecil
-- **File:** `src/pages/dashboard/KlienPage.tsx` (2.256 baris).
+- **File:** `frontend/src/pages/dashboard/KlienPage.tsx` (2.256 baris).
 
 ### BL-21 — Home `/dashboard` memakai modul `profile`
 - **Catatan:** `ROUTE_MODULE["/dashboard"] = "profile"` — secara semantik salah, tetapi berdampak hanya bila `profile` dibatasi ke peran tertentu.
